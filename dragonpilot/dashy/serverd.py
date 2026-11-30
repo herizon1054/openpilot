@@ -36,6 +36,7 @@ import asyncio
 import json
 import operator
 import os
+import signal
 import logging
 import time
 from datetime import datetime
@@ -711,8 +712,17 @@ async def save_model_selection_api(request):
 #     alphaLongitudinalAvailable → AlphaLongitudinalEnabled，否則 CarParams.openpilotLongitudinalControl）
 #   - 需要 ExperimentalModeConfirmed（設定頁的實驗模式說明確認；這裡不代替使用者確認）
 #   - 關閉一律允許
+# 回應（2026-11-28，opview 三個問題第 2 節）：
+#   GET  → {"experimental_mode", "available", "confirmed", "reason"}；available=false 時 reason 是不能開的原因，
+#          opview 依此把按鈕變灰、按下只顯示 reason 不送 POST
+#   POST → 不能開（縱向不可用 / 尚未取得車輛資訊）回 403；只有「尚未確認實驗模式說明」回 409
 # selfdrived 的 params_thread 每 0.1 秒重讀 ExperimentalMode，寫入後即生效（與原廠設定頁 / onroad 按鈕相同）。
 # 既有的 /api/settings/params/ExperimentalMode（Tesla HUD 用）不受影響。
+EXP_REASON_NO_CP = '尚未取得車輛資訊，請先發動一次再開啟實驗模式'
+EXP_REASON_NO_LONG = '此車未使用 openpilot 縱向控制，無法開啟實驗模式'
+EXP_REASON_NOT_CONFIRMED = '請先在 comma 設定頁開啟一次實驗模式並確認說明'
+
+
 def experimental_long_available(params):
     """openpilot 縱向控制是否可用；還沒有 CarParamsPersistent（從未發動）時回傳 None。"""
     try:
@@ -728,11 +738,21 @@ def experimental_long_available(params):
         return bool(cp.openpilotLongitudinalControl)
 
 
+def experimental_unavailable_reason(long_available):
+    """不能開實驗模式的原因；可以開時回傳空字串。"""
+    if long_available is None:
+        return EXP_REASON_NO_CP
+    if not long_available:
+        return EXP_REASON_NO_LONG
+    return ''
+
+
 def experimental_mode_status(params, long_available):
     return {
         'experimental_mode': params.get_bool("ExperimentalMode"),
         'available': bool(long_available),
         'confirmed': params.get_bool("ExperimentalModeConfirmed"),
+        'reason': experimental_unavailable_reason(long_available),
     }
 
 
@@ -742,19 +762,18 @@ def handle_experimental_mode(params, payload, long_available):
         return 400, {'error': 'body 需為 {"enabled": true | false}'}
     enabled = payload['enabled']
     if enabled:
-        if long_available is None:
-            return 409, {'error': '尚未取得車輛資訊，請先發動一次再開啟實驗模式'}
-        if not long_available:
-            return 409, {'error': '此車未使用 openpilot 縱向控制，無法開啟實驗模式'}
+        reason = experimental_unavailable_reason(long_available)
+        if reason:
+            return 403, {'error': reason}
         if not params.get_bool("ExperimentalModeConfirmed"):
-            return 409, {'error': '請先在 comma 設定頁開啟一次實驗模式並確認說明'}
+            return 409, {'error': EXP_REASON_NOT_CONFIRMED}
     params.put_bool("ExperimentalMode", enabled)
     return 200, {'experimental_mode': params.get_bool("ExperimentalMode")}
 
 
 @api_handler
 async def get_experimental_mode_api(request):
-    """GET /api/experimental_mode → {"experimental_mode", "available", "confirmed"}"""
+    """GET /api/experimental_mode → {"experimental_mode", "available", "confirmed", "reason"}"""
     cache: AppCache = request.app['cache']
     params = cache.params
     return web.json_response(experimental_mode_status(params, experimental_long_available(params)))
@@ -775,6 +794,61 @@ async def set_experimental_mode_api(request):
         logger.info(f"opview: ExperimentalMode={body['experimental_mode']}")
     else:
         logger.info(f"opview: ExperimentalMode request refused ({status}): {body.get('error')}")
+    return web.json_response(body, status=status)
+
+
+# --- opview: Auto Hold 按鈕（暫停 / 恢復豐田自動煞車維持） ---
+# opview 直向道路畫面下方的 Auto Hold 按鈕：POST /api/auto_hold {"paused": bool}
+#   寫入 OpviewAutoHoldPaused（每次發動重置為「恢復」），card 的 params_thread 每 0.1 秒讀取並交給
+#   carcontroller 的 AutoBrakeHold：暫停 → 狀態機回到 IDLE，保持中立即放開；恢復 → 重新計時 2 秒才保持。
+#   暫停中車速超過 30 km/h 時 card 會自動清除暫停旗標（自動恢復）。
+#   實際狀態由 card 寫入 OpviewAutoHoldState（bit0 可用、bit1 已暫停、bit2 保持中），webrtcd 附在 carState 送給 opview；
+#   opview 的按鈕顏色以 webrtcd 回報為準，不以這裡的 HTTP 回應為準。
+#   恢復一律允許；暫停只在 comma 回報「可用」時允許（dp_toyota_auto_brake_hold 開啟且車輛符合條件、已發動）。
+def auto_hold_status(params):
+    try:
+        state = int(params.get("OpviewAutoHoldState") or 0)
+    except Exception:
+        state = 0
+    return {
+        'paused': params.get_bool("OpviewAutoHoldPaused"),
+        'available': bool(state & 1),
+        'holding': bool(state & 4),
+    }
+
+
+def handle_auto_hold(params, payload):
+    """回傳 (HTTP 狀態, JSON)。200 時帶寫入後的狀態。"""
+    if not isinstance(payload, dict) or not isinstance(payload.get('paused'), bool):
+        return 400, {'error': 'body 需為 {"paused": true | false}'}
+    paused = payload['paused']
+    if paused and not auto_hold_status(params)['available']:
+        return 409, {'error': 'comma 端自動煞車維持未啟用（需開啟設定並發動車輛）'}
+    params.put_bool("OpviewAutoHoldPaused", paused)
+    return 200, auto_hold_status(params)
+
+
+@api_handler
+async def get_auto_hold_api(request):
+    """GET /api/auto_hold → {"paused", "available", "holding"}"""
+    cache: AppCache = request.app['cache']
+    return web.json_response(auto_hold_status(cache.params))
+
+
+@api_handler
+async def set_auto_hold_api(request):
+    """POST /api/auto_hold body {"paused": bool}"""
+    cache: AppCache = request.app['cache']
+    params = cache.params
+    try:
+        payload = await request.json()
+    except Exception:
+        payload = None
+    status, body = handle_auto_hold(params, payload)
+    if status == 200:
+        logger.info(f"opview: OpviewAutoHoldPaused={body['paused']}")
+    else:
+        logger.info(f"opview: auto hold request refused ({status}): {body.get('error')}")
     return web.json_response(body, status=status)
 
 
@@ -904,6 +978,8 @@ def setup_aiohttp_app(host: str, port: int, debug: bool):
     app.router.add_post("/api/models/select", save_model_selection_api)
     app.router.add_get("/api/experimental_mode", get_experimental_mode_api)    # opview 實驗模式開關
     app.router.add_post("/api/experimental_mode", set_experimental_mode_api)
+    app.router.add_get("/api/auto_hold", get_auto_hold_api)    # opview Auto Hold 按鈕（暫停 / 恢復）
+    app.router.add_post("/api/auto_hold", set_auto_hold_api)
     app.router.add_post("/api/action/{name}", run_action_api)
     app.router.add_get("/api/ws", websocket_handler)  # WebSocket for data streaming
 
@@ -919,15 +995,50 @@ def setup_aiohttp_app(host: str, port: int, debug: bool):
     return app
 
 
+# opview 三個問題第 2 節：手機熱點時 comma 常同時有 IPv6 位址，App 可能拿 IPv6 連 :5088；
+# 原本只綁 0.0.0.0（IPv4），IPv6 連線被拒（errno 111）。預設改成 IPv4 + IPv6 兩個 socket
+# （asyncio 會對 AF_INET6 設 IPV6_V6ONLY，兩個不會互搶）；沒有 IPv6 時只聽 IPv4，不會整個起不來。
+DEFAULT_HOSTS = ("0.0.0.0", "::")
+
+
+async def serve(app, hosts, port):
+    runner = web.AppRunner(app)
+    await runner.setup()
+    bound = []
+    for host in hosts:
+        try:
+            await web.TCPSite(runner, host, port).start()
+            bound.append(host)
+        except OSError as e:
+            logger.warning(f"serverd: cannot listen on [{host}]:{port}: {e}")
+    if not bound:
+        await runner.cleanup()
+        raise RuntimeError(f"serverd: no address to listen on port {port}")
+    logger.info(f"serverd listening on {', '.join(f'[{h}]:{port}' for h in bound)}")
+    stop = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGINT, signal.SIGTERM):  # 與 web.run_app 相同：收到訊號時正常收尾（執行 on_cleanup）
+        try:
+            loop.add_signal_handler(sig, stop.set)
+        except (NotImplementedError, RuntimeError):
+            pass
+    try:
+        await stop.wait()
+    finally:
+        await runner.cleanup()
+
+
 def main():
     parser = argparse.ArgumentParser(description="Dashy Server")
-    parser.add_argument("--host", type=str, default="0.0.0.0", help="Host to listen on")
+    parser.add_argument("--host", type=str, action="append", default=None,
+                        help="Host to listen on (repeatable; default: 0.0.0.0 and ::)")
     parser.add_argument("--port", type=int, default=5088, help="Port to listen on")
     parser.add_argument("--debug", action="store_true", help="Enable debug mode")
     args = parser.parse_args()
 
-    app = setup_aiohttp_app(args.host, args.port, args.debug)
-    web.run_app(app, host=args.host, port=args.port)
+    hosts = tuple(args.host) if args.host else DEFAULT_HOSTS
+    app = setup_aiohttp_app(hosts[0], args.port, args.debug)
+    asyncio.run(serve(app, hosts, args.port))
 
 
 if __name__ == "__main__":

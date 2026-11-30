@@ -98,7 +98,8 @@ OPVIEW_COMPACT_FIELDS: dict[str, dict[str, Any]] = {
   "carState": dict.fromkeys(("vEgo", "aEgo", "steeringAngleDeg", "leftBlinker", "rightBlinker", "leftBlindspot",
                              "rightBlindspot", "gearShifter", "standstill", "gasPressed", "vEgoCluster", "vCruiseCluster")) |
               {"cruiseState": ("enabled",)},  # opview Auto Hold 按鈕：巡航中不顯示
-  "selfdriveState": dict.fromkeys(("enabled", "experimentalMode", "alertText1", "alertText2", "alertSize",
+  # engageable：專業模式 sunnypilot HUD 的實驗模式鈕（不能啟用時圖示半透明，2026-11-30）
+  "selfdriveState": dict.fromkeys(("enabled", "engageable", "experimentalMode", "alertText1", "alertText2", "alertSize",
                                    "alertStatus", "state", "personality")),  # personality：opview 橫向 HUD（吉米）
   "controlsState": dict.fromkeys(("vCruiseDEPRECATED",)),
   "radarState": {"leadOne": OPVIEW_LEAD_FIELDS, "leadTwo": OPVIEW_LEAD_FIELDS},
@@ -235,6 +236,10 @@ class OpviewEgpuReader:
 #   comma → 手機 opviewDebugDev（1 Hz）：裝置狀態（deviceState，dp / sp 欄位相同）
 #     {"type":"opviewDebugDev","t":ns,"cpu":max(cpuTempC) °C,"max":maxTempC °C,"mem":memoryUsagePercent %,
 #      "fan":fanSpeedPercentDesired %,"free":freeSpacePercent %}（讀不到為 null）
+#   comma → 手機 opviewDebugHealth（主通道「data」，每 2 秒；這個 session 開過除錯通道之後才送）：除錯通道本身的狀態，
+#     除錯通道斷掉 / 卡住時手機仍看得到原因（2026-11-28）：
+#     {"type": "opviewDebugHealth", "attached": bool, "state": 通道狀態, "buf": 送出佇列 bytes（libdatachannel 為 null）,
+#      "sent": 已送出筆數, "idle": 距上次成功送出秒數, "err": 最後一個錯誤（例外類型與訊息）}
 #   手機 → comma opviewDebugPing（1 Hz）：{"type":"opviewDebugPing","t0":手機時鐘 µs}
 #   comma → 手機 opviewDebugPong（收到 ping 立刻回）：{"type":"opviewDebugPong","t0":原值,"tc":comma 單調時鐘 ns}
 #     手機用 RTT 最小的那幾次估計兩台時鐘的差，之後每筆主通道訊息的 logMonoTime 都能換成「端到端延遲」。
@@ -251,6 +256,8 @@ OPVIEW_DEBUG_ERR_MAX_BYTES = 4000
 OPVIEW_DEBUG_PROC_INTERVAL = 0.25
 OPVIEW_DEBUG_ACCEL_INTERVAL = 0.05
 OPVIEW_DEBUG_LAT_INTERVAL = 0.1
+OPVIEW_DEBUG_HEALTH_INTERVAL = 2.0
+OPVIEW_DEBUG_ERR_RELOG_S = 60.0
 
 
 def _dbg_num(v, nd: int = 1):
@@ -290,6 +297,13 @@ class OpviewDebugLinkBase:
     self.accel = {"carState": None, "carControl": None, "carOutput": None}
     # 最新一筆（_dyn 讀進來）：carState / carControl / controlsState / 參數（roll）
     self.dyn: dict[str, object] = {}
+    # 健康狀態（主通道 opviewDebugHealth 回報）：這個 session 開過除錯通道之後才回報
+    self.ever_attached = False
+    self.last_error = ""
+    self.sent_total = 0
+    self.last_ok = 0.0
+    self.last_health = 0.0
+    self._err_logged: dict[str, float] = {}
     self._reset()
 
   def _open_socks(self):
@@ -628,33 +642,78 @@ class OpviewDebugLinkBase:
 
   def tick(self, now: float, buffered: int | None = None):
     """送出迴圈每輪呼叫（約 100 Hz）：10 Hz 點雲、1 Hz 統計、錯誤與程序狀態隨到隨送"""
+    # 2026-11-28：原本任何一項丟例外就整條除錯通道 detach（手機只看到「comma 未回應」，查不到原因）。
+    #   改成每一項各自 try：失敗的那一項記錄原因、把 traceback 當成 opviewDebugErr 送到手機，其他項照常送。
     if self.channel is None:
       return
-    try:
-      self._errors(now)
-      self._procs(now)
-      self._accel(now)
-      self._onroad_events(now)
-      self._device(now)
-      if now - self.last_stats >= OPVIEW_DEBUG_STATS_INTERVAL:
+    steps = (("errorLogMessage", self._errors), ("managerState", self._procs), ("accel / lat", self._accel),
+             ("onroadEvents", self._onroad_events), ("deviceState", self._device))
+    for name, fn in steps:
+      if self.channel is None:
+        return
+      try:
+        fn(now)
+      except Exception as e:
+        self._step_failed(name, e)
+    if self.channel is not None and now - self.last_stats >= OPVIEW_DEBUG_STATS_INTERVAL:
+      try:
         self._send(self._stats(now, buffered))
-      if now - self.last_frame >= OPVIEW_DEBUG_INTERVAL:
-        self.last_frame = now
-        if now < self.backoff_until:
-          self.dbg_drop += 1
-        else:
+      except Exception as e:
+        self.last_stats = now
+        self._step_failed("stats", e)
+    if self.channel is not None and now - self.last_frame >= OPVIEW_DEBUG_INTERVAL:
+      self.last_frame = now
+      if now < self.backoff_until:
+        self.dbg_drop += 1
+      else:
+        try:
           self._send(self._frame(now))
+        except Exception as e:
+          self._step_failed("radar", e)
+
+  def _step_failed(self, name: str, e: Exception):
+    """單一項目失敗：記錄（同一項 60 秒內只寫一次 log）、送 traceback 到手機的錯誤列表"""
+    self.last_error = f"{name}: {type(e).__name__}: {e}"[:300]
+    now = time.monotonic()
+    if now - self._err_logged.get(name, -1e9) < OPVIEW_DEBUG_ERR_RELOG_S:
+      return
+    self._err_logged[name] = now
+    self.logger.exception("opview debug %s failed", name)
+    try:
+      import traceback
+      exc = traceback.format_exc()
+      self._send(_dbg_dumps({"type": "opviewDebugErr", "t": time.monotonic_ns(), "wall": time.time(), "lvl": "ERROR",
+                             "d": "webrtcd", "src": "opview 除錯通道", "msg": f"除錯通道的 {name} 失敗：{type(e).__name__}: {e}"[:600],
+                             "exc": exc[-(OPVIEW_DEBUG_ERR_MAX_BYTES - 800):], "drop": 0}))
     except Exception:
-      self.logger.exception("opview debug channel failure")
-      self.detach(self.channel)
+      pass
+
+  def _channel_info(self) -> tuple[str | None, int | None]:
+    """(通道狀態, 送出佇列 bytes)；子類別實作"""
+    return None, None
+
+  def health(self, now: float) -> bytes | None:
+    """主通道每 2 秒送一次除錯通道的狀態（開過除錯通道之後才送；舊版 opview 會忽略這個 type）"""
+    if not self.ever_attached or now - self.last_health < OPVIEW_DEBUG_HEALTH_INTERVAL:
+      return None
+    self.last_health = now
+    try:
+      state, buf = self._channel_info() if self.channel is not None else ("detached", None)
+    except Exception as e:
+      state, buf = f"? ({type(e).__name__})", None
+    out = {"type": "opviewDebugHealth", "attached": self.channel is not None, "state": state, "buf": buf,
+           "sent": self.sent_total, "idle": round(now - self.last_ok, 1) if self.last_ok > 0 else None,
+           "err": self.last_error}
+    return json.dumps(out).encode()
 
   def _send(self, text: str) -> bool:
     raise NotImplementedError
 
-  def detach(self, channel):
+  def detach(self, channel, reason: str = "通道已關閉"):
     if channel is not None and self.channel is channel:
       self.channel = None
-      self.logger.warning("opview debug channel closed")
+      self.last_error = reason[:300]
+      self.logger.warning("opview debug channel closed: %s", reason)
 
 
 # opview 吉米三線道模型（v2.0.9）：雷達點雲精簡版，附在 radarState 訊息的 "opviewTracks" 欄位送給 opview。
@@ -729,6 +788,8 @@ class OpviewDebugLink(OpviewDebugLinkBase):
     self._reset()
     self._open_socks()
     self.channel = channel
+    self.ever_attached = True
+    self.last_error = ""
     self.logger.warning("opview debug channel attached (ordered=%s, maxRetransmits=%s)",
                         getattr(channel, "ordered", None), getattr(channel, "maxRetransmits", None))
 
@@ -738,7 +799,11 @@ class OpviewDebugLink(OpviewDebugLinkBase):
         self._send(reply)
 
     channel.on("message", on_message)
-    channel.on("close", lambda: self.detach(channel))
+    channel.on("close", lambda: self.detach(channel, "手機或連線關閉了除錯通道（close 事件）"))
+
+  def _channel_info(self):
+    ch = self.channel
+    return getattr(ch, "readyState", None), getattr(ch, "bufferedAmount", None)
 
   def _send(self, text: str) -> bool:
     ch = self.channel
@@ -752,12 +817,14 @@ class OpviewDebugLink(OpviewDebugLinkBase):
         self.backoff_until = time.monotonic() + OPVIEW_DEBUG_BACKOFF_S
         return False
       ch.send(text)
-    except Exception:
+    except Exception as e:
       # 除錯通道已關閉（InvalidStateError 等）：只停用除錯通道，絕不讓例外傳到主通道的送出迴圈
-      self.detach(ch)
+      self.detach(ch, f"send 失敗：{type(e).__name__}: {e}")
       return False
     self.dbg_msgs += 1
     self.dbg_bytes += len(text)
+    self.sent_total += 1
+    self.last_ok = time.monotonic()
     return True
 
 
@@ -822,6 +889,11 @@ class CerealOutgoingMessageProxy(AsyncTaskRunner):
       self.debug.tick(now, max((ch.bufferedAmount for ch in self.channels), default=0))
     if not ready:
       return
+    # 除錯通道狀態走主通道（除錯通道斷掉 / 卡住時手機仍看得到原因）
+    health = self.debug.health(now)
+    if health is not None:
+      for channel in ready:
+        channel.send(health)
     for service, updated in self.sm.updated.items():
       if not updated:
         continue
