@@ -314,18 +314,18 @@ def calibration_invalid_alert(CP: car.CarParams, CS: car.CarState, sm: messaging
 def paramsd_invalid_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
   if not sm['liveParameters'].angleOffsetValid:
     angle_offset_deg = sm['liveParameters'].angleOffsetDeg
-    title = "檢測到轉向系統未校準"
+    title = "偵測到轉向系統未校準"
     text = f"角度偏移過大 (偏移: {angle_offset_deg:.1f}°)"
   elif not sm['liveParameters'].steerRatioValid:
     steer_ratio = sm['liveParameters'].steerRatio
-    title = "轉向比不匹配"
-    text = f"轉向齒條位置可能異常 (比例: {steer_ratio:.1f})"
+    title = "轉向比不符"
+    text = f"轉向齒條可能受損 (比例: {steer_ratio:.1f})"
   elif not sm['liveParameters'].stiffnessFactorValid:
     stiffness_factor = sm['liveParameters'].stiffnessFactor
-    title = "輪胎胎壓異常"
-    text = f"請檢查輪胎、胎壓或四輪定位 (係數: {stiffness_factor:.1f})"
+    title = "輪胎抓地力過低"
+    text = f"請檢查輪胎磨耗或胎壓 (係數: {stiffness_factor:.1f})"
   else:
-    return NoEntryAlert("參數臨時異常")
+    return NoEntryAlert("參數暫時異常")
 
   return NoEntryAlert(alert_text_1=title, alert_text_2=text)
 
@@ -346,7 +346,7 @@ def high_cpu_usage_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubM
 
 
 def modeld_lagging_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
-  return NormalPermanentAlert("駕駛模型延遲", f"{sm['modelV2'].frameDropPerc:.1f}% 幀數遺失")
+  return NormalPermanentAlert("駕駛模型延遲", f"{sm['modelV2'].frameDropPerc:.1f}% 影格遺失")
 
 
 def wrong_car_mode_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
@@ -379,11 +379,11 @@ def personality_changed_alert(CP: car.CarParams, CS: car.CarState, sm: messaging
 
 
 def invalid_lkas_setting_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
-  text = "切換原廠車道維持輔助系統（LKAS）的開關已開啟"
+  text = "請切換原廠車道維持輔助（LKAS）開關以待命"
   if CP.brand == "tesla":
-    text = "切換到交通感知巡航控制（TACC）已啟動"
+    text = "請切換主動式定速巡航（TACC）開關以待命"
   elif CP.brand == "mazda":
-    text = "請啟用車輛的 LKAS 以待命"
+    text = "請開啟車輛的原廠 LKAS 以待命"
   elif CP.brand == "nissan":
     text = "請關閉車輛的原廠 LKAS 以待命"
   return NormalPermanentAlert("LKAS 設定無效", text)
@@ -483,7 +483,7 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   },
 
   EventName.stockLkas: {
-    ET.NO_ENTRY: NoEntryAlert("原廠 LKAS: 檢測到車道偏離"),
+    ET.NO_ENTRY: NoEntryAlert("原廠 LKAS：偵測到車道偏離"),
   },
 
   EventName.fcw: {
@@ -496,7 +496,7 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
 
   EventName.ldw: {
     ET.PERMANENT: Alert(
-      "檢測到車道偏離",
+      "偵測到車道偏離",
       "",
       AlertStatus.userPrompt, AlertSize.small,
       Priority.LOW, VisualAlert.ldw, AudibleAlert.prompt, 3.),
@@ -538,7 +538,7 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
 
   EventName.driverUnresponsive1: {
     ET.PERMANENT: Alert(
-      "請握持方向盤: 未檢測到臉部",
+      "請輕碰方向盤：未偵測到臉部",
       "",
       AlertStatus.normal, AlertSize.small,
       Priority.LOW, VisualAlert.steerRequired, AudibleAlert.none, .1),
@@ -546,7 +546,7 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
 
   EventName.driverUnresponsive2: {
     ET.PERMANENT: Alert(
-      "請握持方向盤",
+      "請輕碰方向盤",
       "駕駛無反應",
       AlertStatus.userPrompt, AlertSize.mid,
       Priority.MID, VisualAlert.steerRequired, AudibleAlert.promptDistracted, .1),
@@ -570,7 +570,7 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
 
   EventName.resumeRequired: {
     ET.WARNING: Alert(
-      "按下「恢復」退出靜止狀態",
+      "按下 RES 鍵繼續跟車",
       "",
       AlertStatus.userPrompt, AlertSize.small,
       Priority.LOW, VisualAlert.none, AudibleAlert.none, .2),
@@ -582,7 +582,7 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
 
   EventName.preLaneChangeLeft: {
     ET.WARNING: Alert(
-      "確認安全後左轉變換車道",
+      "輕轉方向盤向左變換車道",
       "",
       AlertStatus.normal, AlertSize.small,
       Priority.LOW, VisualAlert.none, AudibleAlert.none, .1),
@@ -590,7 +590,7 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
 
   EventName.preLaneChangeRight: {
     ET.WARNING: Alert(
-      "確認安全後右轉變換車道",
+      "輕轉方向盤向右變換車道",
       "",
       AlertStatus.normal, AlertSize.small,
       Priority.LOW, VisualAlert.none, AudibleAlert.none, .1),
@@ -598,7 +598,7 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
 
   EventName.laneChangeBlocked: {
     ET.WARNING: Alert(
-      "盲點檢測到障礙",
+      "盲點偵測到車輛",
       "",
       AlertStatus.userPrompt, AlertSize.small,
       Priority.LOW, VisualAlert.none, AudibleAlert.prompt, .1),
@@ -633,16 +633,16 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   },
   # Camera framerate too low
   EventName.cameraFrameRate: {
-    ET.PERMANENT: NormalPermanentAlert("相機幀率過低", "重新啟動裝置"),
-    ET.SOFT_DISABLE: soft_disable_alert("相機幀率過低"),
-    ET.NO_ENTRY: NoEntryAlert("相機幀率過低: 重新啟動裝置"),
+    ET.PERMANENT: NormalPermanentAlert("相機影格率過低", "重新啟動裝置"),
+    ET.SOFT_DISABLE: soft_disable_alert("相機影格率過低"),
+    ET.NO_ENTRY: NoEntryAlert("相機影格率過低：重新啟動裝置"),
   },
 
   # Unused
 
   EventName.locationdTemporaryError: {
-    ET.NO_ENTRY: NoEntryAlert("定位臨時錯誤"),
-    ET.SOFT_DISABLE: soft_disable_alert("定位臨時錯誤"),
+    ET.NO_ENTRY: NoEntryAlert("定位暫時錯誤"),
+    ET.SOFT_DISABLE: soft_disable_alert("定位暫時錯誤"),
   },
 
   EventName.locationdPermanentError: {
@@ -661,7 +661,7 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   # bad alignment or bad sensor data. If this happens consistently consider creating an issue on GitHub
   EventName.paramsdTemporaryError: {
     ET.NO_ENTRY: paramsd_invalid_alert,
-    ET.SOFT_DISABLE: soft_disable_alert("參數臨時異常"),
+    ET.SOFT_DISABLE: soft_disable_alert("參數暫時異常"),
   },
 
   EventName.paramsdPermanentError: {
@@ -828,8 +828,8 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
 
   EventName.calibrationRecalibrating: {
     ET.PERMANENT: calibration_incomplete_alert,
-    ET.SOFT_DISABLE: soft_disable_alert("檢測到設備重新安裝: 正在校準"),
-    ET.NO_ENTRY: NoEntryAlert("檢測到設備重新安裝: 正在校準"),
+    ET.SOFT_DISABLE: soft_disable_alert("偵測到裝置重新安裝：正在校準"),
+    ET.NO_ENTRY: NoEntryAlert("偵測到裝置重新安裝：正在校準"),
   },
 
   EventName.doorOpen: {
@@ -867,7 +867,7 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
 
   EventName.selfdrivedLagging: {
     ET.SOFT_DISABLE: soft_disable_alert("系統延遲"),
-    ET.NO_ENTRY: NoEntryAlert("Selfdrive 進程延遲: 重新啟動裝置"),
+    ET.NO_ENTRY: NoEntryAlert("Selfdrive 程序延遲：重新啟動裝置"),
   },
 
   # Thrown when manager detects a service exited unexpectedly while driving
@@ -947,23 +947,23 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   # - CAN data is received, but some message are not received at the right frequency
   # If you're not writing a new car port, this is usually cause by faulty wiring
   EventName.canError: {
-    ET.IMMEDIATE_DISABLE: ImmediateDisableAlert("未知車輛變體"),
+    ET.IMMEDIATE_DISABLE: ImmediateDisableAlert("CAN 匯流排錯誤"),
     ET.PERMANENT: Alert(
-      "未知車輛變體",
+      "CAN 匯流排錯誤：請檢查接線",
       "",
       AlertStatus.normal, AlertSize.small,
       Priority.LOW, VisualAlert.none, AudibleAlert.none, 1., creation_delay=1.),
-    ET.NO_ENTRY: NoEntryAlert("未知車輛變體"),
+    ET.NO_ENTRY: NoEntryAlert("CAN 匯流排錯誤：請檢查接線"),
   },
 
   EventName.canBusMissing: {
-    ET.IMMEDIATE_DISABLE: ImmediateDisableAlert("CAN 總線已斷開"),
+    ET.IMMEDIATE_DISABLE: ImmediateDisableAlert("CAN 匯流排已斷開"),
     ET.PERMANENT: Alert(
-      "CAN 總線已斷開: 可能是電纜故障",
+      "CAN 匯流排已斷開：可能是線材故障",
       "",
       AlertStatus.normal, AlertSize.small,
       Priority.LOW, VisualAlert.none, AudibleAlert.none, 1., creation_delay=1.),
-    ET.NO_ENTRY: NoEntryAlert("CAN 總線已斷開: 請檢查連接"),
+    ET.NO_ENTRY: NoEntryAlert("CAN 匯流排已斷開：請檢查連接"),
   },
 
   EventName.steerUnavailable: {
@@ -1017,9 +1017,9 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   },
 
   EventName.vehicleSensorsInvalid: {
-    ET.IMMEDIATE_DISABLE: ImmediateDisableAlert("車輛傳感器無效"),
-    ET.PERMANENT: NormalPermanentAlert("車輛傳感器校準中", "請行駛以完成校準"),
-    ET.NO_ENTRY: NoEntryAlert("車輛傳感器校準中"),
+    ET.IMMEDIATE_DISABLE: ImmediateDisableAlert("車輛感測器無效"),
+    ET.PERMANENT: NormalPermanentAlert("車輛感測器校準中", "請行駛以完成校準"),
+    ET.NO_ENTRY: NoEntryAlert("車輛感測器校準中"),
   },
 
   EventName.personalityChanged: {
