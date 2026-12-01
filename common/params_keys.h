@@ -57,6 +57,8 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"InstallDate", {PERSISTENT, TIME}},
     {"IsDriverViewEnabled", {CLEAR_ON_MANAGER_START, BOOL}},
     {"IsEngaged", {PERSISTENT, BOOL}},
+    // opview：有人要看車內鏡頭（webrtcd 收到 driver 鏡頭請求時寫入），stream_encoderd 才補開車內鏡頭編碼器（與 sunnypilot 同名同規則）
+    {"IsLiveStreaming", {CLEAR_ON_MANAGER_START | CLEAR_ON_IGNITION_ON, BOOL}},
     {"IsLdwEnabled", {PERSISTENT, BOOL}},
     {"IsMetric", {PERSISTENT, BOOL}},
     {"IsOffroad", {CLEAR_ON_MANAGER_START, BOOL}},

@@ -718,57 +718,10 @@ async def save_model_selection_api(request):
 #   POST → 不能開（縱向不可用 / 尚未取得車輛資訊）回 403；只有「尚未確認實驗模式說明」回 409
 # selfdrived 的 params_thread 每 0.1 秒重讀 ExperimentalMode，寫入後即生效（與原廠設定頁 / onroad 按鈕相同）。
 # 既有的 /api/settings/params/ExperimentalMode（Tesla HUD 用）不受影響。
-EXP_REASON_NO_CP = '尚未取得車輛資訊，請先發動一次再開啟實驗模式'
-EXP_REASON_NO_LONG = '此車未使用 openpilot 縱向控制，無法開啟實驗模式'
-EXP_REASON_NOT_CONFIRMED = '請先在 comma 設定頁開啟一次實驗模式並確認說明'
-
-
-def experimental_long_available(params):
-    """openpilot 縱向控制是否可用；還沒有 CarParamsPersistent（從未發動）時回傳 None。"""
-    try:
-        cp_bytes = params.get("CarParamsPersistent")
-    except Exception:
-        cp_bytes = None
-    if not cp_bytes:
-        return None
-    from cereal import car
-    with car.CarParams.from_bytes(cp_bytes) as cp:
-        if cp.alphaLongitudinalAvailable:
-            return params.get_bool("AlphaLongitudinalEnabled")
-        return bool(cp.openpilotLongitudinalControl)
-
-
-def experimental_unavailable_reason(long_available):
-    """不能開實驗模式的原因；可以開時回傳空字串。"""
-    if long_available is None:
-        return EXP_REASON_NO_CP
-    if not long_available:
-        return EXP_REASON_NO_LONG
-    return ''
-
-
-def experimental_mode_status(params, long_available):
-    return {
-        'experimental_mode': params.get_bool("ExperimentalMode"),
-        'available': bool(long_available),
-        'confirmed': params.get_bool("ExperimentalModeConfirmed"),
-        'reason': experimental_unavailable_reason(long_available),
-    }
-
-
-def handle_experimental_mode(params, payload, long_available):
-    """回傳 (HTTP 狀態, JSON)。200 時帶寫入後的實際值。"""
-    if not isinstance(payload, dict) or not isinstance(payload.get('enabled'), bool):
-        return 400, {'error': 'body 需為 {"enabled": true | false}'}
-    enabled = payload['enabled']
-    if enabled:
-        reason = experimental_unavailable_reason(long_available)
-        if reason:
-            return 403, {'error': reason}
-        if not params.get_bool("ExperimentalModeConfirmed"):
-            return 409, {'error': EXP_REASON_NOT_CONFIRMED}
-    params.put_bool("ExperimentalMode", enabled)
-    return 200, {'experimental_mode': params.get_bool("ExperimentalMode")}
+# 判斷與回應格式在共用模組 openpilot/system/opview/common.py（dplcc、dp0111pre、Candy0707 test 同一份），這裡只接 aiohttp。
+from openpilot.system.opview.common import (  # noqa: E402
+  auto_hold_status, experimental_long_available, experimental_mode_status, handle_auto_hold, handle_experimental_mode,
+)
 
 
 @api_handler
@@ -805,27 +758,7 @@ async def set_experimental_mode_api(request):
 #   實際狀態由 card 寫入 OpviewAutoHoldState（bit0 可用、bit1 已暫停、bit2 保持中），webrtcd 附在 carState 送給 opview；
 #   opview 的按鈕顏色以 webrtcd 回報為準，不以這裡的 HTTP 回應為準。
 #   恢復一律允許；暫停只在 comma 回報「可用」時允許（dp_toyota_auto_brake_hold 開啟且車輛符合條件、已發動）。
-def auto_hold_status(params):
-    try:
-        state = int(params.get("OpviewAutoHoldState") or 0)
-    except Exception:
-        state = 0
-    return {
-        'paused': params.get_bool("OpviewAutoHoldPaused"),
-        'available': bool(state & 1),
-        'holding': bool(state & 4),
-    }
-
-
-def handle_auto_hold(params, payload):
-    """回傳 (HTTP 狀態, JSON)。200 時帶寫入後的狀態。"""
-    if not isinstance(payload, dict) or not isinstance(payload.get('paused'), bool):
-        return 400, {'error': 'body 需為 {"paused": true | false}'}
-    paused = payload['paused']
-    if paused and not auto_hold_status(params)['available']:
-        return 409, {'error': 'comma 端自動煞車維持未啟用（需開啟設定並發動車輛）'}
-    params.put_bool("OpviewAutoHoldPaused", paused)
-    return 200, auto_hold_status(params)
+# auto_hold_status / handle_auto_hold：在共用模組（見實驗模式段落的匯入）。
 
 
 @api_handler
