@@ -57,6 +57,8 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"InstallDate", {PERSISTENT, TIME}},
     {"IsDriverViewEnabled", {CLEAR_ON_MANAGER_START, BOOL}},
     {"IsEngaged", {PERSISTENT, BOOL}},
+    // opview：有人要看車內鏡頭（webrtcd 收到 driver 鏡頭請求時寫入），stream_encoderd 才補開車內鏡頭編碼器（與 sunnypilot 同名同規則）
+    {"IsLiveStreaming", {CLEAR_ON_MANAGER_START | CLEAR_ON_IGNITION_ON, BOOL}},
     {"IsLdwEnabled", {PERSISTENT, BOOL}},
     {"IsMetric", {PERSISTENT, BOOL}},
     {"IsOffroad", {CLEAR_ON_MANAGER_START, BOOL}},
@@ -177,4 +179,8 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"dp_lane_centering_e2e_authority", {PERSISTENT, INT, "85"}},
     {"dp_lane_centering_pause_on_signal", {PERSISTENT, BOOL, "0"}},
     {"dp_toyota_auto_brake_hold", {PERSISTENT, INT, "0"}},
+    // opview Auto Hold 按鈕：暫停旗標（opview 經 serverd 寫入；每次發動重置為「恢復」）
+    {"OpviewAutoHoldPaused", {CLEAR_ON_MANAGER_START | CLEAR_ON_ONROAD_TRANSITION, BOOL, "0"}},
+    // opview Auto Hold 按鈕：card 回報的實際狀態 bit0 = 可用、bit1 = 已暫停、bit2 = 保持中（webrtcd 轉給 opview）
+    {"OpviewAutoHoldState", {CLEAR_ON_MANAGER_START | CLEAR_ON_ONROAD_TRANSITION | CLEAR_ON_OFFROAD_TRANSITION, INT, "0"}},
 };

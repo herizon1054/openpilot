@@ -6,6 +6,7 @@ from cereal import car
 from openpilot.common.params import Params
 from openpilot.system.hardware import PC, TICI
 from openpilot.system.manager.process import PythonProcess, NativeProcess, DaemonProcess
+from openpilot.system.opview import common as opview_common
 
 WEBCAM = os.getenv("USE_WEBCAM") is not None
 LITE = os.getenv("LITE") is not None
@@ -50,7 +51,8 @@ def not_long_maneuver(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and not params.get_bool("LongitudinalManeuverMode")
 
 def opview(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and params.get_bool("dp_dev_opview")
+  # opview 開關：共用模組 opview_common.opview_enabled（dp_dev_opview / OpviewEnabled 任一）
+  return started and opview_common.opview_enabled(params)
 
 def qcomgps(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and not ublox_available()
