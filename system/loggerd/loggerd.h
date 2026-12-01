@@ -25,13 +25,14 @@ const auto MAIN_ENCODE_TYPE = Hardware::PC() ? cereal::EncodeIndex::Type::BIG_BO
 const bool LOGGERD_TEST = getenv("LOGGERD_TEST");
 const int SEGMENT_LENGTH = LOGGERD_TEST ? atoi(getenv("LOGGERD_SEGMENT_LENGTH")) : 60;
 
-// dp - opview 串流（livestream*EncodeData）解析度比照 sunnypilot（openpilot-test system/loggerd/loggerd.h）：
-//   comma 3X（tizi，AR0231 / OX03C10 1928x1208）→ 1152x720
-//   comma 4（mici，OS04C10 1344x760）         → 1280x720
-//   其他（comma 3 tici、PC）                   → -1 = 不指定，交給下方 max_frame_width 1440 上限（與 sp 不同，見下）
-// v4l 編碼器縮小不耗 CPU（"downscales are free with v4l"）。
+// opview / livestream 串流解析度（opview 的三個分支 dplcc、dp0111pre、Candy0707 test 都用同一段）：一律最大 720p。
+//   comma 3（tici）、comma 3X（tizi）：AR0231 / OX03C10 1928x1208 → 1152x720（等比例，1.6:1）
+//   comma 4（mici）：OS04C10 1344x760 → 1280x720（與 sunnypilot 上游相同）
+//   其他（PC）：-1 = 不指定（原尺寸）
+// v4l 編碼器縮小不耗 CPU（"downscales are free with v4l"）。opview 依實際影像尺寸換算相機內參，comma 端不用送縮放資訊。
 inline int livestream_width() {
   switch (Hardware::get_device_type()) {
+    case cereal::InitData::DeviceType::TICI:
     case cereal::InitData::DeviceType::TIZI: return 1152;
     case cereal::InitData::DeviceType::MICI: return 1280;
     default: return -1;
@@ -40,6 +41,7 @@ inline int livestream_width() {
 
 inline int livestream_height() {
   switch (Hardware::get_device_type()) {
+    case cereal::InitData::DeviceType::TICI:
     case cereal::InitData::DeviceType::TIZI:
     case cereal::InitData::DeviceType::MICI: return 720;
     default: return -1;
@@ -129,12 +131,9 @@ const EncoderInfo stream_road_encoder_info = {
   //.thumbnail_name = "thumbnail",
   .record = false,
   .adaptive_bitrate = true,
-  // dp - 解析度比照 sp：tizi 1152x720、mici 1280x720（livestream_width / livestream_height）。
-  // 與 sp 的差異（刻意保留）：其他裝置（comma 3 tici）sp 不縮、送原尺寸 1928x1208，
-  // 多數手機硬體 H.264 解碼器撐不住；dp 保留寬度上限 1440 → 等比例 1440x902。frame_width 有指定時上限不起作用。
+  // 解析度：見 livestream_width / livestream_height（最大 720p）
   .frame_width = livestream_width(),
   .frame_height = livestream_height(),
-  .max_frame_width = 1440,
   .get_settings = [](int){return EncoderSettings::StreamEncoderSettings();},
   INIT_ENCODE_FUNCTIONS(LivestreamRoadEncode),
 };
@@ -143,12 +142,9 @@ const EncoderInfo stream_wide_road_encoder_info = {
   .publish_name = "livestreamWideRoadEncodeData",
   .record = false,
   .adaptive_bitrate = true,
-  // dp - 解析度比照 sp：tizi 1152x720、mici 1280x720（livestream_width / livestream_height）。
-  // 與 sp 的差異（刻意保留）：其他裝置（comma 3 tici）sp 不縮、送原尺寸 1928x1208，
-  // 多數手機硬體 H.264 解碼器撐不住；dp 保留寬度上限 1440 → 等比例 1440x902。frame_width 有指定時上限不起作用。
+  // 解析度：見 livestream_width / livestream_height（最大 720p）
   .frame_width = livestream_width(),
   .frame_height = livestream_height(),
-  .max_frame_width = 1440,
   .get_settings = [](int){return EncoderSettings::StreamEncoderSettings();},
   INIT_ENCODE_FUNCTIONS(LivestreamWideRoadEncode),
 };
@@ -157,12 +153,9 @@ const EncoderInfo stream_driver_encoder_info = {
   .publish_name = "livestreamDriverEncodeData",
   .record = false,
   .adaptive_bitrate = true,
-  // dp - 解析度比照 sp：tizi 1152x720、mici 1280x720（livestream_width / livestream_height）。
-  // 與 sp 的差異（刻意保留）：其他裝置（comma 3 tici）sp 不縮、送原尺寸 1928x1208，
-  // 多數手機硬體 H.264 解碼器撐不住；dp 保留寬度上限 1440 → 等比例 1440x902。frame_width 有指定時上限不起作用。
+  // 解析度：見 livestream_width / livestream_height（最大 720p）
   .frame_width = livestream_width(),
   .frame_height = livestream_height(),
-  .max_frame_width = 1440,
   .get_settings = [](int){return EncoderSettings::StreamEncoderSettings();},
   INIT_ENCODE_FUNCTIONS(LivestreamDriverEncode),
 };
