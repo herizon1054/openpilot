@@ -38,7 +38,7 @@ except ImportError:
 if TYPE_CHECKING:
   from aiortc.rtcdatachannel import RTCDataChannel
 
-OPVIEW_STREAM_VERSION = "2026-12-01b"
+OPVIEW_STREAM_VERSION = "2026-12-01b+tl"
 
 
 # ===== 請求：鏡頭、service 名稱 =====
@@ -84,13 +84,23 @@ def _xyz(xyzt) -> dict:
   return {"x": _r3(xyzt.x), "y": _r3(xyzt.y), "z": _r3(xyzt.z)}
 
 
+def _t0_axes(obj, axes=("x", "y", "z")) -> dict:
+  """obj.x[0] / obj.y[0] / obj.z[0]（只取 t = 0）；沒有該軸或是空的就不放（舊 schema / 測試假資料）"""
+  out = {}
+  for k in axes:
+    v = getattr(obj, k, None) if obj is not None else None
+    if v is not None and len(v):
+      out[k] = _r3([v[0]])
+  return out
+
+
 def compact_model_v2(model) -> dict:
   """opview 用的 modelV2 精簡版（移植自 dp0111pre）：只送畫面用到的欄位，數值四捨五入到小數 3 位。
   完整 to_dict() 約 31 KB / 筆（20 Hz ≈ 5 Mbps），精簡後約 5.6 KB（≈ 0.9 Mbps）。
   opview 讀的欄位：position.x/y/z、laneLines[].x/y/z、laneLineProbs、roadEdges[].x/y/z、roadEdgeStds、acceleration.x、orientationRate.z[0]、
   leadsV3[].prob/x/y（近距離警示）
   （見 opview lib/selfdrive/ui/ui_state.dart applyModelV2）。opview 之後若要用其他欄位，需在這裡一併加上。"""
-  return {
+  out = {
     "frameId": model.frameId,
     "position": _xyz(model.position),
     "laneLines": [_xyz(line) for line in model.laneLines],
@@ -99,10 +109,17 @@ def compact_model_v2(model) -> dict:
     "roadEdgeStds": _r3(model.roadEdgeStds),
     "acceleration": {"x": _r3(model.acceleration.x)},
     # 本車轉向角速度（opview v2.0.13 車型 3D 辨識：追蹤目標速度扣掉本車轉向、連續車頭角度）：只送 t = 0 那一點
-    "orientationRate": {"z": _r3([model.orientationRate.z[0]] if len(model.orientationRate.z) else [])},
+    "orientationRate": {"z": _r3([model.orientationRate.z[0]] if len(model.orientationRate.z) else []),
+                        # 2026-12-08 opview 紅綠燈三角定位資料收集：側傾 x / 俯仰 y 角速度（t = 0），opview 只寫進測試記錄
+                        **_t0_axes(model.orientationRate, ("x", "y"))},
     # 純視覺前車（近距離警示用：opview 讀 leadsV3[0] 的 x[0] / y[0] / prob）
     "leadsV3": [{"prob": round(lead.prob, 3), "x": _r3(lead.x), "y": _r3(lead.y)} for lead in model.leadsV3],
   }
+  # 2026-12-08 opview 紅綠燈三角定位資料收集：模型估的姿態（側傾 / 俯仰 / 橫擺，t = 0）。沒有就不送
+  orientation = _t0_axes(getattr(model, "orientation", None))
+  if orientation:
+    out["orientation"] = orientation
+  return out
 
 
 # opview 只讀這些欄位（opview lib/selfdrive/ui/ui_state.dart 的 apply* 函式）。其他欄位不送，
@@ -115,7 +132,8 @@ def compact_model_v2(model) -> dict:
 OPVIEW_LEAD_FIELDS = ("status", "present", "dRel", "yRel", "vRel", "vLead", "aLeadK", "modelProb", "radar")
 OPVIEW_COMPACT_FIELDS: dict[str, dict[str, Any]] = {
   "carState": dict.fromkeys(("vEgo", "aEgo", "steeringAngleDeg", "leftBlinker", "rightBlinker", "leftBlindspot",
-                             "rightBlindspot", "gearShifter", "standstill", "gasPressed", "vEgoCluster", "vCruiseCluster")) |
+                             "rightBlindspot", "gearShifter", "standstill", "gasPressed", "vEgoCluster", "vCruiseCluster",
+                             "yawRate")) |  # yawRate：2026-12-08 opview 紅綠燈三角定位資料收集（車子 CAN 的橫擺角速度，很多車是 0）
               {"cruiseState": ("enabled",)},  # opview Auto Hold 按鈕：巡航中不顯示
   # engageable：專業模式 sunnypilot HUD 的實驗模式鈕（不能啟用時圖示半透明，2026-11-30）
   "selfdriveState": dict.fromkeys(("enabled", "engageable", "experimentalMode", "alertText1", "alertText2", "alertSize",
