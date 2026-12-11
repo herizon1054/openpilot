@@ -44,6 +44,9 @@ class CarState(CarStateBase):
     # Need to apply an offset as soon as the steering angle measurements are both received
     self.accurate_steer_angle_seen = False
     self.angle_offset = FirstOrderFilter(None, 60.0, DT_CTRL, initialized=False)
+    # dp: 與 panda safety angle_meas 完全同源的量測角：STEER_TORQUE_SENSOR->STEER_ANGLE，只在非 INITIALIZING 時更新。
+    # carcontroller 送 STEERING_LTA(0x191) 時以此為「當前角度」基準，見 carcontroller 註解。
+    self.eps_angle_meas_deg = 0.
 
     self.lkas_button = 0
     self.distance_button = 0
@@ -132,6 +135,8 @@ class CarState(CarStateBase):
     ret.steeringAngleDeg = cp.vl["STEER_ANGLE_SENSOR"]["STEER_ANGLE"] + cp.vl["STEER_ANGLE_SENSOR"]["STEER_FRACTION"]
     ret.steeringRateDeg = cp.vl["STEER_ANGLE_SENSOR"]["STEER_RATE"]
     torque_sensor_angle_deg = cp.vl["STEER_TORQUE_SENSOR"]["STEER_ANGLE"]
+    if not bool(cp.vl["STEER_TORQUE_SENSOR"]["STEER_ANGLE_INITIALIZING"]):
+      self.eps_angle_meas_deg = torque_sensor_angle_deg
 
     # On some cars, the angle measurement is non-zero while initializing
     if abs(torque_sensor_angle_deg) > 1e-3 and not bool(cp.vl["STEER_TORQUE_SENSOR"]["STEER_ANGLE_INITIALIZING"]):
@@ -163,7 +168,12 @@ class CarState(CarStateBase):
     ret.steerFaultTemporary = cp.vl["EPS_STATUS"]["LKA_STATE"] in TEMP_STEER_FAULTS
     ret.steerFaultPermanent = cp.vl["EPS_STATUS"]["LKA_STATE"] in PERM_STEER_FAULTS
 
-    if self.CP.steerControlType == SteerControlType.angle:
+    # dp: TOYOTA_COROLLA_TSS2 動態 Torque/Angle 熱切換時，CP.steerControlType 恆為 torque，
+    # 原本完全不看 LTA_STATE → 切到 Angle 主控時若 EPS 拒收 LTA（LTA_STATE=3/9/11…），
+    # openpilot 會以為還在轉向、實際上方向盤沒人控制（LKA 在 Angle 主控時被歸零）。
+    # 因此動態車型也把 LTA_STATE 故障併入。前提是 carcontroller 已修好「非作動時 0x191 被 panda 擋掉」，
+    # 否則方向盤 >90° 開機會直接變成 steerUnavailable（Candy0707 sptest/update 分支 commit 90c40f24 + fb320c08 的實際案例）。
+    if self.CP.steerControlType == SteerControlType.angle or self.CP.carFingerprint == CAR.TOYOTA_COROLLA_TSS2:
       ret.steerFaultTemporary = ret.steerFaultTemporary or cp.vl["EPS_STATUS"]["LTA_STATE"] in TEMP_STEER_FAULTS
       ret.steerFaultPermanent = ret.steerFaultPermanent or cp.vl["EPS_STATUS"]["LTA_STATE"] in PERM_STEER_FAULTS
 

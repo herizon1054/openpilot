@@ -146,15 +146,27 @@ class CarController(CarControllerBase):
       apply_steer_req = False
       if self.frame % 2 == 0:
         # EPS uses the torque sensor angle to control with, offset to compensate
-        apply_angle = actuators.steeringAngleDeg + CS.out.steeringAngleOffsetDeg
+        # dp [修復]：offset 改用「panda 同源量測角 - steeringAngleDeg」即時計算。
+        #   - carstate 的 angle_offset 只在 |角度|<90° 才初始化，方向盤 >90° 開機時 steeringAngleOffsetDeg=0，
+        #     送出的角度落在 STEER_ANGLE_SENSOR 座標系，與 panda angle_meas 差 ~1°（>1 CAN 單位）→ 0x191 被擋。
+        #   - ZSS 啟用時 steeringAngleDeg 被換成 ZSS 角，原式 steeringAngleDeg + offset 也不在 EPS 座標系。
+        #   offset 已初始化且無 ZSS 時，與原式數值完全相同。
+        eps_angle_offset = CS.eps_angle_meas_deg - CS.out.steeringAngleDeg
+        apply_angle = actuators.steeringAngleDeg + eps_angle_offset
 
         # Angular rate limit based on speed
         self.last_angle = apply_std_steer_angle_limits(apply_angle, self.last_angle, CS.out.vEgoRaw,
-                                                       CS.out.steeringAngleDeg + CS.out.steeringAngleOffsetDeg,
+                                                       CS.eps_angle_meas_deg,
                                                        CC.latActive, self.params.ANGLE_LIMITS)
-    elif self.CP.carFingerprint == CAR.TOYOTA_COROLLA_TSS2:
+    elif self.CP.carFingerprint in TSS2_CAR:
       # dp: Torque 模式下讓 last_angle 持續追蹤實際角度，避免切回 Angle 模式瞬間角度跳變
-      self.last_angle = CS.out.steeringAngleDeg + CS.out.steeringAngleOffsetDeg
+      # dp [修復]：
+      #   1. 追蹤的必須是 panda angle_meas 同源訊號並夾在 ±94.9461°，否則方向盤 >90° 開機時
+      #      0x191 全被 panda 擋 → EPS LTA_STATE=3（lta_missing）。
+      #   2. 範圍由 Corolla TSS2 擴大為所有 TSS2：panda 已改成「永遠做角度檢查（非作動時須等於量測角）」，
+      #      其他 TSS2 扭矩車原本 last_angle 恆為 0，方向盤只要不在正中，0x191 就一直被擋（safetyTxBlocked 狂加）。
+      self.last_angle = float(np.clip(CS.eps_angle_meas_deg,
+                                      -self.params.ANGLE_LIMITS.STEER_ANGLE_MAX, self.params.ANGLE_LIMITS.STEER_ANGLE_MAX))
 
     self.last_torque = apply_torque
 
