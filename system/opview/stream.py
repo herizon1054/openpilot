@@ -38,7 +38,7 @@ except ImportError:
 if TYPE_CHECKING:
   from aiortc.rtcdatachannel import RTCDataChannel
 
-OPVIEW_STREAM_VERSION = "2026-12-01b"
+OPVIEW_STREAM_VERSION = "2026-12-01c"
 
 
 # ===== 請求：鏡頭、service 名稱 =====
@@ -690,26 +690,37 @@ class OpviewDebugLinkBase:
       return
     self.last_events = now
     got = False
+    failed: Exception | None = None
     for name, sock in self.event_socks.items():
-      msg = messaging.recv_one_or_none(sock)
-      if msg is None:
-        continue
-      got = True
-      rows = []
-      for e in getattr(msg, name):
-        flags = ""
-        for field, code in self._EVENT_FLAGS:
-          try:
-            if getattr(e, field):
-              flags += code
-          except Exception:
-            pass
-        rows.append([str(e.name), flags])
-      self.events_cur[name] = rows
+      try:
+        msg = messaging.recv_one_or_none(sock)
+        if msg is None:
+          continue
+        got = True
+        events = getattr(msg, name)
+        # onroadEvents 是 List(Event)；sunnypilot 的 onroadEventsSP 是 struct OnroadEventSP { events :List(Event) }
+        # （2026-12-01 實車：Candy test 直接迭代 struct → TypeError，連帶 onroadEvents 也送不出去）
+        if isinstance(events, capnp._DynamicStructReader):
+          events = events.events
+        rows = []
+        for e in events:
+          flags = ""
+          for field, code in self._EVENT_FLAGS:
+            try:
+              if getattr(e, field):
+                flags += code
+            except Exception:
+              pass
+          rows.append([str(e.name), flags])
+        self.events_cur[name] = rows
+      except Exception as e:  # 一個來源壞掉不影響另一個；送完再把原因交給 tick 記錄
+        failed = e
     if got:
       self._send(_dbg_dumps({"type": "opviewDebugEvents", "t": time.monotonic_ns(),
                              "ev": self.events_cur.get("onroadEvents", []),
                              "sp": self.events_cur.get("onroadEventsSP") if "onroadEventsSP" in self.event_socks else None}))
+    if failed is not None:
+      raise failed
 
   def _device(self, now: float):
     """deviceState（2 Hz）→ 每秒送一次 CPU 溫度、RAM、風扇、磁碟剩餘"""

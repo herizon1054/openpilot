@@ -21,6 +21,7 @@ from dragonpilot.selfdrive.controls.lib.longitudinal_planner import Longitudinal
 from dragonpilot.selfdrive.controls.lib.ocm import OCM
 from dragonpilot.selfdrive.controls.lib.aem import AEM
 from dragonpilot.selfdrive.controls.lib.apm import APM
+from openpilot.system.opview.common import ExpCommandReader
 
 A_CRUISE_MAX_VALS = [1.6, 1.2, 0.8, 0.6]
 A_CRUISE_MAX_BP = [0., 10.0, 25., 40.]
@@ -173,6 +174,9 @@ class LongitudinalPlanner(LongitudinalPlannerDP):
     self.ocm = OCM()
     self.aem = AEM()
     self.apm = APM()
+    # dp: opview 動態E2E模式-OSM判定（手機 POST /api/opview/exp_command → serverd 寫 /dev/shm），見 update()
+    self.opview_exp = ExpCommandReader()
+    self.opview_exp_mode = None   # 目前生效的手機指令（'blended' / 'acc' / None），只用於 log 與變化偵測
 
   @staticmethod
   def parse_model(model_msg):
@@ -214,6 +218,22 @@ class LongitudinalPlanner(LongitudinalPlannerDP):
                               # AEM v17：方向盤角度 > 20° 取消「接近停止線強制實驗模式」（扣除角度偏移）
                               steer_angle_deg=sm['carState'].steeringAngleDeg - sm['liveParameters'].angleOffsetDeg)
       mode = self.aem.get_mode(mode)
+
+      # dp: opview 動態E2E模式-OSM判定（2026-12-12）
+      # 手機用 GPS＋OSM 判斷前方有路口 / 號誌時，依車速在進入距離內送 'blended'，通過路口 10 m 後送 null 交回 AEM。
+      # 有效時間（ttl，預設 1.5 s）內的 'blended' / 'acc' 直接蓋過 AEM 的結果；null、過期（手機斷線、關閉功能、
+      # 停送）→ 不介入，完全照上面 AEM 的判斷。只在 AEM 開啟時接，AEM 關閉時行為不變。
+      # ⚠️ 刻意分歧：手機 'blended' 優先於 AEM v16 的方向燈（打燈 → acc）與 v17 的方向盤 > 20° 取消——
+      #    opview 的設計是路口轉彎時正需要 E2E（OSM_EXP_MODE_zh-TW.md 第 5 節）。
+      #    手機在 ≥ 80 km/h（省道號誌 90 km/h）不會送 'blended'。
+      opview_mode = self.opview_exp.mode()
+      if opview_mode != self.opview_exp_mode:
+        rec = self.opview_exp.last or {}
+        cloudlog.info(f"[opview_exp] {self.opview_exp_mode} -> {opview_mode} aem={mode} v={sm['carState'].vEgo * 3.6:.1f}kph "
+                      f"reason={rec.get('reason')} kind={rec.get('kind')} sig_m={rec.get('sig_m')} road={rec.get('road')} seq={rec.get('seq')}")
+        self.opview_exp_mode = opview_mode
+      if opview_mode is not None:
+        mode = opview_mode
 
     if len(sm['carControl'].orientationNED) == 3:
       accel_coast = get_coast_accel(sm['carControl'].orientationNED[1], sm['carState'].vEgo)

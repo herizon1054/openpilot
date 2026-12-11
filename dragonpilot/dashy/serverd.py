@@ -705,48 +705,27 @@ async def save_model_selection_api(request):
     return web.json_response({'status': 'success'})
 
 
-# --- opview: 實驗模式開關 ---
-# opview（手機 App）側欄第一顆按鈕：POST /api/experimental_mode {"enabled": bool}
-# 條件比照 openpilot 設定頁（selfdrive/ui/layouts/settings/toggles.py）：
-#   - 需要 openpilot 縱向控制（ui_state.has_longitudinal_control 同邏輯：
-#     alphaLongitudinalAvailable → AlphaLongitudinalEnabled，否則 CarParams.openpilotLongitudinalControl）
-#   - 需要 ExperimentalModeConfirmed（設定頁的實驗模式說明確認；這裡不代替使用者確認）
-#   - 關閉一律允許
-# 回應（2026-11-28，opview 三個問題第 2 節）：
-#   GET  → {"experimental_mode", "available", "confirmed", "reason"}；available=false 時 reason 是不能開的原因，
-#          opview 依此把按鈕變灰、按下只顯示 reason 不送 POST
-#   POST → 不能開（縱向不可用 / 尚未取得車輛資訊）回 403；只有「尚未確認實驗模式說明」回 409
-# selfdrived 的 params_thread 每 0.1 秒重讀 ExperimentalMode，寫入後即生效（與原廠設定頁 / onroad 按鈕相同）。
-# 既有的 /api/settings/params/ExperimentalMode（Tesla HUD 用）不受影響。
-# 判斷與回應格式在共用模組 openpilot/system/opview/common.py（dplcc、dp0111pre、Candy0707 test 同一份），這裡只接 aiohttp。
-from openpilot.system.opview.common import (  # noqa: E402
-  auto_hold_status, experimental_long_available, experimental_mode_status, handle_auto_hold, handle_experimental_mode,
-)
+# --- opview: 實驗模式開關（2026-12-10 移除）---
+# opview 拿掉實驗模式切換按鈕（新版 openpilot 已移除實驗模式開關，E2E 改由「動態E2E模式-OSM判定」自動切換），
+# /api/experimental_mode 端點一併移除。既有的 /api/settings/params/ExperimentalMode（Tesla HUD 用）不受影響。
+from openpilot.system.opview.common import auto_hold_status, handle_auto_hold, handle_exp_command  # noqa: E402
 
 
+# --- opview: 動態E2E模式-OSM判定（2026-12-12，dplcc AEM）---
+# opview 手機用 GPS＋OSM 判斷前方路口 / 號誌，約每 0.5 秒（改變時立即）送：
+#   POST /api/opview/exp_command {"seq", "mode": "blended" | "acc" | null, "ttl_ms", "reason", "sig_m", ...}
+# 這裡只驗證並原子寫入 /dev/shm/opview_exp_cmd.json（共用 handle_exp_command，記 comma 收到的 time.monotonic）；
+# longitudinal_planner 在 AEM 決定 mode 之後用 ExpCommandReader 讀，有效時間（ttl，預設 1.5 s）內照做。
 @api_handler
-async def get_experimental_mode_api(request):
-    """GET /api/experimental_mode → {"experimental_mode", "available", "confirmed", "reason"}"""
-    cache: AppCache = request.app['cache']
-    params = cache.params
-    return web.json_response(experimental_mode_status(params, experimental_long_available(params)))
-
-
-@api_handler
-async def set_experimental_mode_api(request):
-    """POST /api/experimental_mode body {"enabled": bool}"""
-    cache: AppCache = request.app['cache']
-    params = cache.params
+async def set_opview_exp_command_api(request):
+    """POST /api/opview/exp_command → 200 {"ok": true} | 400 {"error"}"""
     try:
         payload = await request.json()
     except Exception:
         payload = None
-    status, body = handle_experimental_mode(params, payload, experimental_long_available(params))
-    if status == 200:
-        cache.invalidate()
-        logger.info(f"opview: ExperimentalMode={body['experimental_mode']}")
-    else:
-        logger.info(f"opview: ExperimentalMode request refused ({status}): {body.get('error')}")
+    status, body = await asyncio.to_thread(handle_exp_command, payload)
+    if status != 200:
+        logger.info(f"opview: exp_command refused ({status}): {body.get('error')}")
     return web.json_response(body, status=status)
 
 
@@ -909,10 +888,9 @@ def setup_aiohttp_app(host: str, port: int, debug: bool):
     app.router.add_post("/api/settings/params/{param_name}", save_param_api)
     app.router.add_get("/api/models", get_model_list_api)
     app.router.add_post("/api/models/select", save_model_selection_api)
-    app.router.add_get("/api/experimental_mode", get_experimental_mode_api)    # opview 實驗模式開關
-    app.router.add_post("/api/experimental_mode", set_experimental_mode_api)
     app.router.add_get("/api/auto_hold", get_auto_hold_api)    # opview Auto Hold 按鈕（暫停 / 恢復）
     app.router.add_post("/api/auto_hold", set_auto_hold_api)
+    app.router.add_post("/api/opview/exp_command", set_opview_exp_command_api)    # opview 動態E2E模式-OSM判定
     app.router.add_post("/api/action/{name}", run_action_api)
     app.router.add_get("/api/ws", websocket_handler)  # WebSocket for data streaming
 

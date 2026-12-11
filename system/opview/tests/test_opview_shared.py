@@ -25,7 +25,7 @@ class FakeParams:
     self._check(key)
     return bool(self.store.get(key, False))
 
-  def put_bool(self, key, value):
+  def put_bool(self, key, value, block=False):  # 新版 Params（2026-12-09 分支改成 block=True 寫入）
     self._check(key)
     self.store[key] = bool(value)
 
@@ -40,28 +40,6 @@ class FakeParams:
 ])
 def test_opview_enabled(params, expected):
   assert common.opview_enabled(params) is expected
-
-
-# ----- common：實驗模式 -----
-def test_experimental_status_and_reasons():
-  p = FakeParams(ExperimentalMode=False, ExperimentalModeConfirmed=True)
-  assert common.experimental_mode_status(p, None) == {"experimental_mode": False, "available": False, "confirmed": True,
-                                                      "reason": common.EXP_REASON_NO_CP}
-  assert common.experimental_mode_status(p, False)["reason"] == common.EXP_REASON_NO_LONG
-  assert common.experimental_mode_status(p, True)["reason"] == ""
-
-
-def test_experimental_post():
-  p = FakeParams(ExperimentalMode=False, ExperimentalModeConfirmed=False)
-  assert common.handle_experimental_mode(p, {"enabled": "on"}, True)[0] == 400
-  assert common.handle_experimental_mode(p, {"enabled": True}, None)[0] == 403   # 從未發動
-  assert common.handle_experimental_mode(p, {"enabled": True}, False)[0] == 403  # 沒有 openpilot 縱向
-  assert common.handle_experimental_mode(p, {"enabled": True}, True) == (409, {"error": common.EXP_REASON_NOT_CONFIRMED})
-  assert "ExperimentalModeConfirmed" in p.store and p.store["ExperimentalModeConfirmed"] is False  # 不代替使用者確認
-  p.store["ExperimentalModeConfirmed"] = True
-  assert common.handle_experimental_mode(p, {"enabled": True}, True) == (200, {"experimental_mode": True})
-  # 關閉一律允許
-  assert common.handle_experimental_mode(p, {"enabled": False}, False) == (200, {"experimental_mode": False})
 
 
 # ----- common：Auto Hold -----
@@ -207,3 +185,128 @@ def test_debug_socks_opened_one_per_tick(monkeypatch):
   assert d.err_sock is not None and d.dev_sock is not None and len(d.accel_socks) == 5 and "onroadEvents" in d.event_socks
   d._open_socks()                            # 重開除錯通道：已建立的不再排隊
   assert d._pending_socks == []
+
+
+# ----- stream：onroadEventsSP 是 struct（sunnypilot：OnroadEventSP { events :List(Event) }）-----
+def test_onroad_events_sp_struct(monkeypatch):
+  class FakeStruct:
+    def __init__(self, events):
+      self.events = events
+
+  monkeypatch.setattr(stream.capnp, "_DynamicStructReader", FakeStruct)
+  ev = SimpleNamespace(name="wrongGear", noEntry=True, softDisable=False)
+  msgs = {"onroadEvents": SimpleNamespace(onroadEvents=[ev]),
+          "onroadEventsSP": SimpleNamespace(onroadEventsSP=FakeStruct([SimpleNamespace(name="laneTurnLeft", warning=True)]))}
+  monkeypatch.setattr(stream.messaging, "recv_one_or_none", lambda sock: msgs[sock])
+  sent = []
+
+  class D(stream.OpviewDebugLinkBase):
+    def _send(self, text):
+      sent.append(json.loads(text))
+      return True
+
+  d = D(SimpleNamespace(cache=[], name="", dbg_rx=0, poll=lambda now: None))
+  d._reset()
+  d.event_socks = {"onroadEvents": "onroadEvents", "onroadEventsSP": "onroadEventsSP"}
+  d._onroad_events(100.0)
+  assert sent[-1]["type"] == "opviewDebugEvents"
+  assert sent[-1]["ev"][0][0] == "wrongGear" and sent[-1]["sp"][0][0] == "laneTurnLeft"
+
+
+def test_onroad_events_one_source_broken_still_sends(monkeypatch):
+  ev = SimpleNamespace(name="wrongGear")
+  msgs = {"onroadEvents": SimpleNamespace(onroadEvents=[ev]), "onroadEventsSP": SimpleNamespace(onroadEventsSP=5)}
+  monkeypatch.setattr(stream.messaging, "recv_one_or_none", lambda sock: msgs[sock])
+  sent = []
+
+  class D(stream.OpviewDebugLinkBase):
+    def _send(self, text):
+      sent.append(json.loads(text))
+      return True
+
+  d = D(SimpleNamespace(cache=[], name="", dbg_rx=0, poll=lambda now: None))
+  d._reset()
+  d.event_socks = {"onroadEvents": "onroadEvents", "onroadEventsSP": "onroadEventsSP"}
+  with pytest.raises(TypeError):
+    d._onroad_events(100.0)
+  assert sent and sent[-1]["ev"][0][0] == "wrongGear"   # onroadEvents 照樣送出
+
+
+def test_exp_command_roundtrip(tmp_path):
+  # 2026-12-08：opview 動態實驗模式指令（手機判斷，comma 照做）
+  from openpilot.system.opview.common import ExpCommandReader, handle_exp_command
+  p = str(tmp_path / "cmd.json")
+  assert handle_exp_command("x", p)[0] == 400
+  assert handle_exp_command({"mode": "e2e"}, p)[0] == 400                 # 只接受 blended / acc / null
+  assert handle_exp_command({"mode": "blended", "ttl_ms": "1"}, p)[0] == 400
+  assert handle_exp_command({"seq": 1, "mode": "blended", "ttl_ms": 1500, "reason": "on", "sig_m": 80.2,
+                             "center_m": 95.0, "kind": "signal", "road": "中山路", "src": "road"}, p, now=10.0) == \
+    (200, {"ok": True})
+  r = ExpCommandReader(p)
+  assert r.mode(now=10.4) == "blended"
+  assert r.last["road"] == "中山路" and r.last["sig_m"] == 80.2
+  assert ExpCommandReader(p).mode(now=11.6) is None                       # 超過 1.5 s：失效
+  handle_exp_command({"seq": 2, "mode": None}, p, now=20.0)
+  assert ExpCommandReader(p).mode(now=20.1) is None                       # 手機不介入
+  handle_exp_command({"seq": 2, "mode": "acc"}, p, now=25.0)
+  assert ExpCommandReader(p).mode(now=25.1) == "acc"                      # 遠離路口：切回 ACC
+  handle_exp_command({"seq": 3, "mode": "blended", "ttl_ms": 99999}, p, now=30.0)
+  assert ExpCommandReader(p).mode(now=34.9) == "blended"                  # ttl 上限 5 s
+  assert ExpCommandReader(p).mode(now=35.1) is None
+  handle_exp_command({"seq": 4, "mode": "blended"}, p, now=40.0)          # 沒給 ttl：1.5 s
+  assert ExpCommandReader(p).mode(now=41.4) == "blended"
+  assert ExpCommandReader(p).mode(now=41.6) is None
+  assert ExpCommandReader(str(tmp_path / "none.json")).mode() is None
+  # 讀檔節流：0.1 s 內不重讀
+  r3 = ExpCommandReader(p)
+  assert r3.mode(now=40.5) == "blended"
+  handle_exp_command({"seq": 5, "mode": None}, p, now=40.55)
+  assert r3.mode(now=40.56) == "blended"
+  assert r3.mode(now=40.61) is None
+
+
+# ----- common：動態E2E模式-OSM判定 指令驗證 / 有效時間（2026-12-09：sunnypilot 系改發 cereal 訊息，共用這兩個函式）-----
+def test_parse_exp_command():
+  assert common.parse_exp_command(None)[0] == 400
+  assert common.parse_exp_command({"mode": "e2e"})[0] == 400
+  assert common.parse_exp_command({"mode": "blended", "ttl_ms": "x"})[0] == 400
+  status, rec = common.parse_exp_command({"seq": 7, "mode": "blended", "ttl_ms": 99999, "sig_m": 80, "kind": "signal",
+                                          "road": "中山路", "src": "road", "reason": "enter", "center_m": True})
+  assert status == 200
+  assert rec == {"mode": "blended", "ttl_s": common.EXP_CMD_TTL_MAX_S, "seq": 7, "reason": "enter", "sig_m": 80.0,
+                 "center_m": None, "kind": "signal", "road": "中山路", "src": "road"}
+  assert "t" not in rec  # 收到時間由各分支自己記（dp：寫檔；sp：cereal logMonoTime）
+  assert common.parse_exp_command({"mode": None})[1]["ttl_s"] == common.EXP_CMD_TTL_DEFAULT_S
+
+
+def test_exp_command_mode():
+  assert common.exp_command_mode("blended", 0.5, 1.5) == "blended"
+  assert common.exp_command_mode("blended", 1.6, 1.5) is None          # 過期
+  assert common.exp_command_mode("blended", 6.0, 99.0) is None         # 有效時間上限 5 秒
+  assert common.exp_command_mode("blended", 1.0, None) == "blended"    # 沒給 → 預設 1.5 秒
+  assert common.exp_command_mode("none", 0.1, 1.5) is None             # cereal enum 'none' = 不介入
+  assert common.exp_command_mode(None, 0.1, 1.5) is None
+  assert common.exp_command_mode("acc", 0.1, 1.5) == "acc"
+  assert common.exp_command_mode("blended", -2.0, 1.5) is None         # 時間倒退
+
+
+def test_exp_command_mode_from_sm():
+  class Msg:
+    def __init__(self, mode, ttl_ms):
+      self.mode, self.ttlMs = mode, ttl_ms
+
+  class SM:
+    def __init__(self, mono, msg):
+      self.logMonoTime = {"opviewIntersection": mono}
+      self._msg = msg
+
+    def __getitem__(self, k):
+      return self._msg
+  assert common.exp_command_mode_from_sm(SM(0, Msg("blended", 1500)), now=10.0) is None        # 從沒收過
+  assert common.exp_command_mode_from_sm(SM(9_000_000_000, Msg("blended", 1500)), now=10.0) == "blended"
+  assert common.exp_command_mode_from_sm(SM(8_000_000_000, Msg("blended", 1500)), now=10.0) is None  # 過期
+  assert common.exp_command_mode_from_sm(SM(9_500_000_000, Msg("none", 1500)), now=10.0) is None
+  assert common.exp_command_mode_from_sm(object(), now=10.0) is None                           # 沒有 logMonoTime
+  sm = type("SM2", (), {"logMonoTime": {}})()
+  assert common.exp_command_mode_from_sm(sm, now=10.0) is None                                 # 沒訂這個服務
+
