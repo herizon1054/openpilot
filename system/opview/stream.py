@@ -38,7 +38,7 @@ except ImportError:
 if TYPE_CHECKING:
   from aiortc.rtcdatachannel import RTCDataChannel
 
-OPVIEW_STREAM_VERSION = "2026-12-01c"
+OPVIEW_STREAM_VERSION = "2026-12-17a"
 
 
 # ===== 請求：鏡頭、service 名稱 =====
@@ -47,10 +47,13 @@ OPVIEW_CAMERAS = ("road", "wideRoad", "driver")
 # capnp ordinal 與欄位都相同（log.capnp：extrinsicsCalibration @19 :ExtrinsicsCalibration、narrowRoadCameraState @2 :FrameData、
 # cabinCameraState @70 :FrameData），只是名字不同，所以請求時換成新名稱、送出時 type 換回舊名稱，opview 不需修改。
 # 只在舊名稱不存在、新名稱存在時才轉換（其他分支仍用舊名稱時不受影響）。
+# 2026-12-17：姿態 livePose @129 :LivePose → 新版改名 deviceMotion @129 :DeviceMotion（欄位與 ordinal 相同，
+# Candy0707 update 等）。opview 一律訂 livePose，不必再試 deviceMotion（舊版 opview 先試 livePose、500 才試 deviceMotion，一樣能用）。
 OPVIEW_SERVICE_ALIASES = {
   "liveCalibration": "extrinsicsCalibration",
   "roadCameraState": "narrowRoadCameraState",
   "driverCameraState": "cabinCameraState",
+  "livePose": "deviceMotion",
 }
 
 
@@ -113,6 +116,7 @@ def compact_model_v2(model) -> dict:
 # 有沒有前車：dragonpilot 舊 cereal 叫 status，openpilot / sunnypilot 新版改名 present（同 @11）。兩個都列，
 # 不存在的那個會略過。只列 status 時新版分支 leadOne 沒有這個欄位，opview 判定「沒有前車」（鎖定框、車距都不見，2026-11-13）。
 OPVIEW_LEAD_FIELDS = ("status", "present", "dRel", "yRel", "vRel", "vLead", "aLeadK", "modelProb", "radar")
+OPVIEW_POSE_XYZ = ("x", "y", "z", "valid")
 OPVIEW_COMPACT_FIELDS: dict[str, dict[str, Any]] = {
   "carState": dict.fromkeys(("vEgo", "aEgo", "steeringAngleDeg", "leftBlinker", "rightBlinker", "leftBlindspot",
                              "rightBlindspot", "gearShifter", "standstill", "gasPressed", "vEgoCluster", "vCruiseCluster")) |
@@ -127,6 +131,11 @@ OPVIEW_COMPACT_FIELDS: dict[str, dict[str, Any]] = {
   "deviceState": dict.fromkeys(("deviceType", "started", "memoryUsagePercent", "cpuUsagePercent", "maxTempC")),
   "liveCalibration": dict.fromkeys(("calStatus", "rpyCalib", "wideFromDeviceEuler", "height")),
   "roadCameraState": dict.fromkeys(("sensor",)),
+  # 2026-12-17：姿態（20 Hz）。opview 慣導 / 坡度只讀 orientationNED、velocityDevice、angularVelocityDevice 的 x / y / z / valid
+  # 與 inputsOK / sensorsOK / posenetOK（opview lib/services/osm/pose.dart）。整筆 to_dict() 約 1.1 KB / 筆，精簡＋小數 5 位後約 0.3 KB。
+  # 頻率不降：opview 慣導用 20 Hz 推算。改名分支（deviceMotion）送出時 type 換回 livePose，同一張表。
+  "livePose": {"orientationNED": OPVIEW_POSE_XYZ, "velocityDevice": OPVIEW_POSE_XYZ, "angularVelocityDevice": OPVIEW_POSE_XYZ} |
+              dict.fromkeys(("inputsOK", "sensorsOK", "posenetOK")),
 }
 
 
@@ -139,6 +148,21 @@ def _plain(value: Any) -> Any:
   if isinstance(value, capnp._DynamicStructReader):
     return value.to_dict()
   return str(value)  # _DynamicEnum → 'drive'、'calibrated'…
+
+
+# 精簡後再把浮點數四捨五入的 service（小數位數）。Float32 原樣轉出是 0.009999999776482582 這種長度，
+# 姿態 5 位（角度 1e-5 rad、速度 1e-5 m/s，遠小於 opview 慣導用到的精度）。
+OPVIEW_ROUND_DIGITS = {"livePose": 5}
+
+
+def round_floats(value: Any, digits: int) -> Any:
+  if isinstance(value, float):
+    return round(value, digits) if math.isfinite(value) else value
+  if isinstance(value, dict):
+    return {k: round_floats(v, digits) for k, v in value.items()}
+  if isinstance(value, list):
+    return [round_floats(v, digits) for v in value]
+  return value
 
 
 def compact_fields(reader: Any, fields: dict[str, Any] | tuple[str, ...]) -> dict:
@@ -1094,6 +1118,8 @@ class OpviewOutgoing:
     if out_name not in OPVIEW_COMPACT_FIELDS:
       return opview_to_json(msg)
     msg_dict = compact_fields(msg, OPVIEW_COMPACT_FIELDS[out_name])
+    if out_name in OPVIEW_ROUND_DIGITS:
+      msg_dict = round_floats(msg_dict, OPVIEW_ROUND_DIGITS[out_name])
     if out_name == "carState":
       msg_dict["opviewAutoHold"] = self.auto_hold.get()
     elif out_name == "deviceState":

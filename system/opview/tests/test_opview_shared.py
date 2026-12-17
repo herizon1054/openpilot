@@ -142,6 +142,36 @@ def test_outgoing_alias_names(monkeypatch):
   assert stream.resolve_opview_services(["liveCalibration", "carState", "carState"]) == ["extrinsicsCalibration", "carState"]
 
 
+def test_pose_alias_and_compact(monkeypatch):
+  # 2026-12-17：姿態 livePose ↔ deviceMotion（新版改名，ordinal / 欄位相同）；精簡只送 opview 慣導用的欄位
+  monkeypatch.setattr(stream, "SERVICE_LIST", {"deviceMotion": 1, "carState": 1})
+  assert stream.resolve_opview_services(["livePose", "carState"]) == ["deviceMotion", "carState"]
+  out = _outgoing(monkeypatch, ["deviceMotion", "carState"])
+  assert out.out_name("deviceMotion") == "livePose"
+  xyz = SimpleNamespace(x=0.10000000149011612, y=-0.2, z=0.3, xStd=1.0, yStd=1.0, zStd=1.0, valid=True)  # Float32 → 小數 5 位
+  pose = SimpleNamespace(orientationNED=xyz, velocityDevice=xyz, accelerationDevice=xyz, angularVelocityDevice=xyz,
+                         inputsOK=True, posenetOK=False, sensorsOK=True, timestamp=123, debugFilterState=None)
+
+  class SM(dict):
+    logMonoTime = {"deviceMotion": 9}
+    valid = {"deviceMotion": True}
+
+  name, enc = out.encode(SM({"deviceMotion": pose}), "deviceMotion", 100.0)
+  msg = json.loads(enc)
+  assert name == "livePose" and msg["type"] == "livePose" and msg["logMonoTime"] == 9
+  assert msg["data"] == {"orientationNED": {"x": 0.1, "y": -0.2, "z": 0.3, "valid": True},
+                         "velocityDevice": {"x": 0.1, "y": -0.2, "z": 0.3, "valid": True},
+                         "angularVelocityDevice": {"x": 0.1, "y": -0.2, "z": 0.3, "valid": True},
+                         "inputsOK": True, "sensorsOK": True, "posenetOK": False}
+  # 舊名稱還在的分支（dplcc）：不換名，一樣精簡
+  monkeypatch.setattr(stream, "SERVICE_LIST", {"livePose": 1})
+  assert stream.resolve_opview_services(["livePose"]) == ["livePose"]
+  out2 = _outgoing(monkeypatch, ["livePose"])
+  assert out2.out_name("livePose") == "livePose"
+  assert set(out2.build("livePose", pose)) == {"orientationNED", "velocityDevice", "angularVelocityDevice",
+                                               "inputsOK", "sensorsOK", "posenetOK"}
+
+
 # ----- stream：雷達點（主通道 0–45 m；沒有 measured 時不過濾）-----
 def _tracks_reader(cache):
   r = stream.OpviewTracksReader.__new__(stream.OpviewTracksReader)
