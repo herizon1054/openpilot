@@ -2,7 +2,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-import pyray as rl
+import raylib_nb as rl
 
 from openpilot.selfdrive.ui import UI_BORDER_SIZE
 from openpilot.selfdrive.ui.ui_state import UIStatus
@@ -42,9 +42,11 @@ def fake_sm(chestnut_present=True, model_recv=10, model_alive=True,
 
 def fake_ui_state(status=UIStatus.DISENGAGED, usbgpu=True, compiled=True,
                   active=True, loading=False, started_frame=0):
-  return SimpleNamespace(status=status, usbgpu=usbgpu, usbgpu_compiled=compiled,
-                         usbgpu_active=active, usbgpu_loading=loading,
-                         started_frame=started_frame)
+  # dp - v1.0 UIState field names (chestnut_*), started frame is private behind received_since_started()
+  return SimpleNamespace(status=status, chestnut_present=usbgpu, chestnut_compiled=compiled,
+                         chestnut_active=active, chestnut_loading=loading,
+                         _started_frame=started_frame,
+                         received_since_started=lambda svc: started_frame < 10)  # fake_sm default model_recv=10
 
 
 # --------------------------------------------------------------------------
@@ -92,8 +94,10 @@ class TestIndicatorSideState(unittest.TestCase):
 class TestEgpuColorMapping(unittest.TestCase):
   def _update(self, ui, sm=None):
     o = DpBorderIndicator()
+    sm = sm or fake_sm()
+    ui.received_since_started = lambda svc: sm.recv_frame[svc] > ui._started_frame
     with mock.patch.object(bo, 'ui_state', ui):
-      o._update_egpu(sm or fake_sm())
+      o._update_egpu(sm)
     return o
 
   def test_absent_hides(self):

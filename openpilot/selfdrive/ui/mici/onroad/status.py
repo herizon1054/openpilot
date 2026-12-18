@@ -10,7 +10,9 @@ from openpilot.selfdrive.ui.ui_state import ui_state, UIStatus
 from openpilot.system.ui.lib.application import gui_app
 
 OVERRIDE_HOLD = 0.3
-STATUSES = tuple(UIStatus)
+# dp - UIStatus.ALKA is only a big-UI border colour key; ui_state.status never takes it (ALKA uses ui_state.dp_alka_active).
+# Keep it out of the fade so callers' colour dicts (ENGAGED/OVERRIDE/DISENGAGED) don't KeyError.
+STATUSES = tuple(s for s in UIStatus if s != UIStatus.ALKA)
 
 
 def lerp_color(a: rl.Color, b: rl.Color, t: float) -> rl.Color:

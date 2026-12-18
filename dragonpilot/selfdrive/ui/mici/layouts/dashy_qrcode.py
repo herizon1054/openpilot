@@ -1,4 +1,4 @@
-import pyray as rl
+import raylib_nb as rl  # dp - v1.0 UI uses raylib_nb, mixing pyray structs crashes draw calls
 from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.label import UnifiedLabel
 from openpilot.system.ui.lib.application import gui_app, FontWeight

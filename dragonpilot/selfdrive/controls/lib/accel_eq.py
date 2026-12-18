@@ -106,7 +106,10 @@ class AccelEq:
 
   def _mtime(self, key):
     try:
-      return os.stat(self._params.get_param_path(key)).st_mtime
+      # dp - Params.put() writes tmp+rename, so two writes inside one mtime tick look identical by
+      # st_mtime alone; the inode changes on every rename, so key on (inode, mtime_ns, size).
+      st = os.stat(self._params.get_param_path(key))
+      return (st.st_ino, st.st_mtime_ns, st.st_size)
     except OSError:
       return None
 

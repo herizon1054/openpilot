@@ -22,7 +22,7 @@ Two independent indicators share the border:
   * corner Ls   - global: eGPU (chestnut) status, all four corners
 """
 import math
-import pyray as rl
+import raylib_nb as rl  # dp - v1.0 UI uses raylib_nb, mixing pyray structs crashes draw calls
 
 from openpilot.selfdrive.ui import UI_BORDER_SIZE
 from openpilot.selfdrive.ui.ui_state import ui_state, UIStatus
@@ -105,19 +105,20 @@ class DpBorderIndicator:
 
   def _update_egpu(self, sm):
     # mirrors the mici HUD: the small model latches once engaged without the big one
-    if ui_state.status == UIStatus.ENGAGED and ui_state.usbgpu_active is not True \
-       and not ui_state.usbgpu_loading:
+    if ui_state.status == UIStatus.ENGAGED and ui_state.chestnut_active is not True \
+       and not ui_state.chestnut_loading:
       self._egpu_small_model_engaged = True
     elif ui_state.status == UIStatus.DISENGAGED:
       self._egpu_small_model_engaged = False
 
+    # dp - v1.0 renamed ui_state.usbgpu* -> chestnut_* (UsbGpu* params -> Chestnut*), started_frame is private
     status = egpu_status(
-      usbgpu=ui_state.usbgpu,
-      usbgpu_compiled=ui_state.usbgpu_compiled,
-      usbgpu_active=ui_state.usbgpu_active,
-      usbgpu_loading=ui_state.usbgpu_loading,
+      usbgpu=ui_state.chestnut_present,
+      usbgpu_compiled=ui_state.chestnut_compiled,
+      usbgpu_active=ui_state.chestnut_active,
+      usbgpu_loading=ui_state.chestnut_loading,
       chestnut_present=sm['deviceState'].chestnutPresent,
-      model_started=sm.recv_frame['modelV2'] > ui_state.started_frame,
+      model_started=ui_state.received_since_started('modelV2'),
       model_alive=sm.alive['modelV2'],
       small_model_engaged=self._egpu_small_model_engaged,
     )

@@ -1,7 +1,7 @@
 import socket
 import time
 
-import pyray as rl
+import raylib_nb as rl  # dp - v1.0 UI uses raylib_nb, mixing pyray structs crashes draw calls
 from openpilot.common.qrcode import make_texture
 from openpilot.common.swaglog import cloudlog
 

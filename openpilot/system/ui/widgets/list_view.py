@@ -443,7 +443,7 @@ class ListItem[A: ItemAction | None](Widget):
 
 # Factory functions
 def simple_item(title: str | Callable[[], str], callback: Callable | None = None) -> ListItem:  # dp - upstream v1.0 dropped it
-  return ListItem(title=title, callback=callback)
+  return ListItem(title=title, callback=callback, action_item=None)
 
 
 def toggle_item(title: str | Callable[[], str], description: str | Callable[[], str] | None = None, initial_state: bool = False,
