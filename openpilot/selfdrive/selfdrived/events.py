@@ -628,7 +628,7 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   EventName.roadEdgeBlocked: {
     ET.WARNING: Alert(
       "Road Edge Detected",
-      "Lane Change Blocked",
+      "",
       AlertStatus.userPrompt, AlertSize.small,
       Priority.LOW, VisualAlert.none, AudibleAlert.prompt, .1),
   },
@@ -1083,7 +1083,7 @@ if HARDWARE.get_device_type() == 'mici':
     EventName.roadEdgeBlocked: {
       ET.WARNING: Alert(
         "Road Edge Detected",
-        "Lane Change Blocked",
+        "",
         AlertStatus.userPrompt, AlertSize.small,
         Priority.LOW, VisualAlert.none, AudibleAlert.prompt, .1),
     },
