@@ -124,8 +124,7 @@ _CONTROL_PARAMS = {
 # control-param GET path reads bools (get_bool); these must be read as
 # their raw string so the web UI gets the actual value back. POST already
 # stores them as strings via _save_param's default branch.
-_RAW_STRING_PARAMS = {
-}
+_RAW_STRING_PARAMS = set()
 
 assert _RAW_STRING_PARAMS <= _CONTROL_PARAMS, "raw-string params must also be allowlisted in _CONTROL_PARAMS"
 
