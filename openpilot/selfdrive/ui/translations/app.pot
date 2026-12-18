@@ -1324,3 +1324,438 @@ msgstr ""
 
 msgid "Lane Change Blocked"
 msgstr ""
+
+msgid "AEB: Risk of Collision"
+msgstr ""
+
+msgid "Adaptive Cruise Disabled"
+msgstr ""
+
+msgid "BRAKE!"
+msgstr ""
+
+msgid "Be ready to take over at any time"
+msgstr ""
+
+msgid "Big Model Failed "
+msgstr ""
+
+msgid "Big Model Loading"
+msgstr ""
+
+msgid "Bookmark Saved"
+msgstr ""
+
+msgid "CAN Bus Disconnected"
+msgstr ""
+
+msgid "CAN Bus Disconnected: Check Connections"
+msgstr ""
+
+msgid "CAN Bus Disconnected: Likely Faulty Cable"
+msgstr ""
+
+msgid "Calibrating"
+msgstr ""
+
+msgid "Recalibrating"
+msgstr ""
+
+msgid "Calibration Invalid"
+msgstr ""
+
+msgid "Calibration Invalid: Remount Device & Recalibrate"
+msgstr ""
+
+msgid "Calibration in Progress"
+msgstr ""
+
+msgid "Camera Frame Rate Low"
+msgstr ""
+
+msgid "Camera Frame Rate Low: Reboot Your Device"
+msgstr ""
+
+msgid "Camera Malfunction"
+msgstr ""
+
+msgid "Camera Malfunction: Reboot Your Device"
+msgstr ""
+
+msgid "Cancel Pressed"
+msgstr ""
+
+msgid "Car Detected in Blindspot"
+msgstr ""
+
+msgid "Car Not Ready"
+msgstr ""
+
+msgid "Car Unrecognized"
+msgstr ""
+
+msgid "Car in Blindspot"
+msgstr ""
+
+msgid "Changing Lanes"
+msgstr ""
+
+msgid "Communication Issue Between Processes"
+msgstr ""
+
+msgid "Confirm Lane Change"
+msgstr ""
+
+msgid "Contact comma.ai/support"
+msgstr ""
+
+msgid "Controls Mismatch"
+msgstr ""
+
+msgid "Cruise Canceled"
+msgstr ""
+
+msgid "Cruise Fault: Restart the Car"
+msgstr ""
+
+msgid "Cruise Fault: Restart the car to engage"
+msgstr ""
+
+msgid "Cruise Is Off"
+msgstr ""
+
+msgid "Cruise was on at startup"
+msgstr ""
+
+msgid "DISENGAGE IMMEDIATELY"
+msgstr ""
+
+msgid "Dashcam Mode"
+msgstr ""
+
+msgid "Dashcam mode"
+msgstr ""
+
+msgid "Dashcam mode for unsupported car"
+msgstr ""
+
+msgid "Door Open"
+msgstr ""
+
+msgid "Drive to Calibrate"
+msgstr ""
+
+msgid "Driver Unresponsive"
+msgstr ""
+
+msgid "Driving Model Lagging"
+msgstr ""
+
+msgid "Electronic Stability Control Active"
+msgstr ""
+
+msgid "Electronic Stability Control Disabled"
+msgstr ""
+
+msgid "Emergency Braking: Risk of Collision"
+msgstr ""
+
+msgid "Ensure road ahead is clear"
+msgstr ""
+
+msgid "Excessive Actuation"
+msgstr ""
+
+msgid "Fan Malfunction"
+msgstr ""
+
+msgid "Gear not D"
+msgstr ""
+
+msgid "Joystick Mode"
+msgstr ""
+
+msgid "LKAS Fault: Restart the Car"
+msgstr ""
+
+msgid "LKAS Fault: Restart the car to engage"
+msgstr ""
+
+msgid "Lane Departure Detected"
+msgstr ""
+
+msgid "Low Communication Rate Between Processes"
+msgstr ""
+
+msgid "Low Memory"
+msgstr ""
+
+msgid "Low Memory: Reboot Your Device"
+msgstr ""
+
+msgid "Model uncertain at this speed"
+msgstr ""
+
+msgid "Out of Storage"
+msgstr ""
+
+msgid "PAY ATTENTION"
+msgstr ""
+
+msgid "Parking Brake Engaged"
+msgstr ""
+
+msgid "Pay Attention to Engage"
+msgstr ""
+
+msgid "Pedal Pressed"
+msgstr ""
+
+msgid "Posenet Speed Invalid"
+msgstr ""
+
+msgid "Press Resume"
+msgstr ""
+
+msgid "Press Resume to Exit Brake Hold"
+msgstr ""
+
+msgid "Press Resume to Exit Standstill"
+msgstr ""
+
+msgid "Press Set to Engage"
+msgstr ""
+
+msgid "Process Not Running"
+msgstr ""
+
+msgid "Radar Error: Restart the Car"
+msgstr ""
+
+msgid "Radar Temporarily Unavailable"
+msgstr ""
+
+msgid "Reboot your Device"
+msgstr ""
+
+msgid "Release Brake to Engage"
+msgstr ""
+
+msgid "Remount Detected: Recalibrating"
+msgstr ""
+
+msgid "Restart the car to retry,\nsmall model is still available"
+msgstr ""
+
+msgid "Resume Driving Manually"
+msgstr ""
+
+msgid "Reverse"
+msgstr ""
+
+msgid "Reverse\nGear"
+msgstr ""
+
+msgid "Reverse Gear"
+msgstr ""
+
+msgid "Risk of Collision"
+msgstr ""
+
+msgid "Seatbelt Unlatched"
+msgstr ""
+
+msgid "Security Key Not Available"
+msgstr ""
+
+msgid "Selfdrive Process Lagging: Reboot Your Device"
+msgstr ""
+
+msgid "Sensor Data Invalid"
+msgstr ""
+
+msgid "Sleep Detected"
+msgstr ""
+
+msgid "Slow down to engage"
+msgstr ""
+
+msgid "Speed Too High"
+msgstr ""
+
+msgid "Speed too low"
+msgstr ""
+
+msgid "Steer Left"
+msgstr ""
+
+msgid "Steer Left to Start Lane Change Once Safe"
+msgstr ""
+
+msgid "Steer Right"
+msgstr ""
+
+msgid "Steer Right to Start Lane Change Once Safe"
+msgstr ""
+
+msgid "Steering Assist Temporarily Unavailable"
+msgstr ""
+
+msgid "Steering Pressed"
+msgstr ""
+
+msgid "Steering Temporarily Unavailable"
+msgstr ""
+
+msgid "Stock AEB: Risk of Collision"
+msgstr ""
+
+msgid "Stock LKAS: Lane Departure Detected"
+msgstr ""
+
+msgid "System Initializing"
+msgstr ""
+
+msgid "System Overheated"
+msgstr ""
+
+msgid "TAKE CONTROL"
+msgstr ""
+
+msgid "Take Control"
+msgstr ""
+
+msgid "Too Distracted"
+msgstr ""
+
+msgid "Touch Steering Wheel"
+msgstr ""
+
+msgid "Touch Steering Wheel: No Face Detected"
+msgstr ""
+
+msgid "Turn Exceeds Steering Limit"
+msgstr ""
+
+msgid "Unavailable Until Restart"
+msgstr ""
+
+msgid "Unknown Vehicle Variant"
+msgstr ""
+
+msgid "Vehicle Sensors Calibrating"
+msgstr ""
+
+msgid "Vehicle Sensors Invalid"
+msgstr ""
+
+msgid "Vehicle Steering Time Limit"
+msgstr ""
+
+msgid "WARNING: This branch is not tested"
+msgstr ""
+
+msgid "locationd Temporary Error"
+msgstr ""
+
+msgid "openpilot Canceled"
+msgstr ""
+
+msgid "openpilot will disengage"
+msgstr ""
+
+msgid "pair to connect\nto view"
+msgstr ""
+
+msgid "paramsd Temporary Error"
+msgstr ""
+
+msgid "take control"
+msgstr ""
+
+msgid "turn exceeds limit"
+msgstr ""
+
+msgid "Always keep hands on wheel and eyes on road"
+msgstr ""
+
+msgid "Enable Adaptive Cruise to Engage"
+msgstr ""
+
+msgid "Enable Main Switch to Engage"
+msgstr ""
+
+msgid "Toggle stock LKAS on or off to engage"
+msgstr ""
+
+msgid "Switch to Traffic-Aware Cruise Control to engage"
+msgstr ""
+
+msgid "Enable your car's LKAS to engage"
+msgstr ""
+
+msgid "Disable your car's stock LKAS to engage"
+msgstr ""
+
+msgid "Steering misalignment detected"
+msgstr ""
+
+msgid "Steer ratio mismatch"
+msgstr ""
+
+msgid "Abnormal tire stiffness"
+msgstr ""
+
+msgid "Drive Above {}"
+msgstr ""
+
+msgid "Drive above {} to engage"
+msgstr ""
+
+msgid "Driving Personality: {}"
+msgstr ""
+
+msgid "Steer Assist Unavailable Below {}"
+msgstr ""
+
+msgid "{} minute{} Left"
+msgstr ""
+
+msgid "{} °C"
+msgstr ""
+
+msgid "{}% frames dropped"
+msgstr ""
+
+msgid "{}% full"
+msgstr ""
+
+msgid "{}% used"
+msgstr ""
+
+msgid "{}: {}%"
+msgstr ""
+
+msgid "Speed Error: {} m/s"
+msgstr ""
+
+msgid "Remount Device (Pitch: {}°, Yaw: {}°)"
+msgstr ""
+
+msgid "Gas: {}%, Steer: {}%"
+msgstr ""
+
+msgid "Angle offset too high (Offset: {}°)"
+msgstr ""
+
+msgid "Steering rack geometry may be off (Ratio: {})"
+msgstr ""
+
+msgid "Check tires, pressure, or alignment (Factor: {})"
+msgstr ""
+
+msgid "Harness Relay Malfunction"
+msgstr ""
+
+msgid "Invalid LKAS setting"
+msgstr ""

@@ -187,6 +187,30 @@ class Multilang:
   def tr(self, text: str) -> str:
     return self._translations.get(text, text) or text
 
+  def tr_alert(self, text: str) -> str:
+    # dp - alert text arrives pre-formatted from selfdrived (English, with
+    # numbers already interpolated). Translate exact matches, and dynamic
+    # templates whose msgid contains {} placeholders by matching the
+    # template against the text and substituting captured values.
+    if not text:
+      return text
+    exact = self._translations.get(text)
+    if exact:
+      return exact
+    for msgid, msgstr in sorted(self._translations.items(), key=lambda kv: -len(kv[0])):
+      if '{}' not in msgid or not msgstr:
+        continue
+      pattern = '^' + '(.*?)'.join(re.escape(part) for part in msgid.split('{}')) + '$'
+      m = re.match(pattern, text)
+      if m:
+        values = [self.tr(v) for v in m.groups()]
+        # msgstr may use fewer placeholders (e.g. plural 's' dropped)
+        result = msgstr
+        for v in values:
+          result = result.replace('{}', v, 1)
+        return result.replace('{}', '')
+    return text
+
   def trn(self, singular: str, plural: str, n: int) -> str:
     if singular in self._plurals:
       idx = self._plural_selector(n)
@@ -209,7 +233,7 @@ class Multilang:
 multilang = Multilang()
 multilang.setup()
 
-tr, trn = multilang.tr, multilang.trn
+tr, trn, tr_alert = multilang.tr, multilang.trn, multilang.tr_alert
 
 
 # no-op marker for static strings translated later

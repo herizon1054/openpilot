@@ -1345,3 +1345,438 @@ msgstr "道路边缘阻止变道"
 
 msgid "Lane Change Blocked"
 msgstr "阻止变换车道"
+
+msgid "AEB: Risk of Collision"
+msgstr "AEB：碰撞风险"
+
+msgid "Adaptive Cruise Disabled"
+msgstr "自适应巡航已禁用"
+
+msgid "BRAKE!"
+msgstr "刹车！"
+
+msgid "Be ready to take over at any time"
+msgstr "随时准备接管驾驶"
+
+msgid "Big Model Failed "
+msgstr "大模型加载失败"
+
+msgid "Big Model Loading"
+msgstr "大模型加载中"
+
+msgid "Bookmark Saved"
+msgstr "书签已保存"
+
+msgid "CAN Bus Disconnected"
+msgstr "CAN 总线已断开"
+
+msgid "CAN Bus Disconnected: Check Connections"
+msgstr "CAN 总线已断开：检查连接"
+
+msgid "CAN Bus Disconnected: Likely Faulty Cable"
+msgstr "CAN 总线已断开：可能是线材故障"
+
+msgid "Calibrating"
+msgstr "校准中"
+
+msgid "Recalibrating"
+msgstr "重新校准中"
+
+msgid "Calibration Invalid"
+msgstr "校准无效"
+
+msgid "Calibration Invalid: Remount Device & Recalibrate"
+msgstr "校准无效：重新安装设备并重新校准"
+
+msgid "Calibration in Progress"
+msgstr "校准进行中"
+
+msgid "Camera Frame Rate Low"
+msgstr "摄像头帧率过低"
+
+msgid "Camera Frame Rate Low: Reboot Your Device"
+msgstr "摄像头帧率过低：请重启设备"
+
+msgid "Camera Malfunction"
+msgstr "摄像头故障"
+
+msgid "Camera Malfunction: Reboot Your Device"
+msgstr "摄像头故障：请重启设备"
+
+msgid "Cancel Pressed"
+msgstr "已按下取消"
+
+msgid "Car Detected in Blindspot"
+msgstr "盲区检测到车辆"
+
+msgid "Car Not Ready"
+msgstr "车辆尚未就绪"
+
+msgid "Car Unrecognized"
+msgstr "无法识别车辆"
+
+msgid "Car in Blindspot"
+msgstr "盲区有车"
+
+msgid "Changing Lanes"
+msgstr "变换车道中"
+
+msgid "Communication Issue Between Processes"
+msgstr "进程间通信异常"
+
+msgid "Confirm Lane Change"
+msgstr "确认变换车道"
+
+msgid "Contact comma.ai/support"
+msgstr "请联系 comma.ai/support"
+
+msgid "Controls Mismatch"
+msgstr "控制不匹配"
+
+msgid "Cruise Canceled"
+msgstr "巡航已取消"
+
+msgid "Cruise Fault: Restart the Car"
+msgstr "巡航故障：请重启车辆"
+
+msgid "Cruise Fault: Restart the car to engage"
+msgstr "巡航故障：重启车辆以启用"
+
+msgid "Cruise Is Off"
+msgstr "巡航已关闭"
+
+msgid "Cruise was on at startup"
+msgstr "启动时巡航为开启状态"
+
+msgid "DISENGAGE IMMEDIATELY"
+msgstr "立即解除"
+
+msgid "Dashcam Mode"
+msgstr "行车记录仪模式"
+
+msgid "Dashcam mode"
+msgstr "行车记录仪模式"
+
+msgid "Dashcam mode for unsupported car"
+msgstr "不支持车辆的行车记录仪模式"
+
+msgid "Door Open"
+msgstr "车门打开"
+
+msgid "Drive to Calibrate"
+msgstr "行驶以进行校准"
+
+msgid "Driver Unresponsive"
+msgstr "驾驶员无反应"
+
+msgid "Driving Model Lagging"
+msgstr "驾驶模型延迟"
+
+msgid "Electronic Stability Control Active"
+msgstr "电子稳定控制启用中"
+
+msgid "Electronic Stability Control Disabled"
+msgstr "电子稳定控制已禁用"
+
+msgid "Emergency Braking: Risk of Collision"
+msgstr "紧急刹车：碰撞风险"
+
+msgid "Ensure road ahead is clear"
+msgstr "确保前方道路畅通"
+
+msgid "Excessive Actuation"
+msgstr "作动过大"
+
+msgid "Fan Malfunction"
+msgstr "风扇故障"
+
+msgid "Gear not D"
+msgstr "档位不在 D 档"
+
+msgid "Joystick Mode"
+msgstr "摇杆模式"
+
+msgid "LKAS Fault: Restart the Car"
+msgstr "LKAS 故障：请重启车辆"
+
+msgid "LKAS Fault: Restart the car to engage"
+msgstr "LKAS 故障：重启车辆以启用"
+
+msgid "Lane Departure Detected"
+msgstr "检测到偏离车道"
+
+msgid "Low Communication Rate Between Processes"
+msgstr "进程间通信速率过低"
+
+msgid "Low Memory"
+msgstr "内存不足"
+
+msgid "Low Memory: Reboot Your Device"
+msgstr "内存不足：请重启设备"
+
+msgid "Model uncertain at this speed"
+msgstr "模型在此速度下不确定"
+
+msgid "Out of Storage"
+msgstr "存储空间不足"
+
+msgid "PAY ATTENTION"
+msgstr "请注意"
+
+msgid "Parking Brake Engaged"
+msgstr "手刹已拉起"
+
+msgid "Pay Attention to Engage"
+msgstr "请专注以启用"
+
+msgid "Pedal Pressed"
+msgstr "踏板已踩下"
+
+msgid "Posenet Speed Invalid"
+msgstr "Posenet 速度无效"
+
+msgid "Press Resume"
+msgstr "按下 Resume"
+
+msgid "Press Resume to Exit Brake Hold"
+msgstr "按下 Resume 解除刹车保持"
+
+msgid "Press Resume to Exit Standstill"
+msgstr "按下 Resume 解除静止状态"
+
+msgid "Press Set to Engage"
+msgstr "按下 Set 以启用"
+
+msgid "Process Not Running"
+msgstr "进程未运行"
+
+msgid "Radar Error: Restart the Car"
+msgstr "雷达错误：请重启车辆"
+
+msgid "Radar Temporarily Unavailable"
+msgstr "雷达暂时不可用"
+
+msgid "Reboot your Device"
+msgstr "请重启设备"
+
+msgid "Release Brake to Engage"
+msgstr "松开刹车以启用"
+
+msgid "Remount Detected: Recalibrating"
+msgstr "检测到重新安装：重新校准中"
+
+msgid "Restart the car to retry,\nsmall model is still available"
+msgstr "重启车辆重试，\n小模型仍可使用"
+
+msgid "Resume Driving Manually"
+msgstr "恢复手动驾驶"
+
+msgid "Reverse"
+msgstr "倒车档"
+
+msgid "Reverse\nGear"
+msgstr "倒车\n档"
+
+msgid "Reverse Gear"
+msgstr "倒车档"
+
+msgid "Risk of Collision"
+msgstr "碰撞风险"
+
+msgid "Seatbelt Unlatched"
+msgstr "安全带未系"
+
+msgid "Security Key Not Available"
+msgstr "安全密钥不可用"
+
+msgid "Selfdrive Process Lagging: Reboot Your Device"
+msgstr "自驾进程延迟：请重启设备"
+
+msgid "Sensor Data Invalid"
+msgstr "传感器数据无效"
+
+msgid "Sleep Detected"
+msgstr "检测到睡眠"
+
+msgid "Slow down to engage"
+msgstr "减速以启用"
+
+msgid "Speed Too High"
+msgstr "速度过高"
+
+msgid "Speed too low"
+msgstr "速度过低"
+
+msgid "Steer Left"
+msgstr "向左转向"
+
+msgid "Steer Left to Start Lane Change Once Safe"
+msgstr "安全时向左转向开始变道"
+
+msgid "Steer Right"
+msgstr "向右转向"
+
+msgid "Steer Right to Start Lane Change Once Safe"
+msgstr "安全时向右转向开始变道"
+
+msgid "Steering Assist Temporarily Unavailable"
+msgstr "转向辅助暂时不可用"
+
+msgid "Steering Pressed"
+msgstr "方向盘受力"
+
+msgid "Steering Temporarily Unavailable"
+msgstr "转向暂时不可用"
+
+msgid "Stock AEB: Risk of Collision"
+msgstr "原厂 AEB：碰撞风险"
+
+msgid "Stock LKAS: Lane Departure Detected"
+msgstr "原厂 LKAS：检测到偏离车道"
+
+msgid "System Initializing"
+msgstr "系统初始化中"
+
+msgid "System Overheated"
+msgstr "系统过热"
+
+msgid "TAKE CONTROL"
+msgstr "接管驾驶"
+
+msgid "Take Control"
+msgstr "接管驾驶"
+
+msgid "Too Distracted"
+msgstr "过度分心"
+
+msgid "Touch Steering Wheel"
+msgstr "触碰方向盘"
+
+msgid "Touch Steering Wheel: No Face Detected"
+msgstr "触碰方向盘：未检测到面部"
+
+msgid "Turn Exceeds Steering Limit"
+msgstr "转弯超过转向极限"
+
+msgid "Unavailable Until Restart"
+msgstr "重启前不可用"
+
+msgid "Unknown Vehicle Variant"
+msgstr "未知车辆版本"
+
+msgid "Vehicle Sensors Calibrating"
+msgstr "车辆传感器校准中"
+
+msgid "Vehicle Sensors Invalid"
+msgstr "车辆传感器无效"
+
+msgid "Vehicle Steering Time Limit"
+msgstr "车辆转向时间限制"
+
+msgid "WARNING: This branch is not tested"
+msgstr "警告：此分支未经测试"
+
+msgid "locationd Temporary Error"
+msgstr "locationd 临时错误"
+
+msgid "openpilot Canceled"
+msgstr "openpilot 已取消"
+
+msgid "openpilot will disengage"
+msgstr "openpilot 将解除"
+
+msgid "pair to connect\nto view"
+msgstr "配对连接\n以查看"
+
+msgid "paramsd Temporary Error"
+msgstr "paramsd 临时错误"
+
+msgid "take control"
+msgstr "接管驾驶"
+
+msgid "turn exceeds limit"
+msgstr "转弯超过极限"
+
+msgid "Always keep hands on wheel and eyes on road"
+msgstr "双手握方向盘，眼睛看路"
+
+msgid "Enable Adaptive Cruise to Engage"
+msgstr "启用自适应巡航以启用"
+
+msgid "Enable Main Switch to Engage"
+msgstr "启用主开关以启用"
+
+msgid "Toggle stock LKAS on or off to engage"
+msgstr "切换原厂 LKAS 开关以启用"
+
+msgid "Switch to Traffic-Aware Cruise Control to engage"
+msgstr "切换至交通感知巡航以启用"
+
+msgid "Enable your car's LKAS to engage"
+msgstr "启用车辆 LKAS 以启用"
+
+msgid "Disable your car's stock LKAS to engage"
+msgstr "禁用车辆原厂 LKAS 以启用"
+
+msgid "Steering misalignment detected"
+msgstr "检测到转向未对齐"
+
+msgid "Steer ratio mismatch"
+msgstr "转向比不匹配"
+
+msgid "Abnormal tire stiffness"
+msgstr "轮胎刚度异常"
+
+msgid "Drive Above {}"
+msgstr "行驶超过 {}"
+
+msgid "Drive above {} to engage"
+msgstr "行驶超过 {} 以启用"
+
+msgid "Driving Personality: {}"
+msgstr "驾驶风格：{}"
+
+msgid "Steer Assist Unavailable Below {}"
+msgstr "低于 {} 时转向辅助不可用"
+
+msgid "{} minute{} Left"
+msgstr "剩余 {} 分钟"
+
+msgid "{} °C"
+msgstr "{} °C"
+
+msgid "{}% frames dropped"
+msgstr "{}% 帧已丢弃"
+
+msgid "{}% full"
+msgstr "已使用 {}%"
+
+msgid "{}% used"
+msgstr "已使用 {}%"
+
+msgid "{}: {}%"
+msgstr "{}：{}%"
+
+msgid "Speed Error: {} m/s"
+msgstr "速度误差：{} m/s"
+
+msgid "Remount Device (Pitch: {}°, Yaw: {}°)"
+msgstr "重新安装设备（俯仰：{}°，偏航：{}°）"
+
+msgid "Gas: {}%, Steer: {}%"
+msgstr "油门：{}%，转向：{}%"
+
+msgid "Angle offset too high (Offset: {}°)"
+msgstr "角度偏移过高（偏移：{}°）"
+
+msgid "Steering rack geometry may be off (Ratio: {})"
+msgstr "转向齿条几何可能偏移（比率：{}）"
+
+msgid "Check tires, pressure, or alignment (Factor: {})"
+msgstr "检查轮胎、胎压或定位（系数：{}）"
+
+msgid "Harness Relay Malfunction"
+msgstr "线束继电器故障"
+
+msgid "Invalid LKAS setting"
+msgstr "LKAS 设置无效"
