@@ -206,7 +206,7 @@ msgid "Adaptive Personality Mode (APM)"
 msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.apm.py
-msgid "Automatically switches personality to \"Aggressive\" below 60 km/h and restores your selected personality above 70 km/h."
+msgid "Departure only: after a full stop, switches personality to \"Aggressive\" while departing below 5 km/h, then restores your selected personality."
 msgstr ""
 
 #: dragonpilot/settings/brand-honda-nidec-stock-long.py

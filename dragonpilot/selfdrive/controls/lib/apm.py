@@ -18,24 +18,31 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 
 from openpilot.cereal import log
 
-# Hysteresis thresholds (km/h -> m/s)
-APM_ACTIVATE_SPEED = 60 * 1000 / 3600    # 60 km/h — switch to aggressive below this
-APM_DEACTIVATE_SPEED = 70 * 1000 / 3600  # 70 km/h — restore user personality above this
+# Departure threshold: aggressive only while departing below 5 km/h
+APM_DEPARTURE_SPEED = 5 * 1000 / 3600
+
+# Standstill threshold: arm departure state only from a full stop
+V_EGO_STANDSTILL = 0.01
 
 
 class APM:
+  """Adaptive Personality Mode (dplcc departure-only version).
+
+  Armed at a full stop; while departing below 5 km/h the personality is
+  forced to aggressive for a brisk start. Otherwise the user's selected
+  personality is returned unchanged. Enable gate is the planner's
+  DP_LON["dp_lon_apm"] (needs_restart), so APM does not read params.
+  """
 
   def __init__(self):
-    self._active = False
+    self.is_departing = False
 
   def get_personality(self, v_ego, personality):
-    if self._active:
-      if v_ego > APM_DEACTIVATE_SPEED:
-        self._active = False
-    else:
-      if v_ego < APM_ACTIVATE_SPEED:
-        self._active = True
+    if v_ego < V_EGO_STANDSTILL:
+      self.is_departing = True
+    elif v_ego >= APM_DEPARTURE_SPEED:
+      self.is_departing = False
 
-    if self._active:
+    if self.is_departing and v_ego < APM_DEPARTURE_SPEED:
       return log.LongitudinalPersonality.aggressive
     return personality

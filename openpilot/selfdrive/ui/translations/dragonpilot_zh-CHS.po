@@ -103,8 +103,8 @@ msgid "Auto Shutdown After"
 msgstr "自动关机延迟"
 
 #: dragonpilot/settings/min-feat.lon.apm.py
-msgid "Automatically switches personality to \"Aggressive\" below 60 km/h and restores your selected personality above 70 km/h."
-msgstr "当车速低于 60 km/h 时，自动切换至「积极」模式；当车速高于 70 km/h 时，恢复成您原先选择的模式。"
+msgid "Departure only: after a full stop, switches personality to \"Aggressive\" while departing below 5 km/h, then restores your selected personality."
+msgstr "仅起步：完全静止后起步、车速低于 5 km/h 时切换为「积极」，之后恢复你选的驾驶风格。"
 
 #: dragonpilot/settings/brand-vag-avoid-eps-lockout.py
 msgid "Avoid EPS Lockout"
