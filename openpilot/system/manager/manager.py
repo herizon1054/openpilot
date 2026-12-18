@@ -21,6 +21,7 @@ from openpilot.common.version import get_build_metadata
 from openpilot.common.hardware.hw import Paths
 from openpilot.common.hardware import COMMA_HARDWARE
 from dragonpilot.system.manager.vehicle_model_collector import VehicleModelCollector
+from dragonpilot.system.last_log import save_exception
 
 # rick - dynamically import panda
 import importlib
@@ -233,6 +234,7 @@ def main() -> None:
   except Exception:
     traceback.print_exc()
     cloudlog.exception("crash")
+    save_exception()  # dp - Show Last Errors
   finally:
     manager_cleanup()
 

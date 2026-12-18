@@ -14,6 +14,7 @@ from opendbc.car.structs import car
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
+from dragonpilot.system.last_log import save_exception
 
 
 def launcher(proc: str, name: str) -> None:
@@ -35,6 +36,7 @@ def launcher(proc: str, name: str) -> None:
     # can't install the crash handler because sys.excepthook doesn't play nice
     # with threads, so catch it here.
     cloudlog.exception("crash")
+    save_exception()  # dp - Show Last Errors
     raise
 
 
