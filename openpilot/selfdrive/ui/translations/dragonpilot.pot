@@ -652,3 +652,30 @@ msgstr ""
 
 msgid "DTSC automatically adjusts the vehicle's predicted speed based on upcoming road curvature and grip conditions.<br>Originally from the openpilot TACO branch."
 msgstr ""
+
+msgid "Enable Human Turn Detection (HTD)"
+msgstr ""
+
+msgid "Unavailable during auto cruise. Automatically pauses lateral control when the driver applies a large manual steering angle at speeds below 35 km/h, and smoothly resumes after the steering wheel is centered."
+msgstr ""
+
+msgid "HTD Trigger Angle"
+msgstr ""
+
+msgid "Driver steering angle that triggers HTD (degrees)."
+msgstr ""
+
+msgid " °"
+msgstr ""
+
+msgid "Use Lane Turn Desires (LTD)"
+msgstr ""
+
+msgid "If you're driving below the set speed and have your blinker on, the car will plan a turn in that direction at the nearest drivable path. This prevents situations (like at red lights) where the car might plan the wrong turn direction. From SunnyPilot."
+msgstr ""
+
+msgid "Adjust Lane Turn Speed"
+msgstr ""
+
+msgid "Set the maximum speed for lane turn desires (Default is 20 km/h)."
+msgstr ""

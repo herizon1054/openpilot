@@ -652,3 +652,30 @@ msgstr "动态转弯速度控制 (DTSC)"
 
 msgid "DTSC automatically adjusts the vehicle's predicted speed based on upcoming road curvature and grip conditions.<br>Originally from the openpilot TACO branch."
 msgstr "DTSC 依前方道路曲率与抓地力自动调整预测速度。<br>源自 openpilot TACO 分支。"
+
+msgid "Enable Human Turn Detection (HTD)"
+msgstr "启用人工转向检测 (HTD)"
+
+msgid "Unavailable during auto cruise. Automatically pauses lateral control when the driver applies a large manual steering angle at speeds below 35 km/h, and smoothly resumes after the steering wheel is centered."
+msgstr "巡航中不作动。车速低于 35 km/h、驾驶大角度手动转向时自动暂停横向控制，方向盘回正后平滑恢复。"
+
+msgid "HTD Trigger Angle"
+msgstr "HTD 触发角度"
+
+msgid "Driver steering angle that triggers HTD (degrees)."
+msgstr "触发 HTD 的驾驶转向角度（度）。"
+
+msgid " °"
+msgstr " °"
+
+msgid "Use Lane Turn Desires (LTD)"
+msgstr "使用车道转弯意图 (LTD)"
+
+msgid "If you're driving below the set speed and have your blinker on, the car will plan a turn in that direction at the nearest drivable path. This prevents situations (like at red lights) where the car might plan the wrong turn direction. From SunnyPilot."
+msgstr "车速低于设定值且打转向灯时，车辆会在最近的可行路径规划往该方向转弯，避免红灯等情境规划错误方向。来自 SunnyPilot。"
+
+msgid "Adjust Lane Turn Speed"
+msgstr "调整转弯触发车速"
+
+msgid "Set the maximum speed for lane turn desires (Default is 20 km/h)."
+msgstr "设定车道转弯意图的最高车速（预设 20 km/h）。"

@@ -3,6 +3,8 @@ from openpilot.common.constants import CV
 from openpilot.common.realtime import DT_MDL
 import time
 
+from dragonpilot.selfdrive.controls.lib.lane_turn_desire import LaneTurnController
+
 LaneChangeState = log.LaneChangeState
 LaneChangeDirection = log.LaneChangeDirection
 
@@ -22,15 +24,28 @@ class DesireHelper:
     self.dp_lat_lca_speed = float(dp_lat_lca_speed * CV.MPH_TO_MS)
     self.dp_lat_lca_auto_sec = dp_lat_lca_auto_sec
     self.dp_lat_lca_auto_sec_start = 0.
+    self.lane_turn_controller = LaneTurnController()  # dp - LTD
 
   @staticmethod
   def get_lane_change_direction(CS):
     return LaneChangeDirection.left if CS.leftBlinker else LaneChangeDirection.right
 
-  def update(self, carstate, lateral_active, lane_change_prob, left_edge_detected, right_edge_detected):
+  def update(self, carstate, lateral_active, lane_change_prob, left_edge_detected, right_edge_detected, lane_line_probs=None):
     v_ego = carstate.vEgo
     one_blinker = carstate.leftBlinker != carstate.rightBlinker
     below_lane_change_speed = True if self.dp_lat_lca_speed == 0. else v_ego < self.dp_lat_lca_speed
+
+    # dp - LTD: low-speed lane turn desire (priority over lane change)
+    self.lane_turn_controller.update_params()
+    self.lane_turn_controller.update_lane_turn(
+        blindspot_left=(carstate.leftBlindspot or left_edge_detected),
+        blindspot_right=(carstate.rightBlindspot or right_edge_detected),
+        left_blinker=carstate.leftBlinker,
+        right_blinker=carstate.rightBlinker,
+        v_ego=v_ego,
+        lane_line_probs=([lane_line_probs[1], lane_line_probs[2]]
+                         if lane_line_probs is not None and len(lane_line_probs) >= 3 else None))
+    lane_turn_desire = self.lane_turn_controller.get_turn_desire()
 
     # only count steering presses that start after engaging
     self.steering_pressed = lateral_active and carstate.steeringPressed and (self.steering_pressed or not self.prev_steering_pressed)
@@ -92,7 +107,9 @@ class DesireHelper:
     self.prev_one_blinker = one_blinker and lateral_active
 
     self.desire = log.Desire.none
-    if self.lane_change_state == LaneChangeState.laneChangeStarting:
+    if lane_turn_desire != log.Desire.none:
+      self.desire = lane_turn_desire
+    elif self.lane_change_state == LaneChangeState.laneChangeStarting:
       if self.lane_change_direction == LaneChangeDirection.left:
         self.desire = log.Desire.laneChangeLeft
       elif self.lane_change_direction == LaneChangeDirection.right:

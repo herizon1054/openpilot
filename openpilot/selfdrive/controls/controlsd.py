@@ -14,6 +14,7 @@ from opendbc.car.car_helpers import interfaces
 from opendbc.car.vehicle_model import VehicleModel
 from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature
 from dragonpilot.selfdrive.controls.lib.alka import Alka
+from dragonpilot.selfdrive.controls.lib.human_turn_detection import HumanTurnDetection, HTDState
 from openpilot.selfdrive.controls.lib.latcontrol import LatControl
 from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
@@ -65,6 +66,9 @@ class Controls:
 
     # dp - ALKA: enabled + min-speed resolved once here (CP/params frozen after init)
     self.alka = Alka.from_params(self.CP, self.params)
+    # dp - HTD: human turn detection (pauses lateral on large manual steering at low speed)
+    self.htd = HumanTurnDetection()
+    self.htd_state = HTDState.INACTIVE
 
   def update(self):
     self.sm.update(15)
@@ -106,7 +110,13 @@ class Controls:
       calibrated = self.sm['extrinsicsCalibration'].calStatus == log.ExtrinsicsCalibration.Status.calibrated
       gear_ok = CS.gearShifter not in (car.CarState.GearShifter.park, car.CarState.GearShifter.neutral, car.CarState.GearShifter.reverse)
       self.alka.update(CS.vEgo, self.sm['carStateExt'].lkasOn, gear_ok, calibrated, CS.seatbeltUnlatched, CS.doorOpen)
-    CC.latActive = (self.sm['selfdriveState'].active or self.alka.active) and not CS.steerFaultTemporary and not CS.steerFaultPermanent and \
+    lat_active = self.sm['selfdriveState'].active or self.alka.active
+    # dp - HTD: gate lateral when driver manually turns at low speed (not in cruise)
+    htd_allowed, self.htd_state = self.htd.update(lat_active, CS.cruiseState.enabled, CS.steeringAngleDeg,
+                                                  CS.steeringTorque, CS.vEgo, CS.steeringPressed)
+    if self.htd._enabled:
+      lat_active = lat_active and htd_allowed
+    CC.latActive = lat_active and not CS.steerFaultTemporary and not CS.steerFaultPermanent and \
                    (not standstill or self.CP.steerAtStandstill)
     CC.longActive = CC.enabled and not any(e.overrideLongitudinal for e in self.sm['onroadEvents']) and self.CP.openpilotLongitudinalControl
 
