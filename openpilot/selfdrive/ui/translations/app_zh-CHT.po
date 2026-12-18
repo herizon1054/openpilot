@@ -1324,3 +1324,18 @@ msgstr "請連接 Wi-Fi 以完成初始配對。"
 msgid "Device must be registered with the comma.ai backend to pair."
 msgstr "裝置必須向 comma.ai 後端註冊才能配對。"
 
+
+msgid "Lead Dist"
+msgstr "前車距離"
+
+msgid "CPU Temp"
+msgstr "CPU 溫度"
+
+msgid "Memory"
+msgstr "記憶體"
+
+msgid "Disk Free"
+msgstr "可用空間"
+
+msgid "Steering Angle"
+msgstr "方向盤角度"

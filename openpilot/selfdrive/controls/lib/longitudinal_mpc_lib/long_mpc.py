@@ -330,7 +330,7 @@ class LongitudinalMpc:
 
     return radar_xv
 
-  def update(self, modelV2, radarstate, personality=log.LongitudinalPersonality.standard):
+  def update(self, modelV2, radarstate, personality=log.LongitudinalPersonality.standard, a_min_arr=None, a_max_arr=None):  # dp - DTSC constraints
     t_follow = get_T_FOLLOW(personality)
 
     lead_xv_0 = self.process_lead(modelV2.leadsV3[0] if modelV2 is not None else None, radarstate.leadOne)
@@ -350,8 +350,9 @@ class LongitudinalMpc:
       self.solver.set(i, "yref", self.yref[i])
     self.solver.set(N, "yref", self.yref[N][:COST_E_DIM])
 
-    self.params[:,0] = ACCEL_MIN
-    self.params[:,1] = ACCEL_MAX
+    # dp - DTSC may tighten accel bounds per horizon step; clip to stock limits
+    self.params[:,0] = ACCEL_MIN if a_min_arr is None else np.clip(a_min_arr, ACCEL_MIN, ACCEL_MAX)
+    self.params[:,1] = ACCEL_MAX if a_max_arr is None else np.clip(a_max_arr, ACCEL_MIN, ACCEL_MAX)
     self.params[:,2] = np.min(x_obstacles, axis=1)
     self.params[:,3] = np.copy(self.a_prev)
     self.params[:,4] = t_follow

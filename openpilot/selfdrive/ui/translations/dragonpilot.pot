@@ -646,3 +646,9 @@ msgstr ""
 msgid "Sport"
 msgstr ""
 
+
+msgid "Dynamic Turn Speed Control (DTSC)"
+msgstr ""
+
+msgid "DTSC automatically adjusts the vehicle's predicted speed based on upcoming road curvature and grip conditions.<br>Originally from the openpilot TACO branch."
+msgstr ""

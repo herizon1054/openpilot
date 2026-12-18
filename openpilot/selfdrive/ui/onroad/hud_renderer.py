@@ -1,3 +1,7 @@
+import shutil
+import threading
+import time
+
 import raylib_nb as rl
 from dataclasses import dataclass
 from openpilot.common.constants import CV
@@ -6,12 +10,17 @@ from openpilot.system.ui.lib.application import gui_app, FontWeight
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.widgets import Widget
-from openpilot.selfdrive.ui.mici.onroad.torque_bar import TorqueBar
 
 # Constants
 SET_SPEED_NA = 255
 KM_TO_MILE = 0.621371
 CRUISE_DISABLED_CHAR = '–'
+
+# dp - perf info bar (ported from dplcc, replaces torque bar on tici)
+PERF_FONT_SIZE = 50
+PERF_PADDING = 14
+PERF_MARGIN_BOTTOM = 0
+PERF_BG_COLOR = rl.Color(0, 0, 0, 160)
 
 
 @dataclass(frozen=True)
@@ -64,7 +73,15 @@ class HudRenderer(Widget):
     self._font_bold: rl.Font = gui_app.font(FontWeight.BOLD)
     self._font_medium: rl.Font = gui_app.font(FontWeight.MEDIUM)
 
-    self._torque_bar = TorqueBar(scale=4.0)  # dp
+    self.lead_dist: str = "-"
+    self.lead_dist_raw: float = 0.0
+    self.steering_angle_deg: float = 0.0
+    self._perf_font = gui_app.font(FontWeight.MEDIUM)
+    self._perf_stats: dict[str, str] = {"cpu_temp": "-", "mem_usage": "-", "disk_free": "-"}
+    self._perf_lock = threading.Lock()
+    self._perf_running = True
+    self._perf_thread = threading.Thread(target=self._perf_update_loop, daemon=True)
+    self._perf_thread.start()
 
   def _update_state(self) -> None:
     """Update HUD state based on car state and controls state."""
@@ -76,6 +93,14 @@ class HudRenderer(Widget):
       return
 
     car_state = sm['carState']
+    self.steering_angle_deg = car_state.steeringAngleDeg
+    radar_state = sm['radarState']
+    if radar_state.leadOne.present:
+      self.lead_dist_raw = radar_state.leadOne.dRel
+      self.lead_dist = f"{self.lead_dist_raw:.0f}m"
+    else:
+      self.lead_dist_raw = 0.0
+      self.lead_dist = "-"
 
     self.set_speed = car_state.vCruiseCluster
     self.is_cruise_set = 0 < self.set_speed < SET_SPEED_NA
@@ -107,9 +132,8 @@ class HudRenderer(Widget):
 
     self._draw_current_speed(rect)
 
-    # dp - torque bar (not for angle-based lateral)
-    if ui_state.sm['controlsState'].lateralControlState.which() != 'angleState':
-      self._torque_bar.render(rect)
+    # dp - perf info bar instead of torque bar (dplcc)
+    self._draw_performance_info(rect)
 
   def _draw_set_speed(self, rect: rl.Rectangle) -> None:
     """Draw the MAX speed indicator box."""
@@ -165,3 +189,77 @@ class HudRenderer(Widget):
     unit_text_size = measure_text_cached(self._font_medium, unit_text, FONT_SIZES.speed_unit)
     unit_pos = rl.Vector2(rect.x + rect.width / 2 - unit_text_size.x / 2, 290 - unit_text_size.y / 2)
     rl.draw_text_ex(self._font_medium, unit_text, unit_pos, FONT_SIZES.speed_unit, 0, COLORS.WHITE_TRANSLUCENT)
+
+  def _draw_performance_info(self, rect: rl.Rectangle) -> None:
+    if rect.width <= 0 or rect.height <= 0:
+      return
+    stats = self._get_perf_stats()
+    items = [
+      f"{tr('Lead Dist')} {self.lead_dist}",
+      f"{tr('CPU Temp')} {stats.get('cpu_temp', '-')}",
+      f"{tr('Memory')} {stats.get('mem_usage', '-')}",
+      f"{tr('Disk Free')} {stats.get('disk_free', '-')}",
+      f"{tr('Steering Angle')} {self.steering_angle_deg:.0f}°",
+    ]
+    measurements = [measure_text_cached(self._perf_font, text, PERF_FONT_SIZE) for text in items]
+    bar_width = max(rect.width - 20, 0)
+    bar_height = PERF_FONT_SIZE + 2 * PERF_PADDING
+    bar_x = rect.x + (rect.width - bar_width) / 2
+    bar_y = rect.y + rect.height - bar_height - PERF_MARGIN_BOTTOM
+    if bar_y < rect.y + PERF_MARGIN_BOTTOM:
+      bar_y = rect.y + PERF_MARGIN_BOTTOM
+    rl.draw_rectangle_rounded(rl.Rectangle(bar_x, bar_y, bar_width, bar_height), 0.2, 8, PERF_BG_COLOR)
+    slot_width = bar_width / len(items)
+    text_y = bar_y + PERF_PADDING
+    for i, (text, measurement) in enumerate(zip(items, measurements)):
+      cursor_x = bar_x + (i * slot_width) + (slot_width - measurement.x) / 2
+      text_color = rl.Color(255, 188, 0, 200) if i == 0 and self.lead_dist != "-" and self.lead_dist_raw < 15.0 else rl.WHITE
+      rl.draw_text_ex(self._perf_font, text, rl.Vector2(cursor_x, text_y), PERF_FONT_SIZE, 0, text_color)
+
+  def _get_perf_stats(self) -> dict[str, str]:
+    with self._perf_lock:
+      return dict(self._perf_stats)
+
+  def _perf_update_loop(self) -> None:
+    while self._perf_running:
+      stats = {"cpu_temp": self._read_cpu_temp(), "mem_usage": self._read_mem_usage(), "disk_free": self._read_disk_free()}
+      with self._perf_lock:
+        self._perf_stats.update(stats)
+      for _ in range(10):
+        if not self._perf_running:
+          return
+        time.sleep(0.1)
+
+  @staticmethod
+  def _read_cpu_temp() -> str:
+    try:
+      with open("/sys/class/thermal/thermal_zone0/temp") as f:
+        return f"{int(f.read().strip()) / 1000.0:.0f}°C"
+    except Exception:
+      return "-"
+
+  @staticmethod
+  def _read_mem_usage() -> str:
+    try:
+      total_kb = available_kb = None
+      with open("/proc/meminfo") as f:
+        for line in f:
+          if line.startswith("MemTotal:"):
+            total_kb = float(line.split()[1])
+          elif line.startswith("MemAvailable:"):
+            available_kb = float(line.split()[1])
+          if total_kb is not None and available_kb is not None:
+            break
+      if total_kb and available_kb:
+        return f"{min(max((total_kb - available_kb) / total_kb * 100.0, 0.0), 100.0):.0f}%"
+    except Exception:
+      pass
+    return "-"
+
+  @staticmethod
+  def _read_disk_free() -> str:
+    try:
+      free_gb = shutil.disk_usage("/data").free / (1024 ** 3)
+      return f"{free_gb:.1f}G" if free_gb >= 1.0 else f"{free_gb * 1024:.0f}MB"
+    except Exception:
+      return "-"

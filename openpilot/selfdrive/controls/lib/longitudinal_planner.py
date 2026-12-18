@@ -22,6 +22,7 @@ from dragonpilot.selfdrive.controls.lib.dp_lon_params import DP_LON
 
 from dragonpilot.selfdrive.controls.lib.accel_personality import AccelPersonalityController
 from dragonpilot.selfdrive.controls.lib.accel_logger import AccelLogger
+from dragonpilot.selfdrive.controls.lib.dtsc import DTSC
 
 J_CRUISE_VALS = [1.6, 1.2, 0.8, 0.6]
 J_CRUISE_BP = [0., 10.0, 25., 40.]
@@ -78,6 +79,7 @@ class LongitudinalPlanner:
     # dp - accel personality
     self.accel_personality = AccelPersonalityController()
     self.accel_logger = AccelLogger(CP)
+    self.dtsc = DTSC()  # dp - dynamic turn speed control
 
   def update(self, sm):
     has_cc = _sm_has(sm, 'carControl')
@@ -126,7 +128,9 @@ class LongitudinalPlanner:
     self.mpc.set_weights(prev_accel_constraint, personality=personality)
     if self.CP.openpilotLongitudinalControl:
       self.mpc.set_cur_state(self.v_desired_filter.x, self.output_a_target)
-      self.mpc.update(sm['modelV2'], sm['radarState'], personality=personality)
+      # dp - DTSC constraints (self-gates on dp_lon_dtsc param; CurveSpeed stacks)
+      a_min_arr, a_max_arr = self.dtsc.get_mpc_constraints(sm['modelV2'], v_ego, ACCEL_MIN, ACCEL_MAX)
+      self.mpc.update(sm['modelV2'], sm['radarState'], personality=personality, a_min_arr=a_min_arr, a_max_arr=a_max_arr)
     else:
       self.mpc.set_cur_state(v_ego, sm['carState'].aEgo)
       self.mpc.update(None, sm['radarState'], personality=personality)

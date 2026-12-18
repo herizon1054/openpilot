@@ -1303,3 +1303,18 @@ msgstr ""
 msgid "Device must be registered with the comma.ai backend to pair."
 msgstr ""
 
+
+msgid "Lead Dist"
+msgstr ""
+
+msgid "CPU Temp"
+msgstr ""
+
+msgid "Memory"
+msgstr ""
+
+msgid "Disk Free"
+msgstr ""
+
+msgid "Steering Angle"
+msgstr ""
