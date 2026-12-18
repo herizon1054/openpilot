@@ -111,8 +111,8 @@ msgid "Avoid EPS Lockout"
 msgstr "避免 EPS 锁定"
 
 #: dragonpilot/settings/min-feat.lat.road-edge-detection.py
-msgid "Block lane change assist when the system detects the road edge.<br>NOTE: This will show 'Car Detected in Blindspot' warning."
-msgstr "当系统侦测到道路边缘时阻止变换车道辅助。<br>注意：这将显示「侦测到盲点车辆」警告。"
+msgid "Block lane change assist when the system detects the road edge."
+msgstr "当系统侦测到道路边缘时阻止变换车道辅助。"
 
 #: dragonpilot/settings/min-feat.dev.opview.py
 msgid "Broadcasts telemetry to the opview App (available on Android). Requires the companion App to be running on an external display."

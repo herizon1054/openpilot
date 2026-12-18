@@ -387,7 +387,7 @@ msgid "Road Edge Detection (RED)"
 msgstr ""
 
 #: dragonpilot/settings/min-feat.lat.road-edge-detection.py
-msgid "Block lane change assist when the system detects the road edge.<br>NOTE: This will show 'Car Detected in Blindspot' warning."
+msgid "Block lane change assist when the system detects the road edge."
 msgstr ""
 
 #: dragonpilot/settings/min-feat.ui.lead-stats.py

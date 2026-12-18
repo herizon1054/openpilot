@@ -141,9 +141,7 @@ msgstr ""
 
 #: dragonpilot/settings/min-feat.lat.road-edge-detection.py:10
 #, python-format
-msgid ""
-"Block lane change assist when the system detects the road edge.<br>NOTE: "
-"This will show 'Car Detected in Blindspot' warning."
+msgid "Block lane change assist when the system detects the road edge."
 msgstr ""
 
 #: dragonpilot/settings/min-feat.dev.opview.py:9

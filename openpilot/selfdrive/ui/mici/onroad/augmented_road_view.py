@@ -28,7 +28,7 @@ NARROW_ROAD_CAM = VisionStreamType.VISION_STREAM_NARROW_ROAD
 WIDE_CAM = VisionStreamType.VISION_STREAM_WIDE_ROAD
 VisualAlert = car.CarControl.HUDControl.VisualAlert
 DM_ALERTS = ('driverDistracted2', 'driverDistracted3')
-UNCOLORED_ALERTS = ('brakeHold', 'resumeRequired', 'laneChangeBlocked', 'driverUnresponsive1', 'driverUnresponsive2', 'driverUnresponsive3')
+UNCOLORED_ALERTS = ('brakeHold', 'resumeRequired', 'laneChangeBlocked', 'roadEdgeBlocked', 'driverUnresponsive1', 'driverUnresponsive2', 'driverUnresponsive3')
 DEFAULT_DEVICE_CAMERA = DEVICE_CAMERAS["tici", "ar0231"]
 
 

@@ -1318,3 +1318,9 @@ msgstr ""
 
 msgid "Steering Angle"
 msgstr ""
+
+msgid "Road Edge Detected"
+msgstr ""
+
+msgid "Lane Change Blocked"
+msgstr ""

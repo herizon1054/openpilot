@@ -332,11 +332,16 @@ class SelfdriveD:
     # Handle lane change
     if self.sm['modelV2'].meta.laneChangeState == LaneChangeState.preLaneChange:
       direction = self.sm['modelV2'].meta.laneChangeDirection
-      if ((CS.leftBlindspot or self.sm['modelExt'].leftEdgeDetected) and direction == LaneChangeDirection.left) or \
-         ((CS.rightBlindspot or self.sm['modelExt'].rightEdgeDetected) and direction == LaneChangeDirection.right):
+      blindspot_blocked = (CS.leftBlindspot and direction == LaneChangeDirection.left) or \
+                          (CS.rightBlindspot and direction == LaneChangeDirection.right)
+      edge_blocked = (self.sm['modelExt'].leftEdgeDetected and direction == LaneChangeDirection.left) or \
+                     (self.sm['modelExt'].rightEdgeDetected and direction == LaneChangeDirection.right)
+      if blindspot_blocked or edge_blocked:
         self.dp_lat_road_edge_detection_cooldown = time.monotonic() + 0.5
         if time.monotonic() <= self.dp_lat_road_edge_detection_cooldown:
-          self.events.add(EventName.laneChangeBlocked)
+          # dp - blindspot car takes priority; RED-only gets its own event so
+          # the UI/opview don't claim a car was detected in the blindspot
+          self.events.add(EventName.laneChangeBlocked if blindspot_blocked else EventName.roadEdgeBlocked)
       else:
         if direction == LaneChangeDirection.left:
           self.events.add(EventName.preLaneChangeLeft)

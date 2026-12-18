@@ -625,6 +625,14 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
       Priority.LOW, VisualAlert.none, AudibleAlert.prompt, .1),
   },
 
+  EventName.roadEdgeBlocked: {
+    ET.WARNING: Alert(
+      "Road Edge Detected",
+      "Lane Change Blocked",
+      AlertStatus.userPrompt, AlertSize.small,
+      Priority.LOW, VisualAlert.none, AudibleAlert.prompt, .1),
+  },
+
   EventName.laneChange: {
     ET.WARNING: Alert(
       "Changing Lanes",
@@ -1069,6 +1077,13 @@ if HARDWARE.get_device_type() == 'mici':
       ET.WARNING: Alert(
         "Car in Blindspot",
         "",
+        AlertStatus.userPrompt, AlertSize.small,
+        Priority.LOW, VisualAlert.none, AudibleAlert.prompt, .1),
+    },
+    EventName.roadEdgeBlocked: {
+      ET.WARNING: Alert(
+        "Road Edge Detected",
+        "Lane Change Blocked",
         AlertStatus.userPrompt, AlertSize.small,
         Priority.LOW, VisualAlert.none, AudibleAlert.prompt, .1),
     },

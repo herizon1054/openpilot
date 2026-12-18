@@ -97,12 +97,8 @@ msgstr "تجنب قفل نظام التوجيه الكهربائي"
 
 #: dragonpilot/settings.py:112
 #, python-format
-msgid ""
-"Block lane change assist when the system detects the road edge.<br>NOTE: "
-"This will show 'Car Detected in Blindspot' warning."
+msgid "Block lane change assist when the system detects the road edge."
 msgstr ""
-"منع مساعد تغيير المسار عند اكتشاف النظام لحافة الطريق.<br>ملاحظة: سيظهر "
-"تحذير 'اكتشاف سيارة في النقطة العمياء'."
 
 #: dragonpilot/settings.py:275
 #, python-format

@@ -7,7 +7,7 @@ ITEMS = [
     "needs_restart": True,
     "type": "toggle_item",
     "title": lambda: tr("Road Edge Detection (RED)"),
-    "description": lambda: tr("Block lane change assist when the system detects the road edge.<br>NOTE: This will show 'Car Detected in Blindspot' warning."),
+    "description": lambda: tr("Block lane change assist when the system detects the road edge."),
     "flags": "PERSISTENT",
     "param_type": "BOOL",
     "default": "0",

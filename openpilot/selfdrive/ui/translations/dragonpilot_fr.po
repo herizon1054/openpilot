@@ -147,13 +147,8 @@ msgstr "Éviter le verrouillage EPS"
 
 #: dragonpilot/settings/min-feat.lat.road-edge-detection.py:10
 #, python-format
-msgid ""
-"Block lane change assist when the system detects the road edge.<br>NOTE: "
-"This will show 'Car Detected in Blindspot' warning."
+msgid "Block lane change assist when the system detects the road edge."
 msgstr ""
-"Bloquer l'assistance au changement de voie lorsque le système détecte le "
-"bord de la route.<br>REMARQUE : Ceci affichera l'avertissement 'Véhicule "
-"détecté dans l'angle mort'."
 
 #: dragonpilot/settings/min-feat.dev.opview.py:9
 #, python-format

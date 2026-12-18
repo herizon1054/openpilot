@@ -141,12 +141,8 @@ msgstr "EPS ロックアウトを回避"
 
 #: dragonpilot/settings/min-feat.lat.road-edge-detection.py:10
 #, python-format
-msgid ""
-"Block lane change assist when the system detects the road edge.<br>NOTE: "
-"This will show 'Car Detected in Blindspot' warning."
+msgid "Block lane change assist when the system detects the road edge."
 msgstr ""
-"システムが道路端を検出したときに車線変更アシストをブロックします。<br>注意："
-"「死角に車両検出」警告が表示されます。"
 
 #: dragonpilot/settings/min-feat.dev.opview.py:9
 #, python-format

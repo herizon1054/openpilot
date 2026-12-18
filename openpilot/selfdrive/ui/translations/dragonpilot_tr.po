@@ -142,12 +142,8 @@ msgstr "EPS Kilitlenmesini Önle"
 
 #: dragonpilot/settings/min-feat.lat.road-edge-detection.py:10
 #, python-format
-msgid ""
-"Block lane change assist when the system detects the road edge.<br>NOTE: "
-"This will show 'Car Detected in Blindspot' warning."
+msgid "Block lane change assist when the system detects the road edge."
 msgstr ""
-"Sistem yol kenarını algıladığında şerit değiştirme asistanını engeller."
-"<br>NOT: Bu 'Kör Noktada Araç Algılandı' uyarısını gösterecektir."
 
 #: dragonpilot/settings/min-feat.dev.opview.py:9
 #, python-format

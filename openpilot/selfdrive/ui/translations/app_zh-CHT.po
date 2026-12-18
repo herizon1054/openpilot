@@ -1339,3 +1339,9 @@ msgstr "可用空間"
 
 msgid "Steering Angle"
 msgstr "方向盤角度"
+
+msgid "Road Edge Detected"
+msgstr "道路邊緣阻止變道"
+
+msgid "Lane Change Blocked"
+msgstr "阻止變換車道"

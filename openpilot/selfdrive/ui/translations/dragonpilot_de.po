@@ -146,12 +146,8 @@ msgstr "EPS-Sperre vermeiden"
 
 #: dragonpilot/settings/min-feat.lat.road-edge-detection.py:10
 #, python-format
-msgid ""
-"Block lane change assist when the system detects the road edge.<br>NOTE: "
-"This will show 'Car Detected in Blindspot' warning."
+msgid "Block lane change assist when the system detects the road edge."
 msgstr ""
-"Spurwechselassistent blockieren, wenn das System den Straßenrand erkennt."
-"<br>HINWEIS: Dies zeigt die Warnung 'Fahrzeug im toten Winkel erkannt' an."
 
 #: dragonpilot/settings/min-feat.dev.opview.py:9
 #, python-format

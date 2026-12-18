@@ -103,6 +103,7 @@ struct OnroadEvent @0xc4fa6047f024e718 {
     startupCruiseCanceled @105;
     fcw @65;
     sleepWarning @106;
+    roadEdgeBlocked @107;  # dp - RED blocked a lane change (not a blindspot car)
     steerSaturated @66;
     belowEngageSpeed @67;
     noGps @68;
