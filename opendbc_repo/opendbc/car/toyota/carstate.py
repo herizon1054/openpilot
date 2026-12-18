@@ -22,6 +22,17 @@ TEMP_STEER_FAULTS = (0, 9, 11, 21, 25)
 PERM_STEER_FAULTS = (3, 17)
 
 
+def bsm_blindspot(bsm, secoc):
+  """(left, right) blindspot from BSM signals. Non-SECOC cars also use the
+  mirror indicator lights (L_LIGHT/R_LIGHT > 0: ON or Flash), ported from dplcc."""
+  left = (bsm["L_ADJACENT"] == 1) or (bsm["L_APPROACHING"] == 1)
+  right = (bsm["R_ADJACENT"] == 1) or (bsm["R_APPROACHING"] == 1)
+  if not secoc:
+    left = left or (bsm.get("L_LIGHT", 0) > 0)
+    right = right or (bsm.get("R_LIGHT", 0) > 0)
+  return left, right
+
+
 class CarState(CarStateBase):
   def __init__(self, CP):
     super().__init__(CP)
@@ -192,8 +203,7 @@ class CarState(CarStateBase):
     ret.espDisabled = cp.vl["ESP_CONTROL"]["TC_DISABLED"] != 0
 
     if self.CP.flags & ToyotaFlags.HAS_BSM:
-      ret.leftBlindspot = (cp.vl["BSM"]["L_ADJACENT"] == 1) or (cp.vl["BSM"]["L_APPROACHING"] == 1)
-      ret.rightBlindspot = (cp.vl["BSM"]["R_ADJACENT"] == 1) or (cp.vl["BSM"]["R_APPROACHING"] == 1)
+      ret.leftBlindspot, ret.rightBlindspot = bsm_blindspot(cp.vl["BSM"], bool(self.CP.flags & ToyotaFlags.SECOC.value))
 
     if self.CP.carFingerprint != CAR.TOYOTA_PRIUS_V:
       self.lkas_hud = copy.copy(cp_cam.vl["LKAS_HUD"])

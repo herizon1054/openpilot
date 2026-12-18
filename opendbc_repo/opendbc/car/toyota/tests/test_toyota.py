@@ -166,3 +166,22 @@ class TestToyotaFingerprint(unittest.TestCase):
         platforms_with_shared_codes |= {str(platform), *matches}
 
     assert platforms_with_shared_codes == FUZZY_EXCLUDED_PLATFORMS, (len(platforms_with_shared_codes), len(FW_VERSIONS))
+
+
+class TestToyotaBsmLight(unittest.TestCase):
+  def test_bsm_light_non_secoc(self):
+    from opendbc.car.toyota.carstate import bsm_blindspot
+    base = {"L_ADJACENT": 0, "L_APPROACHING": 0, "R_ADJACENT": 0, "R_APPROACHING": 0, "L_LIGHT": 0, "R_LIGHT": 0}
+    assert bsm_blindspot(base, secoc=False) == (False, False)
+    # Mirror light ON (1) / Flash (2) counts as blindspot on non-SECOC cars
+    assert bsm_blindspot({**base, "L_LIGHT": 1}, secoc=False) == (True, False)
+    assert bsm_blindspot({**base, "R_LIGHT": 2}, secoc=False) == (False, True)
+    # Adjacent/approaching still work
+    assert bsm_blindspot({**base, "L_APPROACHING": 1, "R_ADJACENT": 1}, secoc=False) == (True, True)
+
+  def test_bsm_light_secoc_ignored(self):
+    from opendbc.car.toyota.carstate import bsm_blindspot
+    base = {"L_ADJACENT": 0, "L_APPROACHING": 0, "R_ADJACENT": 0, "R_APPROACHING": 0, "L_LIGHT": 1, "R_LIGHT": 2}
+    # SECOC keeps original adjacent/approaching-only judgement
+    assert bsm_blindspot(base, secoc=True) == (False, False)
+    assert bsm_blindspot({**base, "L_ADJACENT": 1}, secoc=True) == (True, False)
