@@ -376,7 +376,9 @@ class Updater:
         # Logic:
         # 1. Allow a named channel (see `channels` above)
         # 2. OR Allow if it parses as a version AND that version is >= 0.9.8
-        if name in channels or (m and tuple(map(int, m.groups())) >= (0, 9, 8)):
+        # 3. OR Allow any dp-prefixed branch (dp1.0, dp1.0_crazy, ...) so dp
+        #    branches can switch between each other freely
+        if name in channels or name.startswith('dp') or (m and tuple(map(int, m.groups())) >= (0, 9, 8)):
           self.branches[name] = x.group('commit_sha')
         # dp v1.0 port - always offer the branch this device runs (and the selected target),
         # so a fork on a custom branch name (e.g. dpap) doesn't KeyError below
