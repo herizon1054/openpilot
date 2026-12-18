@@ -43,7 +43,6 @@ from pathlib import Path
 from openpilot.common.basedir import BASEDIR
 
 SERVERD_MODULE = "dragonpilot.dashy.serverd"
-ACCEL_PROFILES_KEY = "dp_lon_accel_profiles"  # owned by the sibling min-feat/lon/accel-eq branch
 
 
 def _free_port():
@@ -52,17 +51,6 @@ def _free_port():
   port = s.getsockname()[1]
   s.close()
   return port
-
-
-def _param_registered(key):
-  """dp params are branch-scoped: a key owned by a sibling min-feat branch is absent
-  until that branch is composed in. Tests must not hard-depend on one."""
-  from openpilot.common.params import Params, UnknownKeyName
-  try:
-    Params().check_key(key)
-    return True
-  except UnknownKeyName:
-    return False
 
 
 def car_params_bytes(brand="toyota", op_long=True):
@@ -165,7 +153,7 @@ def server_factory():
   procs, tmps, prefixes = [], [], []
   outer_prefix = os.environ.get("OPENPILOT_PREFIX")
 
-  def make(params=None, car_brand="toyota", op_long=True, habit_csv=None, files=None, dp_dev_dashy=True):
+  def make(params=None, car_brand="toyota", op_long=True, files=None, dp_dev_dashy=True):
     prefix = "dashytest_" + os.urandom(4).hex()
     data_dir = tempfile.mkdtemp(prefix="dashy_data_")
     tmps.append(data_dir)
@@ -187,8 +175,6 @@ def server_factory():
     if car_brand is not None:
       P.put("CarParamsPersistent", car_params_bytes(car_brand, op_long))
 
-    if habit_csv is not None:
-      Path(data_dir, "accel_log.csv").write_text(habit_csv)
     for name, content in (files or {}).items():
       Path(data_dir, name).write_text(content)
 
@@ -245,26 +231,12 @@ def server_factory():
     os.environ["OPENPILOT_PREFIX"] = outer_prefix
 
 
-# ~18k rows spanning 1..32 m/s, accel decaying with speed with per-cycle spread
-# so the p75/p90/p98 bands are distinguishable (and dense enough for the grid).
-SAMPLE_CSV = "".join(f"{v / 10:.3f},{max(0.0, 1.6 - v / 400 + (cyc % 6) * 0.06):.3f}\n" for cyc in range(60) for v in range(10, 320))
-
-
 def server(server_factory):
-  """A default, fully-featured server: openpilot-longitudinal Toyota, a profile
-  doc, and a populated accel log — the common case for most endpoint tests."""
-  params = {}
-  if _param_registered(ACCEL_PROFILES_KEY):
-    params[ACCEL_PROFILES_KEY] = {  # JSON-typed param: pass a dict
-      "active": "Stock",
-      "use_personality": False,
-      "profiles": [{"name": "Stock", "source": "Stock"}],
-    }
+  """A default, fully-featured server: openpilot-longitudinal Toyota — the
+  common case for most endpoint tests."""
   return server_factory(
     op_long=True,
     car_brand="toyota",
-    params=params,
-    habit_csv=SAMPLE_CSV,
     files={"drive1.txt": "x", "drive2.txt": "y"},
   )
 

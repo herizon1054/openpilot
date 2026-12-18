@@ -118,7 +118,6 @@ _CONTROL_PARAMS = {
   'DoReboot',  # Controls tab: reboot button
   # 'ExperimentalMode' removed - param no longer exists in v1.0
   'LanguageSetting',  # Settings tab: language switch (comma-4; "main_<code>")
-  'dp_lon_accel_profiles',  # Accel EQ: profile library (JSON) — includes the active selection
 }
 
 # Control params whose value is a string/JSON, not a bool. The generic
@@ -126,7 +125,6 @@ _CONTROL_PARAMS = {
 # their raw string so the web UI gets the actual value back. POST already
 # stores them as strings via _save_param's default branch.
 _RAW_STRING_PARAMS = {
-  'dp_lon_accel_profiles',
 }
 
 assert _RAW_STRING_PARAMS <= _CONTROL_PARAMS, "raw-string params must also be allowlisted in _CONTROL_PARAMS"
@@ -212,7 +210,7 @@ def _get_param_value(params, key):
       raw = params.get(key)
       if raw is None:
         return None
-      # JSON-typed params (e.g. dp_lon_accel_profiles) come back from
+      # JSON-typed params come back from
       # Params.get already json.loads'd into a dict/list — re-serialize so
       # the web gets valid JSON, not Python repr (str(dict) → single quotes,
       # which JSON.parse can't read → client silently falls back to seed).

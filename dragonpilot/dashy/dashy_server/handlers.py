@@ -37,8 +37,7 @@ from dragonpilot.settings import SETTINGS
 from opendbc.car.common.conversions import Conversions
 
 from .cache import AppCache
-from .config import ACCEL_EQ_CONFIG, DEFAULT_DIR, DP_LOG_DIR, WEB_DIST_PATH, logger
-from .habit import _habit_bands, _habit_grid, _habit_points, _read_accel_log
+from .config import DEFAULT_DIR, DP_LOG_DIR, WEB_DIST_PATH, logger
 from .http import HTTPError, api_handler, get_safe_path, json_response, route_regex, text_response
 from .i18n import _build_i18n_map, _sync_language, base_multilang
 from .params_util import _PARAM_SETTINGS, _get_param_value, _get_setting_value, _param_allowed, _save_param, eval_condition, resolve_value
@@ -260,58 +259,6 @@ def save_param_api(request):
 
 
 @api_handler
-def get_accel_eq_config_api(request):
-  """Serve the planner's accel-eq contract constants (the single source of
-  truth in accel_eq.py) so the web model can't drift from the planner.
-  404 when unavailable — the web UI uses this to gate the whole Accel tab.
-
-  "Available" means ALL of: the planner lib imported (constants known), the
-  dp_lon_accel_profiles param is registered on this build (so saves work), and
-  the current car runs openpilot longitudinal control (the curve only shapes
-  accel when openpilot owns longitudinal — on stock-long cars it does nothing).
-  Standalone/dev dashy → 404 → tab hidden, web model keeps built-in defaults."""
-  cache: AppCache = request.app['cache']
-  if ACCEL_EQ_CONFIG is None:
-    return json_response({'error': 'accel-eq config unavailable'}, status=404)
-  try:
-    cache.params.check_key('dp_lon_accel_profiles')  # raises if not in the params manifest
-  except Exception:
-    return json_response({'error': 'accel-eq param unavailable'}, status=404)
-  # Only meaningful when openpilot controls longitudinal on this car. Uses
-  # CarParamsPersistent so it still resolves while parked/offroad.
-  if not cache.get_car_params().get('openpilot_longitudinal_control'):
-    return json_response({'error': 'openpilot longitudinal not available on this car'}, status=404)
-  return json_response(ACCEL_EQ_CONFIG)
-
-
-@api_handler
-def get_accel_eq_habit_api(request):
-  """Logged (speed, accel) samples + smoothed percentile reference lines for the
-  Accel-EQ habit overlay, from accel_log.csv in the data dir. ?meta=1 returns a
-  {count, bands} availability probe without shipping the dataset."""
-  samples = _read_accel_log(os.path.join(DP_LOG_DIR, 'accel_log.csv'))
-  grid = _habit_grid(samples)
-  if request.query.get('meta'):
-    return json_response({'count': len(samples), 'bands': len(grid)})
-  return json_response({'points': _habit_points(samples), 'envelope': _habit_bands(grid)})
-
-
-@api_handler
-def reset_accel_eq_habit_api(request):
-  """Archive accel_log.csv (rename -> accel_log.pre_grade.csv) so the habit
-  reference rebuilds from clean, grade-corrected data. Non-destructive; the
-  rename overwrites any prior archive; idempotent if no log exists yet.
-  Filesystem errors propagate to @api_handler (HTTP 500). Returns {count: 0}."""
-  src = os.path.join(DP_LOG_DIR, 'accel_log.csv')
-  dst = os.path.join(DP_LOG_DIR, 'accel_log.pre_grade.csv')
-  try:
-    os.replace(src, dst)   # atomic rename; overwrites an existing archive
-  except FileNotFoundError:
-    pass                    # nothing logged yet -> idempotent success
-  return json_response({'count': 0})
-
-
-@api_handler
 def get_param_api(request):
   """Get a single param value."""
   param_name = request.match_info.get('param_name')
@@ -487,9 +434,6 @@ def build_routes():
     ('GET', '/api/play', serve_player_api),
     ('GET', '/api/manifest.m3u8', serve_manifest_api),
     ('GET', '/api/settings', get_settings_config_api),
-    ('GET', '/api/accel_eq/config', get_accel_eq_config_api),
-    ('GET', '/api/accel_eq/habit', get_accel_eq_habit_api),
-    ('POST', '/api/accel_eq/habit/reset', reset_accel_eq_habit_api),
     ('GET', '/api/settings/params/{param_name}', get_param_api),
     ('POST', '/api/settings/params/{param_name}', save_param_api),
     ('GET', '/api/models', get_model_list_api),

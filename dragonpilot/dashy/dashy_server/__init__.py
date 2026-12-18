@@ -28,7 +28,6 @@ plus a one-way SSE telemetry stream, which the stdlib serves without a framework
 
 Module layout (dependencies point downward, no cycles):
   config       constants + shared logger
-  habit        pure accel-log habit-overlay math
   i18n         language sync + translation map
   params_util  SETTINGS allowlist, condition eval, param read/write
   cache        AppCache (Params, CarParams, settings context)

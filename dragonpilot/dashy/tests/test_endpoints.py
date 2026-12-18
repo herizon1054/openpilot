@@ -26,7 +26,7 @@ acceptance suite for the aiohttp -> stdlib+SSE refactor.
 """
 
 from openpilot.common.test import OpenpilotTestCase
-from dragonpilot.dashy.tests.helpers import server, server_factory, _param_registered, ACCEL_PROFILES_KEY  # noqa: F401
+from dragonpilot.dashy.tests.helpers import server, server_factory  # noqa: F401
 
 
 class TestDashyEndpoints(OpenpilotTestCase):
@@ -44,61 +44,6 @@ class TestDashyEndpoints(OpenpilotTestCase):
     titles = [s["title"] for s in d["settings"]]
     # seeded brand is toyota -> non-matching brand sections must be hidden
     assert not any(t in ("Honda", "HKG", "VAG", "Mazda") for t in titles)
-
-  def test_accel_config_available_with_op_long(self, server):  # noqa: F811
-    if not _param_registered(ACCEL_PROFILES_KEY):
-      self.skipTest("dp_lon_accel_profiles not registered (min-feat/lon/accel-eq not composed in)")
-    assert server.status("/api/accel_eq/config") == 200
-    cfg = server.get_json("/api/accel_eq/config")
-    assert {"max_pts", "min_pts", "min_gap", "speed_ceil", "max_accel_ceil"} <= set(cfg)
-
-  def test_accel_config_gated_off_without_op_long(self, server_factory):  # noqa: F811
-    if not _param_registered(ACCEL_PROFILES_KEY):
-      self.skipTest("dp_lon_accel_profiles not registered (min-feat/lon/accel-eq not composed in)")
-    s = server_factory(op_long=False)
-    assert s.status("/api/accel_eq/config") == 404
-
-  def test_habit_meta_and_full(self, server):  # noqa: F811
-    meta = server.get_json("/api/accel_eq/habit?meta=1")
-    assert meta["count"] > 0 and meta["bands"] > 0
-
-    full = server.get_json("/api/accel_eq/habit")
-    assert isinstance(full["points"], list) and full["points"]
-    env = full["envelope"]
-    assert {"lower", "mid", "upper"} <= set(env)
-    for band in env.values():  # each line non-increasing
-      vals = [v for _, v in band]
-      assert all(vals[i] >= vals[i + 1] for i in range(len(vals) - 1))
-    lo = {round(s, 1): v for s, v in env["lower"]}  # upper >= mid >= lower
-    md = {round(s, 1): v for s, v in env["mid"]}
-    up = {round(s, 1): v for s, v in env["upper"]}
-    common = set(lo) & set(md) & set(up)
-    assert common
-    for k in common:
-      assert up[k] >= md[k] >= lo[k]
-
-  def test_habit_missing_file_is_empty(self, server_factory):  # noqa: F811
-    s = server_factory(habit_csv=None)
-    assert s.get_json("/api/accel_eq/habit?meta=1") == {"count": 0, "bands": 0}
-    assert s.get_json("/api/accel_eq/habit")["points"] == []
-
-  def test_habit_reset_archives_log(self, server):  # noqa: F811
-    from pathlib import Path
-    csv = Path(server.data_dir, "accel_log.csv")
-    archive = Path(server.data_dir, "accel_log.pre_grade.csv")
-    assert csv.exists()                       # server fixture seeds a populated log
-    st, body = server.post_json("/api/accel_eq/habit/reset", {})
-    assert st == 200
-    assert body == {"count": 0}
-    assert not csv.exists()
-    assert archive.exists()
-    assert server.get_json("/api/accel_eq/habit?meta=1") == {"count": 0, "bands": 0}
-
-  def test_habit_reset_idempotent_without_log(self, server_factory):  # noqa: F811
-    s = server_factory(habit_csv=None)
-    st, body = s.post_json("/api/accel_eq/habit/reset", {})
-    assert st == 200
-    assert body == {"count": 0}
 
   def test_unknown_param_is_403(self, server):  # noqa: F811
     st, _ = server.post_json("/api/settings/params/NotARealParam", {"value": True})

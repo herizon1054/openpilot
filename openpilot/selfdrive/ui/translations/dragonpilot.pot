@@ -3,7 +3,6 @@
 # This file is distributed under the same license as the PACKAGE package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
@@ -17,764 +16,633 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: dragonpilot/selfdrive/ui/mici/layouts/dashy_qrcode.py:14
-#, python-format
+#: dragonpilot/selfdrive/ui/mici/layouts/dashy_qrcode.py
 msgid "scan to access"
 msgstr ""
 
-#: dragonpilot/selfdrive/ui/mici/layouts/dashy_qrcode.py:18
-#, python-format
+#: dragonpilot/selfdrive/ui/mici/layouts/dashy_qrcode.py
 msgid "or open browser"
 msgstr ""
 
-#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py:61
-#, python-format
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
 msgid "Reset DP Settings"
 msgstr ""
 
-#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py:62
-#, python-format
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
 msgid "RESET"
 msgstr ""
 
-#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py:63
-#, python-format
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
 msgid "Reset dragonpilot settings to default and restart the device."
 msgstr ""
 
-#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py:229
-#: dragonpilot/dashy/dashy_server/handlers.py:176
-#, python-format
+#: dragonpilot/dashy/dashy_server/handlers.py
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
 msgid " km/h"
 msgstr ""
 
-#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py:237
-#: dragonpilot/dashy/dashy_server/handlers.py:179
-#, python-format
+#: dragonpilot/dashy/dashy_server/handlers.py
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
 msgid " mph"
 msgstr ""
 
-#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py:256
-#, python-format
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
 msgid "Are you sure you want to reset ALL DP SETTINGS to default?"
 msgstr ""
 
-#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py:256
-#, python-format
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
 msgid "Reset"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lat.alka-v2.py:9
-#, python-format
+#: dragonpilot/settings/min-feat.lat.alka-v2.py
 msgid "Always-on Lane Keeping Assist (ALKA)"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lat.alka-v2.py:10
-#, python-format
-msgid ""
-"Enable lateral control even when ACC/cruise is disengaged, using ACC Main or "
-"LKAS button to toggle. Vehicle must be moving."
+#: dragonpilot/settings/min-feat.lat.alka-v2.py
+msgid "Enable lateral control even when ACC/cruise is disengaged, using ACC Main or LKAS button to toggle. Vehicle must be moving."
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lat.alka-v2.py:22
-#, python-format
+#: dragonpilot/settings/min-feat.lat.alka-v2.py
 msgid "ALKA Minimum Enable Speed"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lat.alka-v2.py:23
-#, python-format
+#: dragonpilot/settings/min-feat.lat.alka-v2.py
 msgid "ALKA only activates at or above this speed. Off = no minimum."
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lat.alka-v2.py:30
-#: dragonpilot/settings/min-feat.dev.delay-loggerd.py:15
-#: dragonpilot/settings/min-feat.dev.auto-shutdown.py:15
-#: dragonpilot/settings/min-feat.dev.alert-mode.py:10
-#: dragonpilot/settings/min-feat.ui.hide-hud.py:15
-#: dragonpilot/settings/min-feat.ui.lead-stats.py:10
-#: dragonpilot/settings/min-feat.lat.lca.py:16
-#: dragonpilot/settings/min-feat.lat.lca.py:32
-#, python-format
+#: dragonpilot/settings/min-feat.dev.alert-mode.py
+#: dragonpilot/settings/min-feat.dev.auto-shutdown.py
+#: dragonpilot/settings/min-feat.dev.delay-loggerd.py
+#: dragonpilot/settings/min-feat.lat.alka-v2.py
+#: dragonpilot/settings/min-feat.lat.lca.py
+#: dragonpilot/settings/min-feat.ui.hide-hud.py
+#: dragonpilot/settings/min-feat.ui.lead-stats.py
 msgid "Off"
 msgstr ""
 
-#: dragonpilot/settings/brand.toyota.door-auto-lock-unlock.py:9
-#, python-format
+#: dragonpilot/settings/brand.toyota.door-auto-lock-unlock.py
 msgid "Door Auto Lock/Unlock"
 msgstr ""
 
-#: dragonpilot/settings/brand.toyota.door-auto-lock-unlock.py:10
-#, python-format
-msgid ""
-"Enable openpilot to auto-lock doors above 20 km/h and auto-unlock when "
-"shifting to Park."
+#: dragonpilot/settings/brand.toyota.door-auto-lock-unlock.py
+msgid "Enable openpilot to auto-lock doors above 20 km/h and auto-unlock when shifting to Park."
 msgstr ""
 
-#: dragonpilot/settings/openpilot.developer.py:29
-#, python-format
+#: dragonpilot/settings/openpilot.developer.py
 msgid "Enable ADB"
 msgstr ""
 
-#: dragonpilot/settings/openpilot.developer.py:35
-#, python-format
+#: dragonpilot/settings/openpilot.developer.py
 msgid "Enable SSH"
 msgstr ""
 
-#: dragonpilot/settings/openpilot.developer.py:40
-#, python-format
+#: dragonpilot/settings/openpilot.developer.py
 msgid "Joystick Debug Mode"
 msgstr ""
 
-#: dragonpilot/settings/openpilot.developer.py:45
-#, python-format
+#: dragonpilot/settings/openpilot.developer.py
 msgid "Longitudinal Maneuver Mode"
 msgstr ""
 
-#: dragonpilot/settings/openpilot.developer.py:50
-#, python-format
+#: dragonpilot/settings/openpilot.developer.py
 msgid "openpilot Longitudinal Control (Alpha)"
 msgstr ""
 
-#: dragonpilot/settings/openpilot.developer.py:56
-#, python-format
+#: dragonpilot/settings/openpilot.developer.py
 msgid "UI Debug Mode"
 msgstr ""
 
-#: dragonpilot/settings/openpilot.developer.py:64
-#, python-format
+#: dragonpilot/settings/openpilot.developer.py
 msgid "GitHub Username (SSH Keys)"
 msgstr ""
 
-#: dragonpilot/settings/openpilot.developer.py:71
-#, python-format
+#: dragonpilot/settings/openpilot.developer.py
 msgid "Stored SSH Keys"
 msgstr ""
 
-#: dragonpilot/settings/openpilot.developer.py:76
-#, python-format
+#: dragonpilot/settings/openpilot.developer.py
 msgid "Clear SSH Keys"
 msgstr ""
 
-#: dragonpilot/settings/openpilot.developer.py:85
-#, python-format
+#: dragonpilot/settings/openpilot.developer.py
 msgid "Last Errors"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.dev.opview.py:8
-#, python-format
+#: dragonpilot/settings/min-feat.dev.opview.py
 msgid "Enable opview"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.dev.opview.py:9
-#, python-format
-msgid ""
-"Broadcasts telemetry to the opview App (available on Android). Requires the "
-"companion App to be running on an external display."
+#: dragonpilot/settings/min-feat.dev.opview.py
+msgid "Broadcasts telemetry to the opview App (available on Android). Requires the companion App to be running on an external display."
 msgstr ""
 
-#: dragonpilot/settings/brand-vag-avoid-eps-lockout.py:9
-#, python-format
+#: dragonpilot/settings/brand-vag-avoid-eps-lockout.py
 msgid "Avoid EPS Lockout"
 msgstr ""
 
-#: dragonpilot/settings/brand-vag-avoid-eps-lockout.py:10
-#, python-format
+#: dragonpilot/settings/brand-vag-avoid-eps-lockout.py
 msgid "Scale steering torque down at low speeds to avoid EPS lockout."
 msgstr ""
 
-#: dragonpilot/settings/min-feat.dev.delay-loggerd.py:8
-#, python-format
+#: dragonpilot/settings/min-feat.dev.delay-loggerd.py
 msgid "Delay Starting Loggerd for:"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.dev.delay-loggerd.py:9
-#, python-format
-msgid ""
-"Delays the startup of loggerd and its related processes when the device goes "
-"on-road.<br>This prevents the initial moments of a drive from being "
-"recorded, protecting location privacy at the start of a trip."
+#: dragonpilot/settings/min-feat.dev.delay-loggerd.py
+msgid "Delays the startup of loggerd and its related processes when the device goes on-road.<br>This prevents the initial moments of a drive from being recorded, protecting location privacy at the start of a trip."
 msgstr ""
 
-#: dragonpilot/settings/min-feat.dev.delay-loggerd.py:14
-#: dragonpilot/settings/min-feat.lat.lca.py:31
-#, python-format
+#: dragonpilot/settings/min-feat.dev.delay-loggerd.py
+#: dragonpilot/settings/min-feat.lat.lca.py
 msgid "sec"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lon.acm.py:9
-#, python-format
+#: dragonpilot/settings/min-feat.lon.acm.py
 msgid "Enable Adaptive Coasting Mode (ACM)"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lon.acm.py:10
-#, python-format
-msgid ""
-"Adaptive Coasting Mode (ACM) reduces braking to allow smoother coasting when "
-"appropriate."
+#: dragonpilot/settings/min-feat.lon.acm.py
+msgid "Adaptive Coasting Mode (ACM) reduces braking to allow smoother coasting when appropriate."
 msgstr ""
 
-#: dragonpilot/settings/min-feat.dev.auto-shutdown.py:8
-#, python-format
+#: dragonpilot/settings/min-feat.dev.auto-shutdown.py
 msgid "Auto Shutdown After"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.dev.auto-shutdown.py:9
-#, python-format
+#: dragonpilot/settings/min-feat.dev.auto-shutdown.py
 msgid "0 min = Immediately"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.dev.auto-shutdown.py:14
-#, python-format
+#: dragonpilot/settings/min-feat.dev.auto-shutdown.py
 msgid "min"
 msgstr ""
 
-#: dragonpilot/settings/brand-toyota-stock-lon.py:9
-#, python-format
+#: dragonpilot/settings/brand-toyota-stock-lon.py
 msgid "Use Stock Longitudinal Control"
 msgstr ""
 
-#: dragonpilot/settings/brand-toyota-stock-lon.py:10
-#, python-format
-msgid ""
-"Let the car's built-in ACC handle gas and brake instead of openpilot. "
-"Lateral control (steering) still runs through openpilot."
+#: dragonpilot/settings/brand-toyota-stock-lon.py
+msgid "Let the car's built-in ACC handle gas and brake instead of openpilot. Lateral control (steering) still runs through openpilot."
 msgstr ""
 
-#: dragonpilot/settings/brand-vag-a0-sng.py:9
-#, python-format
+#: dragonpilot/settings/brand-vag-a0-sng.py
 msgid "Enable Stop-and-Go on A0 Platform"
 msgstr ""
 
-#: dragonpilot/settings/brand-vag-a0-sng.py:10
-#, python-format
-msgid ""
-"Restores stop-and-go behavior on VAG A0 platform vehicles (Polo, Fabia, "
-"Ibiza, etc.), allowing openpilot to resume from a full stop without driver "
-"intervention."
+#: dragonpilot/settings/brand-vag-a0-sng.py
+msgid "Restores stop-and-go behavior on VAG A0 platform vehicles (Polo, Fabia, Ibiza, etc.), allowing openpilot to resume from a full stop without driver intervention."
 msgstr ""
 
-#: dragonpilot/settings/min-feat.ui.rainbow-path.py:8
-#, python-format
+#: dragonpilot/settings/min-feat.ui.rainbow-path.py
 msgid "Rainbow Driving Path like Tesla"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.ui.rainbow-path.py:9
-#, python-format
+#: dragonpilot/settings/min-feat.ui.rainbow-path.py
 msgid "Why not?"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lon.apm.py:9
-#, python-format
+#: dragonpilot/settings/min-feat.lon.apm.py
 msgid "Adaptive Personality Mode (APM)"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lon.apm.py:10
-#, python-format
-msgid ""
-"Automatically switches personality to \"Aggressive\" below 30 km/h and "
-"restores your selected personality above 40 km/h."
+#: dragonpilot/settings/min-feat.lon.apm.py
+msgid "Automatically switches personality to \"Aggressive\" below 30 km/h and restores your selected personality above 40 km/h."
 msgstr ""
 
-#: dragonpilot/settings/brand-honda-nidec-stock-long.py:9
-#, python-format
+#: dragonpilot/settings/brand-honda-nidec-stock-long.py
 msgid "Use Stock Longitudinal (Nidec)"
 msgstr ""
 
-#: dragonpilot/settings/brand-honda-nidec-stock-long.py:10
-#, python-format
-msgid ""
-"Let the Honda Nidec ACC handle gas and brake instead of openpilot. Lateral "
-"control (steering) still runs through openpilot."
+#: dragonpilot/settings/brand-honda-nidec-stock-long.py
+msgid "Let the Honda Nidec ACC handle gas and brake instead of openpilot. Lateral control (steering) still runs through openpilot."
 msgstr ""
 
-#: dragonpilot/settings/min-feat.dev.dashy-v2.py:8
-#, python-format
+#: dragonpilot/settings/min-feat.dev.dashy-v2.py
 msgid "Enable dashy Visual"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.dev.dashy-v2.py:9
-#, python-format
-msgid ""
-"dashy - dragonpilot's all-in-one system hub.<br><br>Visit http://&lt;"
-"device_ip&gt;:5088 to access.<br><br>Enable this to use Tesla Visual/HUD."
+#: dragonpilot/settings/min-feat.dev.dashy-v2.py
+msgid "dashy - dragonpilot's all-in-one system hub.<br><br>Visit http://&lt;device_ip&gt;:5088 to access.<br><br>Enable this to use Tesla Visual/HUD."
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lon.aem.py:9
-#, python-format
+#: dragonpilot/settings/min-feat.lon.aem.py
 msgid "Adaptive Experimental Mode (AEM)"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lon.aem.py:10
-#, python-format
-msgid ""
-"Adaptive mode switcher between ACC and Blended based on driving context."
+#: dragonpilot/settings/min-feat.lon.aem.py
+msgid "Adaptive mode switcher between ACC and Blended based on driving context."
 msgstr ""
 
-#: dragonpilot/settings/min-feat.dev.disable-connect.py:8
-#, python-format
+#: dragonpilot/settings/min-feat.dev.disable-connect.py
 msgid "Disable Comma Connect"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.dev.disable-connect.py:9
-#, python-format
-msgid ""
-"Disable Comma connect service if you do not wish to upload / being tracked "
-"by the service."
+#: dragonpilot/settings/min-feat.dev.disable-connect.py
+msgid "Disable Comma connect service if you do not wish to upload / being tracked by the service."
 msgstr ""
 
-#: dragonpilot/settings/min-feat.ui.display-mode.py:8
-#, python-format
+#: dragonpilot/settings/min-feat.ui.display-mode.py
 msgid "Display Mode"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.ui.display-mode.py:9
-#, python-format
-msgid ""
-"Std.: Stock behavior.<br>MAIN+: ACC MAIN on = Display ON.<br>OP+: OP enabled "
-"= Display ON.<br>MAIN-: ACC MAIN on = Display OFF<br>OP-: OP enabled = "
-"Display OFF."
+#: dragonpilot/settings/min-feat.ui.display-mode.py
+msgid "Std.: Stock behavior.<br>MAIN+: ACC MAIN on = Display ON.<br>OP+: OP enabled = Display ON.<br>MAIN-: ACC MAIN on = Display OFF<br>OP-: OP enabled = Display OFF."
 msgstr ""
 
-#: dragonpilot/settings/min-feat.ui.display-mode.py:10
-#: dragonpilot/settings/min-feat.dev.alert-mode.py:10
-#, python-format
+#: dragonpilot/settings/min-feat.dev.alert-mode.py
+#: dragonpilot/settings/min-feat.ui.display-mode.py
 msgid "Std."
 msgstr ""
 
-#: dragonpilot/settings/min-feat.ui.display-mode.py:10
-#, python-format
+#: dragonpilot/settings/min-feat.ui.display-mode.py
 msgid "MAIN+"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.ui.display-mode.py:10
-#, python-format
+#: dragonpilot/settings/min-feat.ui.display-mode.py
 msgid "OP+"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.ui.display-mode.py:10
-#, python-format
+#: dragonpilot/settings/min-feat.ui.display-mode.py
 msgid "MAIN-"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.ui.display-mode.py:10
-#, python-format
+#: dragonpilot/settings/min-feat.ui.display-mode.py
 msgid "OP-"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.dev.alert-mode.py:8
-#, python-format
+#: dragonpilot/settings/min-feat.dev.alert-mode.py
 msgid "Audible Alert"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.dev.alert-mode.py:9
-#, python-format
-msgid ""
-"Std.: Stock behaviour.<br>Warning: Only emits sound when there is a warning."
-"<br>Off: Does not emit any sound at all."
+#: dragonpilot/settings/min-feat.dev.alert-mode.py
+msgid "Std.: Stock behaviour.<br>Warning: Only emits sound when there is a warning.<br>Off: Does not emit any sound at all."
 msgstr ""
 
-#: dragonpilot/settings/min-feat.dev.alert-mode.py:10
-#, python-format
+#: dragonpilot/settings/min-feat.dev.alert-mode.py
 msgid "Warning"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.ui.hide-hud.py:8
-#, python-format
+#: dragonpilot/settings/min-feat.ui.hide-hud.py
 msgid "Hide HUD When Moves above:"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.ui.hide-hud.py:9
-#, python-format
-msgid ""
-"To prevent screen burn-in, hide Speed, MAX Speed, and Steering/DM Icons when "
-"the car moves.<br>Off = Stock Behavior<br>1 km/h = 0.6 mph"
+#: dragonpilot/settings/min-feat.ui.hide-hud.py
+msgid "To prevent screen burn-in, hide Speed, MAX Speed, and Steering/DM Icons when the car moves.<br>Off = Stock Behavior<br>1 km/h = 0.6 mph"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.ui.hide-hud.py:14
-#, python-format
+#: dragonpilot/settings/min-feat.ui.hide-hud.py
 msgid "km/h"
 msgstr ""
 
-#: dragonpilot/settings/brand-toyota-tss1-sng.py:9
-#, python-format
+#: dragonpilot/settings/brand-toyota-tss1-sng.py
 msgid "Enable Stop-and-Go on TSS1"
 msgstr ""
 
-#: dragonpilot/settings/brand-toyota-tss1-sng.py:10
-#, python-format
-msgid ""
-"Restores stop-and-go behavior on Toyota Safety Sense 1.0 vehicles, allowing "
-"openpilot to resume from a full stop without driver intervention."
+#: dragonpilot/settings/brand-toyota-tss1-sng.py
+msgid "Restores stop-and-go behavior on Toyota Safety Sense 1.0 vehicles, allowing openpilot to resume from a full stop without driver intervention."
 msgstr ""
 
-#: dragonpilot/settings/openpilot.toggles.py:27
-#, python-format
+#: dragonpilot/settings/openpilot.toggles.py
 msgid "Enable openpilot"
 msgstr ""
 
-#: dragonpilot/settings/openpilot.toggles.py:34
-#, python-format
+#: dragonpilot/settings/openpilot.toggles.py
 msgid "Experimental Mode"
 msgstr ""
 
-#: dragonpilot/settings/openpilot.toggles.py:39
-#, python-format
+#: dragonpilot/settings/openpilot.toggles.py
 msgid "Disengage on Accelerator Pedal"
 msgstr ""
 
-#: dragonpilot/settings/openpilot.toggles.py:45
-#, python-format
+#: dragonpilot/settings/openpilot.toggles.py
 msgid "Enable Lane Departure Warnings"
 msgstr ""
 
-#: dragonpilot/settings/openpilot.toggles.py:51
-#, python-format
+#: dragonpilot/settings/openpilot.toggles.py
 msgid "Always-On Driver Monitoring"
 msgstr ""
 
-#: dragonpilot/settings/openpilot.toggles.py:57
-#, python-format
+#: dragonpilot/settings/openpilot.toggles.py
 msgid "Record and Upload Driver Camera"
 msgstr ""
 
-#: dragonpilot/settings/openpilot.toggles.py:64
-#, python-format
+#: dragonpilot/settings/openpilot.toggles.py
 msgid "Record and Upload Microphone Audio"
 msgstr ""
 
-#: dragonpilot/settings/openpilot.toggles.py:71
-#, python-format
+#: dragonpilot/settings/openpilot.toggles.py
 msgid "Use Metric System"
 msgstr ""
 
-#: dragonpilot/settings/openpilot.toggles.py:77
-#, python-format
+#: dragonpilot/settings/openpilot.toggles.py
 msgid "Disable Logging"
 msgstr ""
 
-#: dragonpilot/settings/openpilot.toggles.py:83
-#, python-format
+#: dragonpilot/settings/openpilot.toggles.py
 msgid "Disable Updates"
 msgstr ""
 
-#: dragonpilot/settings/openpilot.toggles.py:90
-#, python-format
+#: dragonpilot/settings/openpilot.toggles.py
 msgid "Driving Personality"
 msgstr ""
 
-#: dragonpilot/settings/openpilot.toggles.py:92
-#, python-format
+#: dragonpilot/settings/openpilot.toggles.py
 msgid "Aggressive"
 msgstr ""
 
-#: dragonpilot/settings/openpilot.toggles.py:92
-#, python-format
+#: dragonpilot/settings/openpilot.toggles.py
 msgid "Standard"
 msgstr ""
 
-#: dragonpilot/settings/openpilot.toggles.py:92
-#, python-format
+#: dragonpilot/settings/openpilot.toggles.py
 msgid "Relaxed"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.dev.o3-v2.py:9
-#, python-format
+#: dragonpilot/settings/min-feat.dev.o3-v2.py
 msgid "Enable Right-Hand Drive Mode"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.dev.o3-v2.py:10
-#, python-format
-msgid ""
-"Allow openpilot to obey right-hand traffic conventions on right driver seat."
+#: dragonpilot/settings/min-feat.dev.o3-v2.py
+msgid "Allow openpilot to obey right-hand traffic conventions on right driver seat."
 msgstr ""
 
-#: dragonpilot/settings/min-feat.dev.o3-v2.py:20
-#, python-format
+#: dragonpilot/settings/min-feat.dev.o3-v2.py
 msgid "Enable Beep (Warning)"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.dev.o3-v2.py:21
-#, python-format
+#: dragonpilot/settings/min-feat.dev.o3-v2.py
 msgid "Use Buzzer for audiable alerts."
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lon.ext-radar.py:9
-#, python-format
+#: dragonpilot/settings/min-feat.lon.ext-radar.py
 msgid "Use External Radar"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lon.ext-radar.py:10
-#, python-format
-msgid ""
-"See https://github.com/eFiniLan/openpilot-ext-radar-addon for more "
-"information."
+#: dragonpilot/settings/min-feat.lon.ext-radar.py
+msgid "See https://github.com/eFiniLan/openpilot-ext-radar-addon for more information."
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lat.road-edge-detection.py:9
-#, python-format
+#: dragonpilot/settings/min-feat.lat.road-edge-detection.py
 msgid "Road Edge Detection (RED)"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lat.road-edge-detection.py:10
-#, python-format
-msgid ""
-"Block lane change assist when the system detects the road edge.<br>NOTE: "
-"This will show 'Car Detected in Blindspot' warning."
+#: dragonpilot/settings/min-feat.lat.road-edge-detection.py
+msgid "Block lane change assist when the system detects the road edge.<br>NOTE: This will show 'Car Detected in Blindspot' warning."
 msgstr ""
 
-#: dragonpilot/settings/min-feat.ui.lead-stats.py:8
-#, python-format
+#: dragonpilot/settings/min-feat.ui.lead-stats.py
 msgid "Display Lead Stats"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.ui.lead-stats.py:9
-#, python-format
-msgid ""
-"Display the statistics of lead car and/or radar tracking points.<br>Lead: "
-"Lead stats only<br>Radar: Radar tracking point stats only<br>All: Lead and "
-"Radar stats<br>NOTE: Radar option only works on certain vehicle models."
+#: dragonpilot/settings/min-feat.ui.lead-stats.py
+msgid "Display the statistics of lead car and/or radar tracking points.<br>Lead: Lead stats only<br>Radar: Radar tracking point stats only<br>All: Lead and Radar stats<br>NOTE: Radar option only works on certain vehicle models."
 msgstr ""
 
-#: dragonpilot/settings/min-feat.ui.lead-stats.py:10
-#, python-format
+#: dragonpilot/settings/min-feat.ui.lead-stats.py
 msgid "Lead"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.ui.lead-stats.py:10
-#, python-format
+#: dragonpilot/settings/min-feat.ui.lead-stats.py
 msgid "Radar"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.ui.lead-stats.py:10
-#, python-format
+#: dragonpilot/settings/min-feat.ui.lead-stats.py
 msgid "All"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lat.lca.py:9
-#, python-format
+#: dragonpilot/settings/min-feat.lat.lca.py
 msgid "Lane Change Assist At:"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lat.lca.py:10
-#, python-format
+#: dragonpilot/settings/min-feat.lat.lca.py
 msgid "Off = Disable LCA.<br>1 mph = 1.2 km/h."
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lat.lca.py:15
-#, python-format
+#: dragonpilot/settings/min-feat.lat.lca.py
 msgid "mph"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lat.lca.py:25
-#, python-format
+#: dragonpilot/settings/min-feat.lat.lca.py
 msgid "+ Auto Lane Change after:"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lat.lca.py:26
-#, python-format
+#: dragonpilot/settings/min-feat.lat.lca.py
 msgid "Off = Disable Auto Lane Change."
 msgstr ""
 
-#: dragonpilot/dashy/dashy_server/handlers.py:204
-#: js/pages/settings/overlay.js:496
-#, python-format
+#: dragonpilot/dashy/dashy_server/handlers.py
+#: js/pages/settings/overlay.js
 msgid "Change Language"
 msgstr ""
 
-#: dragonpilot/dashy/dashy_server/handlers.py:205
-#: js/pages/settings/overlay.js:506
-#, python-format
+#: dragonpilot/dashy/dashy_server/handlers.py
+#: js/pages/settings/overlay.js
 msgid "Select a language"
 msgstr ""
 
-#: js/pages/settings/ui.js:273
+#: js/pages/settings/ui.js
 msgid "Search..."
 msgstr ""
 
-#: js/pages/settings/ui.js:345
+#: js/pages/settings/ui.js
 msgid "No results found"
 msgstr ""
 
-#: js/pages/settings/ui.js:369 js/pages/settings/overlay.js:447
-#: js/core/utils.js:61
+#: js/core/utils.js
+#: js/pages/settings/ui.js:369 js/pages/settings/overlay.js
 msgid "Cancel"
 msgstr ""
 
-#: js/pages/settings/ui.js:542
+#: js/pages/settings/ui.js
 msgid "(empty)"
 msgstr ""
 
-#: js/pages/settings/ui.js:581
+#: js/pages/settings/ui.js
 msgid "Save"
 msgstr ""
 
-#: js/pages/settings/ui.js:589
+#: js/pages/settings/ui.js
 msgid "Saving…"
 msgstr ""
 
-#: js/pages/settings/ui.js:597
+#: js/pages/settings/ui.js
 msgid "Saved"
 msgstr ""
 
-#: js/pages/settings/ui.js:600
+#: js/pages/settings/ui.js
 msgid "Error"
 msgstr ""
 
-#: js/pages/settings/ui.js:641
+#: js/pages/settings/ui.js
 msgid "Run"
 msgstr ""
 
-#: js/pages/settings/ui.js:701
+#: js/pages/settings/ui.js
 msgid "Changing this setting will restart openpilot if the car is powered on."
 msgstr ""
 
-#: js/pages/settings/overlay.js:146
+#: js/pages/settings/overlay.js
 msgid "Settings"
 msgstr ""
 
-#: js/pages/settings/overlay.js:147
+#: js/pages/settings/overlay.js
 msgid "Files"
 msgstr ""
 
-#: js/pages/settings/overlay.js:148
+#: js/pages/settings/overlay.js
 msgid "Accel EQ"
 msgstr ""
 
-#: js/pages/settings/overlay.js:345
-msgid ""
-"No vehicle models available. Set dp_dev_model_list on the device to populate "
-"this list."
+#: js/pages/settings/overlay.js
+msgid "No vehicle models available. Set dp_dev_model_list on the device to populate this list."
 msgstr ""
 
-#: js/pages/settings/overlay.js:437 js/pages/settings/overlay.js:455
+#: js/pages/settings/overlay.js:437 js/pages/settings/overlay.js
 msgid "Force Offroad"
 msgstr ""
 
-#: js/pages/settings/overlay.js:444
+#: js/pages/settings/overlay.js
 msgid "Force Offroad?"
 msgstr ""
 
-#: js/pages/settings/overlay.js:445
-msgid ""
-"This temporarily disables driving mode so you can update the system. Tap "
-"again to resume."
+#: js/pages/settings/overlay.js
+msgid "This temporarily disables driving mode so you can update the system. Tap again to resume."
 msgstr ""
 
-#: js/pages/settings/overlay.js:446 js/core/utils.js:58 js/core/utils.js:60
+#: js/pages/settings/overlay.js:446 js/core/utils.js:58 js/core/utils.js
 msgid "Confirm"
 msgstr ""
 
-#: js/pages/settings/overlay.js:455
+#: js/pages/settings/overlay.js
 msgid "Resume Onroad"
 msgstr ""
 
-#: js/pages/settings/overlay.js:458
+#: js/pages/settings/overlay.js
 msgid "Currently offroad — tap to resume"
 msgstr ""
 
-#: js/pages/settings/overlay.js:458
+#: js/pages/settings/overlay.js
 msgid "Force offroad to update"
 msgstr ""
 
-#: js/pages/settings/overlay.js:465 js/pages/hud/common/alert_renderer.js:59
+#: js/pages/settings/overlay.js:465 js/pages/hud/common/alert_renderer.js
 msgid "Reboot Device"
 msgstr ""
 
-#: js/pages/settings/overlay.js:467
+#: js/pages/settings/overlay.js
 msgid "Reboot Device?"
 msgstr ""
 
-#: js/pages/settings/overlay.js:468
+#: js/pages/settings/overlay.js
 msgid "This will reboot the device to apply changes."
 msgstr ""
 
-#: js/pages/settings/overlay.js:469
+#: js/pages/settings/overlay.js
 msgid "Reboot"
 msgstr ""
 
-#: js/pages/settings/overlay.js:501
+#: js/pages/settings/overlay.js
 msgid "Default"
 msgstr ""
 
-#: js/pages/settings/overlay.js:533
+#: js/pages/settings/overlay.js
 msgid "FILE BROWSER"
 msgstr ""
 
-#: js/pages/settings/overlay.js:548
+#: js/pages/settings/overlay.js
 msgid "Name"
 msgstr ""
 
-#: js/pages/settings/overlay.js:549
+#: js/pages/settings/overlay.js
 msgid "Last Modified"
 msgstr ""
 
-#: js/pages/settings/overlay.js:550
+#: js/pages/settings/overlay.js
 msgid "Size"
 msgstr ""
 
-#: js/pages/settings/config.js:13
+#: js/pages/settings/config.js
 msgid "Heads-up Display (HUD) Mode"
 msgstr ""
 
-#: js/pages/settings/config.js:14
+#: js/pages/settings/config.js
 msgid "Mirror the display for windshield projection."
 msgstr ""
 
-#: js/pages/settings/config.js:22
+#: js/pages/settings/config.js
 msgid "Rainbow Road"
 msgstr ""
 
-#: js/pages/settings/config.js:23
-msgid ""
-"Animated rainbow gradient on the driving path. Scrolls with vehicle speed."
+#: js/pages/settings/config.js
+msgid "Animated rainbow gradient on the driving path. Scrolls with vehicle speed."
 msgstr ""
 
-#: js/pages/settings/config.js:31
+#: js/pages/settings/config.js
 msgid "Lead Stats Panel"
 msgstr ""
 
-#: js/pages/settings/config.js:32
-msgid ""
-"Show distance, speed, and TTC for the lead vehicle at the bottom of the HUD."
+#: js/pages/settings/config.js
+msgid "Show distance, speed, and TTC for the lead vehicle at the bottom of the HUD."
 msgstr ""
 
-#: js/pages/settings/index.js:107
+#: js/pages/settings/index.js
 msgid "VEHICLE"
 msgstr ""
 
-#: js/pages/settings/index.js:117
+#: js/pages/settings/index.js
 msgid "Vehicle Model"
 msgstr ""
 
-#: js/pages/settings/index.js:119
+#: js/pages/settings/index.js
 msgid "Select your vehicle or use AUTO for detection."
 msgstr ""
 
-#: js/pages/settings/index.js:153
+#: js/pages/settings/index.js
 msgid "Select Vehicle Model"
 msgstr ""
 
-#: js/pages/hud/common/alert_renderer.js:44
+#: js/pages/hud/common/alert_renderer.js
 msgid "openpilot Unavailable"
 msgstr ""
 
-#: js/pages/hud/common/alert_renderer.js:45
+#: js/pages/hud/common/alert_renderer.js
 msgid "Waiting to start"
 msgstr ""
 
-#: js/pages/hud/common/alert_renderer.js:51
+#: js/pages/hud/common/alert_renderer.js
 msgid "TAKE CONTROL IMMEDIATELY"
 msgstr ""
 
-#: js/pages/hud/common/alert_renderer.js:52
-#: js/pages/hud/common/alert_renderer.js:58
+#: js/pages/hud/common/alert_renderer.js
 msgid "System Unresponsive"
 msgstr ""
 
-#: js/core/data_stream.js:113 js/core/data_stream.js:162
+#: js/core/data_stream.js:113 js/core/data_stream.js
 msgid "Connected"
 msgstr ""
 
-#: js/core/data_stream.js:205
+#: js/core/data_stream.js
 msgid "No data from dashyd"
 msgstr ""
+
+msgid "Accel Personality"
+msgstr ""
+
+msgid "Limit cruise acceleration with Eco/Normal/Sport curves, with ramp-off near cruise speed."
+msgstr ""
+
+msgid "Accel Personality Mode"
+msgstr ""
+
+msgid "Eco: gentlest acceleration.<br>Normal: balanced.<br>Sport: strongest acceleration."
+msgstr ""
+
+msgid "Eco"
+msgstr ""
+
+msgid "Normal"
+msgstr ""
+
+msgid "Sport"
+msgstr ""
+

@@ -25,12 +25,21 @@ class DrivingLayoutMici(NavScroller):
                                  description="Warn when you drift across a detected lane line.\n" +
                                              "Only above 31 mph (50 km/h), with no turn signal.")
     always_on_dm_toggle = BigParamControl("always-on driver monitor", "AlwaysOnDM", description="Monitor the driver even when openpilot is not engaged.")
+    accel_personality_toggle = BigParamControl("accel personality", "dp_lon_accel_personality_enabled",
+                                               description="Limit cruise acceleration with Eco/Normal/Sport curves.\n" +
+                                                           "Ramp-off near cruise speed for smoother approach.")
+    accel_personality_mode = BigMultiParamToggle("accel personality mode", "dp_lon_accel_personality", ["eco", "normal", "sport"],
+                                                 description="Eco: gentlest acceleration.\n" +
+                                                             "Normal: balanced.\n" +
+                                                             "Sport: strongest acceleration.")
     enable_openpilot = BigParamControl("enable openpilot", "OpenpilotEnabledToggle", toggle_callback=restart_needed_callback,
                                        description="Enable to use openpilot driver assistance.\n" +
                                                    "Disable to use your car's stock driver assistance.")
 
     self._scroller.add_widgets([
       self._personality_toggle,
+      accel_personality_toggle,
+      accel_personality_mode,
       self._initial_cruise_speed,
       always_on_dm_toggle,
       ldw_toggle,
@@ -42,6 +51,7 @@ class DrivingLayoutMici(NavScroller):
       ("IsLdwEnabled", ldw_toggle),
       ("AlwaysOnDM", always_on_dm_toggle),
       ("OpenpilotEnabledToggle", enable_openpilot),
+      ("dp_lon_accel_personality_enabled", accel_personality_toggle),
     )
 
     enable_openpilot.set_enabled(lambda: not ui_state.engaged)

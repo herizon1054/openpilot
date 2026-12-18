@@ -20,10 +20,7 @@ from dragonpilot.selfdrive.controls.lib.aem import AEM
 from dragonpilot.selfdrive.controls.lib.apm import APM
 from dragonpilot.selfdrive.controls.lib.dp_lon_params import DP_LON
 
-# dp - accel-eq: kept below the blank line above so this block occupies its own
-# region. acm/aem/apm insert directly after the cloudlog import; sharing that spot
-# is what made this file conflict on every accel-eq merge.
-from dragonpilot.selfdrive.controls.lib.accel_eq import AccelEq
+from dragonpilot.selfdrive.controls.lib.accel_personality import AccelPersonalityController
 from dragonpilot.selfdrive.controls.lib.accel_logger import AccelLogger
 
 J_CRUISE_VALS = [1.6, 1.2, 0.8, 0.6]
@@ -31,15 +28,6 @@ J_CRUISE_BP = [0., 10.0, 25., 40.]
 A_CRUISE_MIN = -0.5
 A_FORCE_DECEL_MIN = -1.2  # unresponsive driver, soft disable
 CONTROL_N_T_IDX = ModelConstants.T_IDXS[:CONTROL_N]
-
-# dp - accel-eq stock curve. upstream v1.0 dropped the A_CRUISE_MAX table and caps cruise accel at
-# ACCEL_MAX at every speed, so "Stock" here mirrors that (no behaviour change unless a profile is active).
-A_CRUISE_MAX_BP = [0., 10.0, 25., 40.]
-A_CRUISE_MAX_VALS = [ACCEL_MAX] * len(A_CRUISE_MAX_BP)
-
-def get_max_accel(v_ego):
-  return np.interp(v_ego, A_CRUISE_MAX_BP, A_CRUISE_MAX_VALS)
-
 
 # dp - accel logger: flat-ground coast baseline; subtract to isolate the grade term
 def get_coast_accel(pitch):
@@ -57,7 +45,7 @@ def _sm_has(sm, service):
     return False
 
 def get_cruise_accel(v_cruise, v_ego, a_cruise_prev, a_target_prev, dt, a_min=A_CRUISE_MIN,
-                     max_accel_override=None):  # dp - accel-eq supplies its own max
+                     max_accel_override=None):  # dp - accel personality supplies its own max
   a_max = ACCEL_MAX if max_accel_override is None else min(ACCEL_MAX, max_accel_override)
   target_accel = np.clip(v_cruise - v_ego, a_min, a_max)
   j_cruise = np.interp(v_ego, J_CRUISE_BP, J_CRUISE_VALS)
@@ -87,8 +75,8 @@ class LongitudinalPlanner:
     self.aem = AEM()
     self.apm = APM()
 
-    # dp - accel-eq
-    self.accel_eq = AccelEq(A_CRUISE_MAX_BP, A_CRUISE_MAX_VALS)
+    # dp - accel personality
+    self.accel_personality = AccelPersonalityController()
     self.accel_logger = AccelLogger(CP)
 
   def update(self, sm):
@@ -131,8 +119,8 @@ class LongitudinalPlanner:
     if DP_LON["dp_lon_apm"]:
       personality = self.apm.get_personality(v_ego, personality)
 
-    # dp - accel-eq
-    self.accel_eq.maybe_refresh(sm['selfdriveState'].personality.raw)
+    # dp - accel personality
+    self.accel_personality.update(sm)
     if has_cc:
       self.accel_logger.update(sm, grade_accel)
     self.mpc.set_weights(prev_accel_constraint, personality=personality)
@@ -171,7 +159,7 @@ class LongitudinalPlanner:
     output_should_stop_e2e = sm['modelV2'].action.shouldStop
 
     self.a_cruise = get_cruise_accel(v_cruise, self.v_desired_filter.x, self.a_cruise, self.output_a_target, self.dt, a_cruise_min,
-                                     max_accel_override=self.accel_eq.max_accel(v_ego))  # dp - accel-eq
+                                     max_accel_override=self.accel_personality.get_max_accel(v_ego) if self.accel_personality.is_enabled() else None)  # dp - accel personality
     cruise_should_stop = should_stop(v_ego, self.a_cruise)
 
     output_a_target_e2e = self.accel_boost.update(sm, output_a_target_e2e, curve_offset)
