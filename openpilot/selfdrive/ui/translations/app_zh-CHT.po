@@ -1199,3 +1199,128 @@ msgstr[1] "{} 分鐘前"
 msgid "✓ SUBSCRIBED"
 msgstr "✓ 已訂閱"
 
+msgid "ADB (Android Debug Bridge) allows connecting to your device over USB or over the network. See https://docs.comma.ai/how-to/connect-to-comma for more info."
+msgstr "ADB（Android Debug Bridge）可透過 USB 或網路連接到您的裝置。詳情請見 https://docs.comma.ai/how-to/connect-to-comma。"
+
+msgid "Warning: This grants SSH access to all public keys in your GitHub settings. Never enter a GitHub username other than your own. A comma employee will NEVER ask you to add their GitHub username."
+msgstr "警告：這將授予 SSH 存取權限給您 GitHub 設定中的所有公開金鑰。切勿輸入您自己以外的 GitHub 使用者名稱。comma 員工絕不會要求您加入他們的 GitHub 使用者名稱。"
+
+msgid "<b>WARNING: openpilot longitudinal control is in alpha for this car and may disable Automatic Emergency Braking (AEB).</b><br><br>On this car, openpilot defaults to the car's built-in ACC instead of openpilot's longitudinal control. Enable this to switch to openpilot longitudinal control. Changing this setting will restart openpilot if the car is powered on."
+msgstr "<b>警告：openpilot 縱向控制在此車上為 alpha 階段，可能停用自動緊急煞車（AEB）。</b><br><br>在此車上，openpilot 預設使用車輛內建 ACC，而非 openpilot 縱向控制。啟用此選項可切換為 openpilot 縱向控制。變更此設定時，若車輛已通電，openpilot 將重新啟動。"
+
+msgid "openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on."
+msgstr "openpilot 持續進行校正，很少需要重設。重設校正時，若車輛已通電，openpilot 將重新啟動。"
+
+msgid ""
+"openpilot learns to drive by watching humans, like you, drive.\n"
+"\n"
+"Firehose Mode allows you to maximize your training data uploads to improve openpilot's driving models. More data means bigger models, which means better driving."
+msgstr ""
+"openpilot 透過觀察人類（像您一樣）駕駛來學習開車。\n"
+"\n"
+"Firehose 模式可最大化訓練資料上傳，以改善 openpilot 的駕駛模型。資料越多，模型越大，駕駛越好。"
+
+msgid ""
+"For maximum effectiveness, bring your device inside and connect to a good USB-C adapter and Wi-Fi weekly.\n"
+"\n"
+"Firehose Mode can also work while you're driving if connected to a hotspot or unlimited SIM card.\n"
+"\n"
+"\n"
+"Frequently Asked Questions\n"
+"\n"
+"Does it matter how or where I drive? Nope, just drive as you normally would.\n"
+"\n"
+"Do all of my segments get pulled in Firehose Mode? No, we selectively pull a subset of your segments.\n"
+"\n"
+"What's a good USB-C adapter? Any fast phone or laptop charger should be fine.\n"
+"\n"
+"Does it matter which software I run? Yes, only upstream openpilot (and particular forks) are able to be used for training."
+msgstr ""
+"為達最佳效果，每週將裝置帶回室內，連接良好的 USB-C 轉接器與 Wi-Fi。\n"
+"\n"
+"Firehose 模式在駕駛時也可運作，只要連接熱點或吃到飽 SIM 卡。\n"
+"\n"
+"\n"
+"常見問題\n"
+"\n"
+"我怎麼開、在哪開有影響嗎？沒有，照常駕駛即可。\n"
+"\n"
+"Firehose 模式會拉取我所有的片段嗎？不會，我們只選擇性拉取部分片段。\n"
+"\n"
+"什麼是好的 USB-C 轉接器？任何快速手機或筆電充電器都可以。\n"
+"\n"
+"我跑的軟體有影響嗎？有，只有上游 openpilot（和特定分支）可用於訓練。"
+
+msgid "Use the openpilot system for adaptive cruise control and lane keep driver assistance. Your attention is required at all times to use this feature."
+msgstr "使用 openpilot 系統進行主動式定速巡航與車道維持駕駛輔助。使用此功能時，您必須隨時保持注意。"
+
+msgid "Standard is recommended. Aggressive follows closer, with firmer gas and braking. Relaxed follows at the same distance as Standard, with gentler acceleration. On supported cars, you can cycle through these personalities with your steering wheel distance button."
+msgstr "建議使用標準。積極模式跟車較近，油門與煞車較強。放鬆模式跟車距離與標準相同，加速較柔和。在支援的車輛上，可用方向盤距離按鈕切換這些模式。"
+
+msgid "Receive alerts to steer back into the lane when your vehicle drifts over a detected lane line without a turn signal activated while driving over 31 mph (50 km/h)."
+msgstr "車速超過 31 mph（50 km/h）且未打方向燈時，若車輛偏離偵測到的車道線，將收到警示以轉回車道內。"
+
+msgid "Max speed when engaging openpilot. If you are already driving faster, your current speed is used. Resume restores the previous max speed. Changes apply the next time you engage."
+msgstr "啟用 openpilot 時的最高速度。若您已開得更快，將使用目前速度。Resume 可恢復先前的最高速度。變更於下次啟用時生效。"
+
+msgid "openpilot learns to drive by watching humans, like you, drive."
+msgstr "openpilot 透過觀察人類（像您一樣）駕駛來學習開車。"
+
+msgid "Firehose Mode maximizes your training data uploads to improve openpilot."
+msgstr "Firehose 模式可最大化訓練資料上傳，以改善 openpilot。"
+
+msgid "More data means bigger models, which means better driving."
+msgstr "資料越多，模型越大，駕駛越好。"
+
+msgid "For maximum effectiveness, bring your device inside weekly."
+msgstr "為達最佳效果，每週將裝置帶回室內。"
+
+msgid "Connect it to a good USB-C adapter and Wi-Fi."
+msgstr "連接良好的 USB-C 轉接器與 Wi-Fi。"
+
+msgid "Firehose Mode can also work while you're driving if connected to a hotspot or unlimited SIM card."
+msgstr "Firehose 模式在駕駛時也可運作，只要連接熱點或吃到飽 SIM 卡。"
+
+msgid "uploaded segments:"
+msgstr "已上傳片段："
+
+msgid "active"
+msgstr "啟用中"
+
+msgid ""
+"connect to an\n"
+"unmetered network"
+msgstr ""
+"連接到\n"
+"不限流量網路"
+
+msgid "ACTIVE"
+msgstr "啟用中"
+
+msgid "INACTIVE: connect to an unmetered network"
+msgstr "未啟用：請連接不限流量網路"
+
+msgid "KPH"
+msgstr "KPH"
+
+msgid "MPH"
+msgstr "MPH"
+
+msgid "kph"
+msgstr "kph"
+
+msgid "Please connect to Wi-Fi to update."
+msgstr "請連接 Wi-Fi 以更新。"
+
+msgid "Failed to get available branches. Ensure you're connected to the internet and try again."
+msgstr "無法取得可用分支。請確認已連接網路後再試一次。"
+
+msgid "Ensure you're connected to the internet and try again."
+msgstr "請確認已連接網路後再試一次。"
+
+msgid "Please connect to Wi-Fi to complete initial pairing."
+msgstr "請連接 Wi-Fi 以完成初始配對。"
+
+msgid "Device must be registered with the comma.ai backend to pair."
+msgstr "裝置必須向 comma.ai 後端註冊才能配對。"
+
