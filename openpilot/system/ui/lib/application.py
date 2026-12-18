@@ -71,11 +71,11 @@ ASSETS_DIR = files("openpilot.selfdrive").joinpath("assets")
 FONT_DIR = ASSETS_DIR.joinpath("fonts")
 EXTRA_FONT_CHARS = "–‑✓×°§•X⚙✕◀▶✔⌫⇧␣○●↳çêüñ–‑✓×°§•€£¥"
 NOTO_FONTS = {
-  "ja": "NotoSansCJKjp-Regular.otf",
-  "ko": "NotoSansCJKkr-Regular.otf",
-  "th": "NotoSansThai-Regular.ttf",
-  "zh-CHS": "NotoSansCJKsc-Regular.otf",
-  "zh-CHT": "NotoSansCJKtc-Regular.otf",
+  "ja": "OpFont-Regular.otf",
+  "ko": "OpFont-Regular.otf",
+  "th": "OpFont-Regular.otf",
+  "zh-CHS": "OpFont-Regular.otf",
+  "zh-CHT": "OpFont-Regular.otf",
 }
 
 
