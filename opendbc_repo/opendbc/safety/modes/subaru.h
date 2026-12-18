@@ -79,6 +79,11 @@ static void subaru_rx_hook(const CANPacket_t *msg) {
   // enter controls on rising edge of ACC, exit controls on ACC off
   if (msg_matches(msg, MSG_SUBARU_CruiseControl, alt_main_bus)) {
     bool cruise_engaged = GET_BIT(msg, 41U);
+    // dp - ALKA: Cruise_On (bit 40) - ACC main on = ALKA enabled
+    safety.acc_main_on = GET_BIT(msg, 40U);
+    if (safety_setup.alka_allowed && ((safety_setup.alternative_experience & ALT_EXP_ALKA) != 0)) {
+      safety.lkas_on = safety.acc_main_on;
+    }
     pcm_cruise_check(cruise_engaged);
   }
 
@@ -104,6 +109,8 @@ static void subaru_rx_hook(const CANPacket_t *msg) {
 static bool subaru_tx_hook(const CANPacket_t *msg) {
   const TorqueSteeringLimits SUBARU_STEERING_LIMITS      = SUBARU_STEERING_LIMITS_GENERATOR(2047, 50, 70);
   const TorqueSteeringLimits SUBARU_GEN2_STEERING_LIMITS = SUBARU_STEERING_LIMITS_GENERATOR(1000, 40, 40);
+  // rick - Impreza 2018 torque 3071
+  const TorqueSteeringLimits SUBARU_IMPREZA_2018_STEERING_LIMITS = SUBARU_STEERING_LIMITS_GENERATOR(3071, 60, 60);
 
   const LongitudinalLimits SUBARU_LONG_LIMITS = {
     .min_gas = 808,       // appears to be engine braking
@@ -124,7 +131,9 @@ static bool subaru_tx_hook(const CANPacket_t *msg) {
 
     bool steer_req = GET_BIT(msg, 29U);
 
-    const TorqueSteeringLimits limits = safety_setup.subaru_gen2 ? SUBARU_GEN2_STEERING_LIMITS : SUBARU_STEERING_LIMITS;
+    // rick - Impreza 2018 torque 3071
+    const TorqueSteeringLimits limits = safety_setup.subaru_gen2 ? SUBARU_GEN2_STEERING_LIMITS :
+      (safety_setup.subaru_impreza_2018 ? SUBARU_IMPREZA_2018_STEERING_LIMITS : SUBARU_STEERING_LIMITS);
     violation = steer_torque_cmd_checks(desired_torque, steer_req, limits);
   }
 
@@ -146,6 +155,8 @@ static bool subaru_tx_hook(const CANPacket_t *msg) {
 }
 
 static safety_config subaru_init(uint16_t param) {
+  safety_setup.alka_allowed = true;  // dp - ALKA enabled for Subaru
+
   static const CanMsg SUBARU_TX_MSGS[] = {
     SUBARU_BASE_TX_MSGS(SUBARU_MAIN_BUS, MSG_SUBARU_ES_LKAS)
     SUBARU_COMMON_TX_MSGS(SUBARU_MAIN_BUS)
@@ -159,6 +170,10 @@ static safety_config subaru_init(uint16_t param) {
   const uint16_t SUBARU_PARAM_GEN2 = 1;
 
   safety_setup.subaru_gen2 = GET_FLAG(param, SUBARU_PARAM_GEN2);
+
+  // rick
+  const uint16_t SUBARU_PARAM_IMPREZA_2018 = 8;
+  safety_setup.subaru_impreza_2018 = GET_FLAG(param, SUBARU_PARAM_IMPREZA_2018);
 
   // TODO: re-enable once more work is done on the limits
   // revert this in the PR that re-enables Subaru longitudinal: https://github.com/commaai/opendbc/pull/3689

@@ -114,6 +114,27 @@ bool get_acc_main_on(void){
   return safety.acc_main_on;
 }
 
+// dp - ALKA getters/setters
+void set_steering_disengage(bool c){
+  SAFETY_SET(steering_disengage, c);
+}
+
+bool get_alka_allowed(void){
+  return safety_setup.alka_allowed;
+}
+
+bool get_lkas_on(void){
+  return safety.lkas_on;
+}
+
+void set_lkas_on(bool c){
+  SAFETY_SET(lkas_on, c);
+}
+
+bool get_lat_control_allowed(void){
+  return lat_control_allowed();
+}
+
 float get_vehicle_speed_min(void){
   return safety.vehicle_speed.min / VEHICLE_SPEED_FACTOR;
 }

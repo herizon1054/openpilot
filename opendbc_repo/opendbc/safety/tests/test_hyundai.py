@@ -169,6 +169,50 @@ class TestHyundaiLongitudinalSafety(hyundai_common.HyundaiLongitudinalBase, Test
     self.assertFalse(self._tx(self._accel_msg(5.0, accel_value=0)))
 
 
+class TestHyundaiLongitudinalEsccSafety(hyundai_common.HyundaiLongitudinalBase, TestHyundaiSafety):
+  # dp - ESCC: FCA11 (0x38D), FCA12 (0x483) and radar UDS (0x7D0) are NOT sent - the live
+  # radar owns them. SCC12 AEB signals ARE allowed - we relay the radar's AEB state.
+  SAFETY_PARAM = HyundaiSafetyFlags.LONG | HyundaiSafetyFlags.ESCC
+
+  TX_MSGS = [[0x340, 0], [0x4F1, 0], [0x485, 0], [0x420, 0], [0x421, 0], [0x50A, 0], [0x389, 0], [0x4A2, 0]]
+
+  FWD_BLACKLISTED_ADDRS = {2: [0x340, 0x485, 0x421, 0x420, 0x50A, 0x389]}
+  RELAY_MALFUNCTION_ADDRS = {0: (0x340, 0x485, 0x421, 0x420, 0x50A, 0x389)}  # LKAS11, LFAHDA_MFC, SCC12, SCC11, SCC13, SCC14
+
+  def test_button_sends(self):
+    # buttons aren't restricted with openpilot longitudinal
+    for btn in range(8):
+      self.assertTrue(self._tx(self._button_msg(btn)))
+
+  def _accel_msg(self, accel, aeb_req=False, aeb_decel=0, aeb_stop_req=False, accel_value=None):
+    values = {
+      "aReqRaw": accel,
+      "aReqValue": accel if accel_value is None else accel_value,
+      "AEB_CmdAct": int(aeb_req),
+      "AEB_StopReq": int(aeb_stop_req),
+      "CR_VSM_DecCmd": aeb_decel,
+    }
+    return self.packer.make_can_msg_safety("SCC12", self.SCC_BUS, values)
+
+  # no radar ECU is disabled with ESCC - the base-class expectations don't apply
+  def test_tester_present_allowed(self):
+    pass
+
+  def test_disabled_ecu_alive(self):
+    pass
+
+  def test_aeb_allowed_in_scc12(self):
+    # relaying the radar's AEB state through our SCC12 must pass the safety check
+    self.safety.set_controls_allowed(True)
+    self.assertTrue(self._tx(self._accel_msg(0, aeb_req=True)))
+    self.assertTrue(self._tx(self._accel_msg(0, aeb_decel=1.0)))
+    self.assertTrue(self._tx(self._accel_msg(0, aeb_stop_req=True)))
+
+  def test_no_fca11_tx(self):
+    values = {"CR_FCA_Alive": 0, "FCA_Status": 2}
+    self.assertFalse(self._tx(self.packer.make_can_msg_safety("FCA11", 0, values)))
+
+
 class TestHyundaiLongitudinalSafetyCameraSCC(hyundai_common.HyundaiLongitudinalBase, TestHyundaiSafety):
   SAFETY_PARAM = HyundaiSafetyFlags.LONG | HyundaiSafetyFlags.CAMERA_SCC
 

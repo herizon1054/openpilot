@@ -32,6 +32,11 @@ static void mazda_rx_hook(const CANPacket_t *msg) {
   // enter controls on rising edge of ACC, exit controls on ACC off
   if (msg_matches(msg, MAZDA_CRZ_CTRL, MAZDA_MAIN)) {
     bool cruise_engaged = GET_BIT(msg, 3U);
+    // dp - ALKA: CRZ_AVAILABLE (bit 17) = ACC Main ON
+    safety.acc_main_on = GET_BIT(msg, 17U);
+    if (safety_setup.alka_allowed && ((safety_setup.alternative_experience & ALT_EXP_ALKA) != 0)) {
+      safety.lkas_on = safety.acc_main_on;
+    }
     pcm_cruise_check(cruise_engaged);
   }
 
@@ -80,6 +85,8 @@ static bool mazda_tx_hook(const CANPacket_t *msg) {
 }
 
 static safety_config mazda_init(uint16_t param) {
+  safety_setup.alka_allowed = true;  // dp - ALKA enabled for Mazda
+
   static const CanMsg MAZDA_TX_MSGS[] = {
     {MAZDA_LKAS, 0, 8, .check_relay = true},
     {MAZDA_CRZ_BTNS, 0, 8, .check_relay = false},

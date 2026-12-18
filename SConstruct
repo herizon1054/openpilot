@@ -78,6 +78,9 @@ acados_include_dirs = [
 allowed_system_libs = {
   "EGL", "GLESv2", "GL",
   "dl", "drm", "gbm", "m", "pthread",
+  # dragonpilot: comma3 multi-panda USB (dragonpilot/selfdrive/pandad_tici) + cabana/jotpluggler need libusb.
+  # Upstream removed USB and dropped libusb from this whitelist; we keep aux-panda so re-allow it.
+  "usb-1.0",
 }
 
 def _resolve_lib(env, name):
@@ -145,7 +148,7 @@ env = Environment(
   LIBPATH=[
     "#openpilot/common",
     "#msgq_repo",
-    "#openpilot/selfdrive/pandad",
+    "#dragonpilot/selfdrive/pandad_tici" if "TICI_DOS" in os.environ else "#openpilot/selfdrive/pandad",
     "#rednose_repo/rednose/helpers",
     [x.LIB_DIR for x in pkgs],
   ],
@@ -250,6 +253,23 @@ def prune_cache_dir(target=None, source=None, env=None):
     cache_size -= os.path.getsize(f)
     os.unlink(f)
 
+# dragonpilot settings + car-param generation — runs every scons invocation, idempotent.
+# Rewrites the DP_PARAMS region of opendbc/car/structs.py in place; no target is
+# declared, so scons treats it purely as a pre-build side effect.
+#
+# dp - skipped on --clean and --help. SCons reads every SConscript for those too, and
+# these run at read time, so a command that builds nothing would still rewrite the
+# generated files and print four blocks of output.
+if not (GetOption('clean') or GetOption('help')):
+  # dp v1.0 port - run through the interpreter so a checkout without the +x bit
+  # (e.g. files copied in from Windows) still builds
+  if env.Execute(f'"{sys.executable}" generate_settings.py') != 0:
+    Exit('generate_settings.py failed')
+
+  if env.Execute(f'"{sys.executable}" generate_dp_params.py') != 0:
+    Exit('generate_dp_params.py failed')
+
+
 # ********** start building stuff **********
 
 # Build common module
@@ -270,6 +290,7 @@ Export('messaging')
 
 # Build other submodules
 SConscript(['panda/SConscript'])
+SConscript(['panda_tici/SConscript'])
 
 # Build rednose library
 SConscript(['rednose_repo/rednose/SConscript'])
@@ -285,6 +306,7 @@ if arch == "comma_arm64":
 # Build selfdrive
 SConscript([
   'openpilot/selfdrive/pandad/SConscript',
+  'dragonpilot/selfdrive/pandad_tici/SConscript',
   'openpilot/selfdrive/controls/lib/longitudinal_mpc_lib/SConscript',
   'openpilot/selfdrive/locationd/SConscript',
   'openpilot/selfdrive/modeld/SConscript',
@@ -293,11 +315,19 @@ SConscript([
 
 # Build desktop-only tools
 if GetOption('extras') and arch != "comma_arm64":
-  SConscript([
+  extra_scripts = [
     'openpilot/tools/replay/SConscript',
-    'openpilot/tools/cabana/SConscript',
     'openpilot/tools/jotpluggler/SConscript',
-  ])
+  ]
+  # dp - cabana needs SCons's 'qt3' tool, which SCons >= 4.6 no longer ships. Listing it
+  # unconditionally aborts the whole extras build, taking replay and jotpluggler with it.
+  try:
+    import SCons.Tool
+    SCons.Tool.Tool('qt3')
+    extra_scripts.insert(1, 'openpilot/tools/cabana/SConscript')
+  except Exception:
+    print("dp: skipping cabana, SCons has no 'qt3' tool")
+  SConscript(extra_scripts)
 
 
 env.CompilationDatabase('compile_commands.json')

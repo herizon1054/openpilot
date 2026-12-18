@@ -92,6 +92,10 @@ static uint32_t volkswagen_mxb_compute_crc(const CANPacket_t *msg) {
 static void volkswagen_tsk_status_check(int acc_status, bool stock_acc) {
   bool cruise_engaged = (acc_status == 3) || (acc_status == 4) || (acc_status == 5);
   safety.acc_main_on = cruise_engaged || (acc_status == 2);
+  // dp - ALKA: use ACC main for LKAS state (alka_allowed is only set by MQB)
+  if (safety_setup.alka_allowed && ((safety_setup.alternative_experience & ALT_EXP_ALKA) != 0)) {
+    safety.lkas_on = safety.acc_main_on;
+  }
 
   // When using stock ACC, enter controls on rising edge of stock ACC engage, exit on disengage
   if (stock_acc) {

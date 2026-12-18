@@ -138,7 +138,11 @@ class CarController(CarControllerBase):
     # **** process the car messages ****
 
     # steer torque is converted back to CAN reference (positive when steering right)
-    apply_torque = int(np.clip(-limited_torque, -1.0, 1.0) * self.params.STEER_MAX)
+    if self.params.STEER_LOOKUP_BP is not None and self.params.STEER_LOOKUP_V is not None:
+      # dp - EPS mod: nonlinear request curve
+      apply_torque = int(np.interp(-limited_torque * self.params.STEER_MAX, self.params.STEER_LOOKUP_BP, self.params.STEER_LOOKUP_V))
+    else:
+      apply_torque = int(np.clip(-limited_torque, -1.0, 1.0) * self.params.STEER_MAX)
 
     # Send CAN commands
     can_sends = []

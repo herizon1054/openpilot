@@ -60,6 +60,20 @@ static void nissan_rx_hook(const CANPacket_t *msg) {
     }
   }
 
+  if (safety_setup.alka_allowed && ((safety_setup.alternative_experience & ALT_EXP_ALKA) != 0)) {
+    // dp - ALKA: Leaf CRUISE_AVAILABLE (bit 17) from CRUISE_THROTTLE (0x239)
+    if (msg_matches(msg, 0x239U, 0U)) {
+      safety.acc_main_on = GET_BIT(msg, 17U);
+      safety.lkas_on = safety.acc_main_on;
+    }
+
+    // dp - ALKA: X-Trail/Altima CRUISE_ON (bit 36) from PRO_PILOT (0x1B6)
+    if (msg_matches(msg, 0x1B6U, safety_setup.nissan_alt_eps ? 2U : 1U)) {
+      safety.acc_main_on = GET_BIT(msg, 36U);
+      safety.lkas_on = safety.acc_main_on;
+    }
+  }
+
   // Handle cruise enabled
   if (msg_matches(msg, 0x30fU, safety_setup.nissan_alt_eps ? 1U : 2U)) {
     bool cruise_engaged = GET_BIT(msg, 3U);
@@ -103,6 +117,8 @@ static bool nissan_tx_hook(const CANPacket_t *msg) {
 }
 
 static safety_config nissan_init(uint16_t param) {
+  safety_setup.alka_allowed = true;  // dp - ALKA enabled for Nissan
+
   static const CanMsg NISSAN_TX_MSGS[] = {
     {0x169, 0, 8, .check_relay = true},   // LKAS
     {0x2b1, 0, 8, .check_relay = true},   // PROPILOT_HUD

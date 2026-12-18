@@ -125,7 +125,7 @@ def create_lfahda_mfc(packer, enabled):
   return packer.make_can_msg("LFAHDA_MFC", 0, values)
 
 
-def create_acc_commands(packer, enabled, accel, upper_jerk, idx, hud_control, set_speed, stopping, long_override, use_fca, CP):
+def create_acc_commands(packer, enabled, accel, upper_jerk, idx, hud_control, set_speed, stopping, long_override, use_fca, CP, escc=None):
   commands = []
 
   scc11_values = {
@@ -155,6 +155,11 @@ def create_acc_commands(packer, enabled, accel, upper_jerk, idx, hud_control, se
     scc12_values["CF_VSM_ConfMode"] = 1
     scc12_values["AEB_Status"] = 1  # AEB disabled
 
+  # dp - ESCC: splice the radar's live AEB state into the SCC12 we now own
+  # (the packer fills CR_VSM_ChkSum in v1.0, so no manual checksum here)
+  if escc and escc.enabled:
+    escc.update_scc12(scc12_values)
+
   commands.append(packer.make_can_msg("SCC12", 0, scc12_values))
 
   scc14_values = {
@@ -169,7 +174,7 @@ def create_acc_commands(packer, enabled, accel, upper_jerk, idx, hud_control, se
 
   # Only send FCA11 on cars where it exists on the bus
   # On Camera SCC cars, FCA11 is not disabled, so we forward stock FCA11 back to the car forward hooks
-  if use_fca and not (CP.flags & HyundaiFlags.CAMERA_SCC):
+  if use_fca and not (CP.flags & HyundaiFlags.CAMERA_SCC) and not (escc and escc.enabled):
     # note that some vehicles most likely have an alternate checksum/counter definition
     # https://github.com/commaai/opendbc/commit/9ddcdb22c4929baf310295e832668e6e7fcfa602
     fca11_values = {
@@ -185,7 +190,7 @@ def create_acc_commands(packer, enabled, accel, upper_jerk, idx, hud_control, se
   return commands
 
 
-def create_acc_opt(packer, CP):
+def create_acc_opt(packer, CP, escc=None):
   commands = []
 
   scc13_values = {
@@ -197,7 +202,7 @@ def create_acc_opt(packer, CP):
 
   # TODO: this needs to be detected and conditionally sent on unsupported long cars
   # On Camera SCC cars, FCA12 is not disabled, so we forward stock FCA12 back to the car forward hooks
-  if not (CP.flags & HyundaiFlags.CAMERA_SCC):
+  if not (CP.flags & HyundaiFlags.CAMERA_SCC) and not (escc and escc.enabled):
     fca12_values = {
       "FCA_DrvSetState": 2,
       "FCA_USM": 1, # AEB disabled

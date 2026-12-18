@@ -11,6 +11,7 @@ from openpilot.selfdrive.ui.body.layouts.onroad import BodyLayout
 from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.scroller import Scroller
 from openpilot.system.ui.lib.application import gui_app
+from dragonpilot.selfdrive.ui.mici.layouts.dashy_qrcode import DashyQRCode
 
 
 ONROAD_DELAY = 2.5  # seconds
@@ -34,15 +35,19 @@ class MiciMainLayout(Scroller):
     self._alerts_layout = MiciOffroadAlerts()
     self._settings_layout = SettingsLayout()
     self._car_onroad_layout = AugmentedRoadView(bookmark_callback=self._on_bookmark_clicked)
+
+    # dp dashy
+    self._dashy_qrcode_layout = DashyQRCode()
     self._body_onroad_layout = BodyLayout()
 
     # Initialize widget rects
     for widget in (self._home_layout, self._alerts_layout, self._settings_layout,
-                   self._car_onroad_layout, self._body_onroad_layout):
+                   self._car_onroad_layout, self._body_onroad_layout, self._dashy_qrcode_layout):
       # TODO: set parent rect and use it if never passed rect from render (like in Scroller)
       widget.set_rect(rl.Rectangle(0, 0, gui_app.width, gui_app.height))
 
     self._scroller.add_widgets([
+      self._dashy_qrcode_layout,  # dp - dashy QR page, left of home
       self._home_layout,
       self._car_onroad_layout,
       self._body_onroad_layout,
@@ -88,6 +93,13 @@ class MiciMainLayout(Scroller):
   def _scroll_to(self, layout: Widget):
     layout_x = int(layout.rect.x)
     self._scroller.scroll_to(layout_x, smooth=True)
+
+  def _render(self, rect):
+    # dp - the dashy QR page sits left of home, so start on home instead of index 0
+    if not getattr(self, "_dp_home_scrolled", False):
+      self._scroller.scroll_to(self._rect.width)  # home is index 1: [dashy_qrcode, home, onroad, body]
+      self._dp_home_scrolled = True
+    return super()._render(rect)
 
   def _handle_transitions(self):
     # greet when getting in the car after it's been off for a while

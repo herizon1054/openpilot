@@ -60,6 +60,22 @@ class CarControllerParams:
       # Odyssey MMR uses up to 2560 for LKA; higher RDM commands are nonlinear and also apply brake drag.
       self.STEER_MAX = 2560
 
+    # dp - EPS mod (brand/honda/eps-mod): modified EPS firmware has a nonlinear request curve.
+    # upstream v1.0 went linear (STEER_MAX only), so the lookup only exists for modified EPS.
+    self.STEER_LOOKUP_BP: list[float] | None = None
+    self.STEER_LOOKUP_V: list[float] | None = None
+    if CP.flags & HondaFlags.EPS_MODIFIED:
+      torque_bp, torque_v = None, None
+      if CP.carFingerprint == CAR.HONDA_CIVIC:
+        # note: max request allowed is 4096, but request is capped at 3840 in firmware, so modifications result in 2x max
+        torque_bp, torque_v = [0, 2560, 8000], [0, 2560, 3840]
+      elif CP.carFingerprint == CAR.HONDA_CRV_5G:
+        torque_bp, torque_v = [0, 2560, 10000], [0, 2560, 3840]
+      if torque_bp is not None and torque_v is not None:
+        self.STEER_MAX = torque_bp[-1]
+        self.STEER_LOOKUP_BP = [-v for v in torque_bp][1:][::-1] + list(torque_bp)
+        self.STEER_LOOKUP_V = [-v for v in torque_v][1:][::-1] + list(torque_v)
+
 
 class HondaSafetyFlags(IntFlag):
   ALT_BRAKE = 1
@@ -67,6 +83,7 @@ class HondaSafetyFlags(IntFlag):
   NIDEC_ALT = 4
   RADARLESS = 8
   BOSCH_CANFD = 16
+  NIDEC_STOCK_LONG = 32
 
 
 class HondaFlags(IntFlag):
@@ -90,6 +107,7 @@ class HondaFlags(IntFlag):
   HAS_BSM = 1024  # blind spot monitoring
   HYBRID = 2048
   BOSCH_TJA_CONTROL = 4096
+  EPS_MODIFIED = 2 ** 13  # dp - EPS firmware mod detected (comma in eps fwVersion)
 
 
 # Car button codes

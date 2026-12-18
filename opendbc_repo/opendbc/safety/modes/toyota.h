@@ -331,7 +331,8 @@ static bool toyota_tx_hook(const CANPacket_t *msg) {
   }
 
   // UDS: Only tester present ("\x0F\x02\x3E\x00\x00\x00\x00\x00") allowed on diagnostics address
-  if (msg->addr == 0x750U) {
+  // dp - lock_ctrl bypasses this restriction to allow any UDS message
+  if ((msg->addr == 0x750U) && !safety_setup.toyota_lock_ctrl) {
     // this address is sub-addressed. only allow tester present to radar (0xF)
     bool invalid_uds_msg = GET_BYTES_64_LE(msg, 0, 8) != 0x00000000003E020FULL;
     if (invalid_uds_msg) {
@@ -343,6 +344,8 @@ static bool toyota_tx_hook(const CANPacket_t *msg) {
 }
 
 static safety_config toyota_init(uint16_t param) {
+  safety_setup.alka_allowed = true;  // dp - ALKA enabled for Toyota
+
   static const CanMsg TOYOTA_TX_MSGS[] = {
     TOYOTA_COMMON_TX_MSGS
   };
@@ -375,6 +378,14 @@ static safety_config toyota_init(uint16_t param) {
   safety_setup.toyota_alt_brake = GET_FLAG(param, TOYOTA_PARAM_ALT_BRAKE);
   safety_setup.toyota_stock_longitudinal = GET_FLAG(param, TOYOTA_PARAM_STOCK_LONGITUDINAL);
   safety_setup.toyota_lta = GET_FLAG(param, TOYOTA_PARAM_LTA);
+  // dp - use DSU_CRUISE (0x365) for ACC main instead of PCM_CRUISE_2 (0x1D3)
+  const uint32_t TOYOTA_PARAM_UNSUPPORTED_DSU = 16UL << TOYOTA_PARAM_OFFSET;
+  safety_setup.toyota_unsupported_dsu = GET_FLAG(param, TOYOTA_PARAM_UNSUPPORTED_DSU);
+
+  // dp - lock ctrl
+  const uint32_t TOYOTA_PARAM_LOCK_CTRL = 32UL << TOYOTA_PARAM_OFFSET;
+  safety_setup.toyota_lock_ctrl = GET_FLAG(param, TOYOTA_PARAM_LOCK_CTRL);
+
   uint32_t eps_factor = param & TOYOTA_EPS_FACTOR;
   safety_setup.toyota_dbc_eps_torque_factor = (int)eps_factor;
 
@@ -424,10 +435,43 @@ static safety_config toyota_init(uint16_t param) {
   return ret;
 }
 
+// dp - tx_ext hook for dragonpilot-specific TX messages (lock_ctrl)
+static TxExtResult toyota_tx_ext_hook(const CANPacket_t *msg) {
+  TxExtResult result = {.allowed = false, .check_relay = false};
+
+  // dp - lock_ctrl: allow any UDS message on 0x750 (stock long already has tester present only)
+  if (safety_setup.toyota_lock_ctrl && msg_matches(msg, 0x750U, 0U, 8U)) {
+    result.allowed = true;
+  }
+
+  return result;
+}
+
+// dp - ALKA: track ACC main for messages that are not in the rx checks
+static void toyota_rx_ext_hook(const CANPacket_t *msg) {
+  if (safety_setup.alka_allowed && ((safety_setup.alternative_experience & ALT_EXP_ALKA) != 0)) {
+    if (safety_setup.toyota_unsupported_dsu) {
+      // DSU_CRUISE (0x365) - Lexus IS, GS_F, RC and other DSU-based cars
+      if (msg_matches(msg, 0x365U, 0U)) {
+        safety.acc_main_on = GET_BIT(msg, 0U);
+        safety.lkas_on = safety.acc_main_on;
+      }
+    } else {
+      // PCM_CRUISE_2 (0x1D3) - most Toyotas (default)
+      if (msg_matches(msg, 0x1D3U, 0U)) {
+        safety.acc_main_on = GET_BIT(msg, 15U);
+        safety.lkas_on = safety.acc_main_on;
+      }
+    }
+  }
+}
+
 static const safety_hooks toyota_hooks = {
   .init = toyota_init,
   .rx = toyota_rx_hook,
+  .rx_ext = toyota_rx_ext_hook,
   .tx = toyota_tx_hook,
+  .tx_ext = toyota_tx_ext_hook,
   .get_checksum = toyota_get_checksum,
   .compute_checksum = toyota_compute_checksum,
   .get_quality_flag_valid = toyota_get_quality_flag_valid,

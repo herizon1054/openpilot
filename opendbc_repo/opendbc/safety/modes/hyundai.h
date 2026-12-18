@@ -209,7 +209,8 @@ static bool hyundai_tx_hook(const CANPacket_t *msg) {
     const bool raw_violation = longitudinal_accel_checks(desired_accel_raw, HYUNDAI_LONG_LIMITS);
     const bool val_violation = longitudinal_accel_checks(desired_accel_val, HYUNDAI_LONG_LIMITS);
     bool violation = raw_violation || val_violation;
-    if ((aeb_decel_cmd != 0U) || aeb_req || aeb_stop_req) {
+    // dp - ESCC relays the live radar's AEB through SCC12
+    if (((aeb_decel_cmd != 0U) || aeb_req || aeb_stop_req) && !safety_setup.hyundai_escc) {
       violation = true;
     }
 
@@ -253,6 +254,8 @@ static bool hyundai_tx_hook(const CANPacket_t *msg) {
 }
 
 static safety_config hyundai_init(uint16_t param) {
+  safety_setup.alka_allowed = true;  // dp - ALKA enabled for Hyundai
+
   static const CanMsg HYUNDAI_LONG_TX_MSGS[] = {
     HYUNDAI_LONG_COMMON_TX_MSGS(0)
     {0x38D, 0, 8, .check_relay = false},  // FCA11 Bus 0
@@ -266,6 +269,11 @@ static safety_config hyundai_init(uint16_t param) {
 
   static const CanMsg HYUNDAI_CAMERA_SCC_LONG_TX_MSGS[] = {
     HYUNDAI_LONG_COMMON_TX_MSGS(2)
+  };
+
+  // dp - ESCC: no FCA11/FCA12/radar-UDS - the live radar owns them
+  static const CanMsg HYUNDAI_LONG_ESCC_TX_MSGS[] = {
+    HYUNDAI_LONG_COMMON_TX_MSGS(0)
   };
 
   hyundai_common_init(param);
@@ -290,7 +298,9 @@ static safety_config hyundai_init(uint16_t param) {
     } else {
       SET_RX_CHECKS(hyundai_long_rx_checks, ret);
     }
-    if (safety_setup.hyundai_camera_scc) {
+    if (safety_setup.hyundai_escc) {  // dp
+      SET_TX_MSGS(HYUNDAI_LONG_ESCC_TX_MSGS, ret);
+    } else if (safety_setup.hyundai_camera_scc) {
       SET_TX_MSGS(HYUNDAI_CAMERA_SCC_LONG_TX_MSGS, ret);
     } else {
       SET_TX_MSGS(HYUNDAI_LONG_TX_MSGS, ret);
@@ -328,6 +338,8 @@ static safety_config hyundai_init(uint16_t param) {
 }
 
 static safety_config hyundai_legacy_init(uint16_t param) {
+  safety_setup.alka_allowed = true;  // dp - ALKA enabled for Hyundai Legacy
+
   // older hyundai models have less checks due to missing counters and checksums
   static const RxCheck hyundai_legacy_rx_checks[] = {
     HYUNDAI_COMMON_RX_CHECKS
@@ -342,9 +354,19 @@ static safety_config hyundai_legacy_init(uint16_t param) {
   return BUILD_SAFETY_CFG(hyundai_legacy_rx_checks, HYUNDAI_TX_MSGS);
 }
 
+// dp - ALKA: track ACC main state (SCC11 0x420, bit 0 = MainMode_ACC)
+static void hyundai_rx_ext_hook(const CANPacket_t *msg) {
+  if (safety_setup.alka_allowed && ((safety_setup.alternative_experience & ALT_EXP_ALKA) != 0)) {
+    if (msg_matches(msg, 0x420U, safety_setup.hyundai_camera_scc ? 2U : 0U) && !safety_setup.hyundai_longitudinal) {
+      safety.lkas_on = GET_BIT(msg, 0U);  // ACC main on = ALKA enabled
+    }
+  }
+}
+
 static const safety_hooks hyundai_hooks = {
   .init = hyundai_init,
   .rx = hyundai_rx_hook,
+  .rx_ext = hyundai_rx_ext_hook,
   .tx = hyundai_tx_hook,
   .get_counter = hyundai_get_counter,
   .get_checksum = hyundai_get_checksum,
@@ -354,6 +376,7 @@ static const safety_hooks hyundai_hooks = {
 static const safety_hooks hyundai_legacy_hooks = {
   .init = hyundai_legacy_init,
   .rx = hyundai_rx_hook,
+  .rx_ext = hyundai_rx_ext_hook,
   .tx = hyundai_tx_hook,
   .get_counter = hyundai_get_counter,
   .get_checksum = hyundai_get_checksum,

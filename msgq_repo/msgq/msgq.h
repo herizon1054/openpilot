@@ -6,7 +6,7 @@
 #include <atomic>
 
 #define DEFAULT_SEGMENT_SIZE (1 * 1024 * 1024)
-#define NUM_READERS 25
+#define NUM_READERS 25  // dp wanted 24 (from 15), upstream v1.0 is already 25
 #define ALIGN(n) ((n + (8 - 1)) & -8)
 
 #define UNUSED(x) (void)x

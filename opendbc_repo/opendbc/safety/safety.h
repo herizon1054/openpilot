@@ -193,6 +193,11 @@ static bool rx_hook_copy(const CANPacket_t *msg) {
     safety_setup.current_hooks->rx(msg);
   }
 
+  // dp - rx_ext hook for ALL valid messages (including non-whitelisted)
+  if (valid && (safety_setup.current_hooks->rx_ext != NULL)) {
+    safety_setup.current_hooks->rx_ext(msg);
+  }
+
   // Handles gas, brake, and regen paddle
   generic_rx_checks();
 
@@ -204,6 +209,14 @@ static bool rx_hook_copy(const CANPacket_t *msg) {
     const CanMsg *m = &safety_setup.current_safety_config.tx_msgs[i];
     if (m->check_relay) {
       stock_ecu_check((m->addr == addr) && (m->bus == msg->bus));
+    }
+  }
+
+  // dp - also check tx_ext messages for relay malfunction
+  if (safety_setup.current_hooks->tx_ext != NULL) {
+    const TxExtResult result = safety_setup.current_hooks->tx_ext(msg);
+    if (result.check_relay) {
+      stock_ecu_check(result.allowed);  // allowed means addr/bus/len matched
     }
   }
 
@@ -225,6 +238,12 @@ static bool tx_hook_copy(CANPacket_t *msg) {
   bool whitelisted = tx_msg_safety_check(msg, safety_setup.current_safety_config.tx_msgs, safety_setup.current_safety_config.tx_msgs_len);
   if ((safety_setup.current_safety_mode == SAFETY_ALLOUTPUT) || (safety_setup.current_safety_mode == SAFETY_ELM327)) {
     whitelisted = true;
+  }
+
+  // dp - tx_ext hook for messages NOT in base whitelist
+  if (!whitelisted && (safety_setup.current_hooks->tx_ext != NULL)) {
+    const TxExtResult result = safety_setup.current_hooks->tx_ext(msg);
+    whitelisted = result.allowed;
   }
 
   bool safety_allowed = false;
@@ -257,6 +276,22 @@ static int fwd_hook_copy(int bus_num, int addr) {
     for (int i = 0; i < safety_setup.current_safety_config.tx_msgs_len; i++) {
       const CanMsg *m = &safety_setup.current_safety_config.tx_msgs[i];
       if (m->check_relay && !m->disable_static_blocking && (m->addr == (uint32_t)addr) && (m->bus == (unsigned int)destination_bus)) {
+        blocked = true;
+        break;
+      }
+    }
+  }
+
+  // dp - also block tx_ext messages with check_relay from being forwarded.
+  // only the addr is known here, so probe the classic CAN lengths on the destination bus
+  if (!blocked && (destination_bus >= 0) && (safety_setup.current_hooks->tx_ext != NULL)) {
+    CANPacket_t fake_msg = {0};
+    fake_msg.addr = (uint32_t)addr;
+    fake_msg.bus = (uint8_t)destination_bus;
+    for (uint8_t len = 4U; len <= 8U; len++) {
+      fake_msg.data_len_code = len;
+      const TxExtResult result = safety_setup.current_hooks->tx_ext(&fake_msg);
+      if (result.allowed && result.check_relay) {
         blocked = true;
         break;
       }
@@ -375,6 +410,14 @@ static int set_hooks_copy(uint16_t mode, uint16_t param) {
   };
 
   safety_config cfg = {0};
+
+  // dp - cleared before init, the modes that support them set them again
+  safety_setup.alka_allowed = false;
+  safety_setup.toyota_unsupported_dsu = false;
+  safety_setup.toyota_lock_ctrl = false;
+  safety_setup.hyundai_escc = false;
+  safety_setup.honda_nidec_stock_long = false;
+  safety_setup.subaru_impreza_2018 = false;
 
   int set_status = -1;  // not set
   int hook_config_count = SAFETY_ARRAY_LEN(safety_hook_registry);

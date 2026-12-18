@@ -3,3 +3,8 @@
 # big model (chestnut/eGPU) stays an LFS pointer: >100MB GitHub limit.
 # installer.cc / updated.py run ./tools/lfs.sh pull, which fetches it from the commaai/openpilot-lfs Hugging Face bucket.
 openpilot/selfdrive/modeld/models/big_*_tinygrad.pkl filter=lfs diff=lfs merge=lfs -text
+# This file's PRESENCE is the release sentinel, not its contents.
+# SConstruct: release = not os.path.exists(File('#.gitattributes').abspath)
+# Present  -> not a release -> --extras defaults ON (builds replay, cabana, jotpluggler).
+# Absent   -> release build -> extras off. tools/release/release_files.py deletes it,
+#             which is how a release branch turns extras off. Do not delete it here.

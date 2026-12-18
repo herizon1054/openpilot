@@ -17,6 +17,19 @@ static int rt_max_msgs(const uint32_t frequency) {
   return (int)max_rt_msgs;
 }
 
+// dp - ALKA (Always-on Lane Keeping Assist)
+// lateral is allowed when controls are allowed, or when ALKA conditions are all met:
+// - alka_allowed: the brand's init allows it
+// - ALT_EXP_ALKA: the user enabled it in openpilot (alternativeExperience)
+// - lkas_on: tracked from ACC main by the brand's rx hook
+// - vehicle_moving: never steer at standstill
+static bool lat_control_allowed(void) {
+  const bool alka = safety_setup.alka_allowed &&
+                    ((safety_setup.alternative_experience & ALT_EXP_ALKA) != 0) &&
+                    safety.lkas_on && safety.vehicle_moving;
+  return safety.controls_allowed || alka;
+}
+
 // check that commanded torque value isn't too far from measured
 static bool dist_to_meas_check(int val, int val_last, const struct sample_t *val_meas,
                         const int MAX_RATE_UP, const int MAX_RATE_DOWN, const int MAX_ERROR) {
@@ -74,7 +87,7 @@ static bool steer_torque_cmd_checks(int desired_torque, bool steer_req, const To
   bool violation = false;
   uint32_t ts = safety_ts;
 
-  if (safety.controls_allowed) {
+  if (lat_control_allowed()) {
     // Some safety models support variable torque limit based on vehicle speed
     int max_torque = limits.max_torque;
     if (limits.dynamic_max_torque) {
@@ -109,7 +122,7 @@ static bool steer_torque_cmd_checks(int desired_torque, bool steer_req, const To
   }
 
   bool torque_requested = desired_torque != 0;
-  if (!safety.controls_allowed && torque_requested) {
+  if (!lat_control_allowed() && torque_requested) {
     violation = true;
   }
 
@@ -151,7 +164,7 @@ static bool steer_torque_cmd_checks(int desired_torque, bool steer_req, const To
   }
 
   // reset to 0 if either controls is not allowed or there's a violation
-  if (violation || !safety.controls_allowed) {
+  if (violation || !lat_control_allowed()) {
     safety.valid_steer_req_count = 0;
     safety.invalid_steer_req_count = 0;
     safety.desired_torque_last = 0;
@@ -221,11 +234,11 @@ static bool steer_angle_cmd_common_checks(bool limit_violation, int desired_angl
   const bool inactive_angle_violation = !steer_control_enabled && steer_angle_cmd_inactive_check(desired_angle, max_angle);
 
   // No angle control allowed when controls are not allowed
-  const bool controls_violation = !safety.controls_allowed && steer_control_enabled;
+  const bool controls_violation = !lat_control_allowed() && steer_control_enabled;
   const bool violation = limit_violation || inactive_angle_violation || controls_violation;
 
   // reset to current angle if either controls is not allowed or there's a violation
-  if (violation || !safety.controls_allowed) {
+  if (violation || !lat_control_allowed()) {
     safety.desired_angle_last = safety_clamp_int(safety.angle_meas.values[0], -max_angle, max_angle);
   }
 
@@ -236,7 +249,7 @@ static bool steer_angle_cmd_common_checks(bool limit_violation, int desired_angl
 static bool steer_angle_cmd_checks(int desired_angle, bool steer_control_enabled, const AngleSteeringLimits limits) {
   bool violation = false;
 
-  if (safety.controls_allowed && steer_control_enabled) {
+  if (lat_control_allowed() && steer_control_enabled) {
     // convert floating point angle rate limits to integers in the scale of the desired angle on CAN,
     // add 1 to not false trigger the violation. also fudge the speed by 1 m/s so rate limits are
     // always slightly above openpilot's in case we read an updated speed in between angle commands
@@ -268,7 +281,7 @@ static bool steer_curvature_cmd_checks(int desired_curvature, int steer_power, b
 
   speed_mismatch_check(vehicle_speed_ms(safety.vehicle_speed_2.values[0]));
 
-  if (safety.controls_allowed && steer_control_enabled) {
+  if (lat_control_allowed() && steer_control_enabled) {
     // *** absolute curvature cap ***
     const bool curvature_limit_violation = safety_max_limit_check(desired_curvature, limits.max_curvature, -limits.max_curvature);
 
@@ -338,12 +351,12 @@ static bool steer_curvature_cmd_checks(int desired_curvature, int steer_power, b
   if (limits.max_steer_power != 0) {
     const bool steer_power_violation = safety_max_limit_check(steer_power, limits.max_steer_power, 0);
     const bool inactive_power_violation = (steer_power != 0) && !steer_control_enabled;
-    const bool power_winddown_violation = !safety.controls_allowed && (steer_power != 0) && (steer_power >= safety.curvature_state.steer_power_last);
+    const bool power_winddown_violation = !lat_control_allowed() && (steer_power != 0) && (steer_power >= safety.curvature_state.steer_power_last);
     violation = violation || inactive_curvature_violation || steer_power_violation || inactive_power_violation || power_winddown_violation;
     safety.curvature_state.steer_power_last = steer_power;
   } else {
     // No curvature control allowed when controls are not allowed
-    const bool controls_violation = !safety.controls_allowed && steer_control_enabled;
+    const bool controls_violation = !lat_control_allowed() && steer_control_enabled;
     violation = violation || inactive_curvature_violation || controls_violation;
   }
 
@@ -380,7 +393,7 @@ static bool steer_angle_cmd_checks_vm(int desired_angle, bool steer_control_enab
 
   bool violation = false;
 
-  if (safety.controls_allowed && steer_control_enabled) {
+  if (lat_control_allowed() && steer_control_enabled) {
     // *** ISO lateral jerk limit ***
     // calculate maximum angle rate per second
     const float max_curvature_rate_sec = MAX_LATERAL_JERK / (fudged_speed * fudged_speed);

@@ -46,6 +46,9 @@
 
 #define GET_FLAG(value, mask) (((value) & (mask)) == (mask))
 
+// dp - ALKA (Always-on Lane Keeping Assist), alternativeExperience bit from openpilot
+#define ALT_EXP_ALKA 1024
+
 // length of an RX check array; fails to compile if it has more checks than rx_status can track:
 // the array size is then negative ("size of unnamed array is negative"), which every compiler must diagnose
 #define RX_CHECKS_LEN(rx) (((int)sizeof((rx)) / (int)sizeof((rx)[0])) + \
@@ -229,10 +232,19 @@ typedef void (*rx_hook)(const CANPacket_t *msg);
 typedef bool (*tx_hook)(const CANPacket_t *msg);  // returns true if the message is allowed
 typedef bool (*fwd_hook)(int bus_num, int addr);      // returns true if the message should be blocked from forwarding
 
+// dp - tx_ext result struct for extended TX whitelist
+typedef struct {
+  bool allowed;       // if true, message is allowed to be sent
+  bool check_relay;   // if true, trigger relay malfunction if this addr is received
+} TxExtResult;
+typedef TxExtResult (*tx_ext_hook)(const CANPacket_t *msg);
+
 typedef struct {
   safety_hook_init init;
   rx_hook rx;
+  rx_hook rx_ext;      // dp - optional hook for ALL valid messages (not just whitelisted)
   tx_hook tx;
+  tx_ext_hook tx_ext;  // dp - optional hook for messages NOT in base TX whitelist
   fwd_hook fwd;
   get_checksum_t get_checksum;
   compute_checksum_t compute_checksum;
@@ -292,6 +304,7 @@ typedef struct {
   struct sample_t vehicle_speed_2;
   bool vehicle_moving;
   bool acc_main_on; // referred to as "ACC off" in ISO 15622:2018
+  bool lkas_on;     // dp - ALKA: lateral allowed without cruise (tracks ACC main)
   uint8_t cruise_button_prev;
   bool safety_rx_checks_invalid;
 
@@ -349,6 +362,15 @@ typedef struct {
   const safety_hooks *current_hooks;
   safety_config current_safety_config;
   int alternative_experience;
+
+  // dp - ALKA: set true by a mode's init when the brand supports it
+  bool alka_allowed;
+  // dp - brand feature flags, from the safety param
+  bool toyota_unsupported_dsu;  // ACC main from DSU_CRUISE (0x365) instead of PCM_CRUISE_2 (0x1D3)
+  bool toyota_lock_ctrl;        // door lock/unlock UDS on 0x750
+  bool hyundai_escc;            // ESCC radar interceptor relays radar AEB
+  bool honda_nidec_stock_long;  // Nidec steering-only, stock ACC/AEB
+  bool subaru_impreza_2018;     // Impreza 2018 torque 3071
 
   ChryslerPlatform chrysler_platform;
 
