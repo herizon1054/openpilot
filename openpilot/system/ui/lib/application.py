@@ -679,6 +679,8 @@ class GuiApplication:
       chars = set(map(chr, range(32, 127))) | set(EXTRA_FONT_CHARS)
       chars.update(TRANSLATIONS_DIR.joinpath(f"app_{language}.po").read_text(encoding="utf-8"))
       chars.update(dp_translation_chars(language))  # dp -
+      for name in multilang.languages:  # dp - language names in the language picker
+        chars.update(name)
       codepoints = sorted(map(ord, chars))
       with as_file(FONT_DIR) as fspath:
         font = rl.load_font_ex((fspath / f"OpFont-{weight}.otf").as_posix(), 48,
