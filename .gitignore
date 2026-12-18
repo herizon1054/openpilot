@@ -98,6 +98,5 @@ build/
 PLAN.md
 TASK.md
 
-# rick - keep panda_tici standalone
-panda_tici/
-dragonpilot/selfdrive/pandad_tici/
+# dp v1.0 port - panda_tici/ and dragonpilot/selfdrive/pandad_tici/ are tracked here
+# (their own .gitignore files keep build output out)
