@@ -6,6 +6,7 @@ from opendbc.car.structs import car
 from openpilot.common.params import Params
 from openpilot.common.hardware import PC, COMMA_HARDWARE
 from openpilot.system.manager.process import PythonProcess, NativeProcess, DaemonProcess
+from openpilot.system.opview import common as opview_common
 
 WEBCAM = os.getenv("USE_WEBCAM") is not None
 
@@ -69,7 +70,7 @@ def livestream(started: bool, params: Params, CP: car.CarParams) -> bool:
 
 # dp - opview broadcasts telemetry to the companion app; onroad only
 def opview(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and params.get_bool("dp_dev_opview")
+  return started and opview_common.opview_enabled(params)
 # dp - comma connect off: stop uploading to comma's servers
 def comma_connect(started: bool, params: Params, CP: car.CarParams) -> bool:
   return not params.get_bool("dp_dev_disable_connect")

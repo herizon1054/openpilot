@@ -162,6 +162,8 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"dp_dev_is_rhd", {PERSISTENT, BOOL, "0"}},
     {"dp_dev_beep", {PERSISTENT, BOOL, "0"}},
     {"dp_dev_opview", {PERSISTENT, BOOL, "0"}},
+    {"OpviewAutoHoldPaused", {CLEAR_ON_MANAGER_START | CLEAR_ON_ONROAD_TRANSITION, BOOL, "0"}},
+    {"OpviewAutoHoldState", {CLEAR_ON_MANAGER_START | CLEAR_ON_ONROAD_TRANSITION | CLEAR_ON_OFFROAD_TRANSITION, INT, "0"}},
     {"dp_dev_tethering", {PERSISTENT, BOOL, "0"}},
     {"dp_lat_alka", {PERSISTENT, BOOL, "0"}},
     {"dp_lat_alka_min_speed", {PERSISTENT, INT, "0"}},

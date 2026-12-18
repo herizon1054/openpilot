@@ -40,6 +40,7 @@ from .cache import AppCache
 from .config import DEFAULT_DIR, DP_LOG_DIR, WEB_DIST_PATH, logger
 from .http import HTTPError, api_handler, get_safe_path, json_response, route_regex, text_response
 from .i18n import _build_i18n_map, _sync_language, base_multilang
+from openpilot.system.opview.common import auto_hold_status, handle_auto_hold
 from .params_util import _PARAM_SETTINGS, _get_param_value, _get_setting_value, _param_allowed, _save_param, eval_condition, resolve_value
 
 
@@ -423,6 +424,19 @@ def save_model_selection_api(request):
   return json_response({'status': 'success'})
 
 
+@api_handler
+def get_auto_hold_api(request):
+  cache: AppCache = request.app['cache']
+  return json_response(auto_hold_status(cache.params))
+
+
+@api_handler
+def set_auto_hold_api(request):
+  cache: AppCache = request.app['cache']
+  status, body = handle_auto_hold(cache.params, request.json())
+  return json_response(body, status=status)
+
+
 # --- Route table ---
 def build_routes():
   """(method, compiled route, handler) list. Patterns are mutually exclusive;
@@ -438,6 +452,8 @@ def build_routes():
     ('POST', '/api/settings/params/{param_name}', save_param_api),
     ('GET', '/api/models', get_model_list_api),
     ('POST', '/api/models/select', save_model_selection_api),
+    ('GET', '/api/auto_hold', get_auto_hold_api),
+    ('POST', '/api/auto_hold', set_auto_hold_api),
     ('POST', '/api/action/{name}', run_action_api),
   ]
   return [(m, route_regex(p), fn) for m, p, fn in spec]

@@ -36,7 +36,7 @@ import threading
 from .dashy_server import handlers, stream
 from .dashy_server.cache import AppCache
 from .dashy_server.config import logger
-from .dashy_server.http import DashyServer
+from .dashy_server.http import DashyServer, DashyServerV6
 
 
 def main():
@@ -61,8 +61,16 @@ def main():
   )
   publisher.start()
 
-  httpd = DashyServer((args.host, args.port), app_state, stop_event, handlers.build_routes())
+  routes = handlers.build_routes()
+  httpd = DashyServer((args.host, args.port), app_state, stop_event, routes)
   logger.info(f"Dashy server started on {args.host}:{args.port}")
+  # opview E4: also listen on IPv6; failure only warns (IPv4 keeps serving)
+  try:
+    httpd6 = DashyServerV6(("::", args.port), app_state, stop_event, routes)
+    threading.Thread(target=httpd6.serve_forever, name="dashy-server-v6", daemon=True).start()
+    logger.info(f"Dashy server started on [::]:{args.port}")
+  except Exception as e:
+    logger.warning(f"Dashy IPv6 listen failed: {e}")
   try:
     httpd.serve_forever()
   except KeyboardInterrupt:

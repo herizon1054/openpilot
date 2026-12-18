@@ -28,6 +28,7 @@ server at construction, so this module has no dependency on the handlers (keeps
 the import graph acyclic)."""
 
 import json
+import socket
 import mimetypes
 import os
 import re
@@ -336,3 +337,8 @@ class DashyServer(ThreadingHTTPServer):
     self.app_state = app_state
     self.stop_event = stop_event
     self.routes = routes
+
+
+class DashyServerV6(DashyServer):
+  # opview E4: :5088 also listen on IPv6 (hotspot may give comma an IPv6 addr)
+  address_family = socket.AF_INET6
