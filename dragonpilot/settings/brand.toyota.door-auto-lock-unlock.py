@@ -8,7 +8,6 @@ ITEMS = [
     "type": "toggle_item",
     "title": lambda: tr("Door Auto Lock/Unlock"),
     "description": lambda: tr("Enable openpilot to auto-lock doors above 20 km/h and auto-unlock when shifting to Park."),
-    "brands": ["toyota"],
     "flags": "PERSISTENT",
     "param_type": "BOOL",
     "default": "0",

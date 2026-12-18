@@ -8,7 +8,6 @@ ITEMS = [
     "type": "toggle_item",
     "title": lambda: tr("Avoid EPS Lockout"),
     "description": lambda: tr("Scale steering torque down at low speeds to avoid EPS lockout."),
-    "brands": ["volkswagen"],
     "flags": "PERSISTENT",
     "param_type": "BOOL",
     "default": "0",
