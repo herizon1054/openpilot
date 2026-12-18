@@ -18,6 +18,15 @@ from .spi import PandaSpiHandle, PandaSpiException, PandaProtocolMismatch
 from .usb import PandaUsbHandle
 from .utils import logger
 
+# dp v1.0 - load libusb from the pip package, like upstream panda/python does. AGNOS 20.8
+# may not ship a system libusb-1.0.so for usb1 to find; fall back to the system copy otherwise
+try:
+  import ctypes
+  import libusb_package
+  usb1._libusb1.loadLibrary(ctypes.CDLL(str(libusb_package.get_library_path())))
+except ImportError:
+  pass
+
 __version__ = '0.0.10'
 
 CANPACKET_HEAD_SIZE = 0x6
