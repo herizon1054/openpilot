@@ -206,7 +206,7 @@ msgid "Adaptive Personality Mode (APM)"
 msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.apm.py
-msgid "Automatically switches personality to \"Aggressive\" below 30 km/h and restores your selected personality above 40 km/h."
+msgid "Automatically switches personality to \"Aggressive\" below 60 km/h and restores your selected personality above 70 km/h."
 msgstr ""
 
 #: dragonpilot/settings/brand-honda-nidec-stock-long.py
@@ -225,12 +225,12 @@ msgstr ""
 msgid "dashy - dragonpilot's all-in-one system hub.<br><br>Visit http://&lt;device_ip&gt;:5088 to access.<br><br>Enable this to use Tesla Visual/HUD."
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lon.aem.py
-msgid "Adaptive Experimental Mode (AEM)"
+#: dragonpilot/settings/min-feat.lon.lbm.py
+msgid "Long Blend Mode (LBM)"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lon.aem.py
-msgid "Adaptive mode switcher between ACC and Blended based on driving context."
+#: dragonpilot/settings/min-feat.lon.lbm.py
+msgid "Blends ACC and e2e longitudinal control based on brake-disengage predictions; pure e2e below 36 km/h."
 msgstr ""
 
 #: dragonpilot/settings/min-feat.dev.disable-connect.py

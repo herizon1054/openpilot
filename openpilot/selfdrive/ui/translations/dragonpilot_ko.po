@@ -65,17 +65,17 @@ msgstr ""
 "적응형 관성 주행 모드(ACM)는 적절한 상황에서 제동을 줄여 부드러운 관성 주행"
 "을 가능하게 합니다."
 
-#: dragonpilot/settings/min-feat.lon.aem.py:9
+#: dragonpilot/settings/min-feat.lon.lbm.py:9
 #, python-format
-msgid "Adaptive Experimental Mode (AEM)"
-msgstr "적응형 실험 모드 (AEM)"
+msgid "Long Blend Mode (LBM)"
+msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.apm.py:9
 #, python-format
 msgid "Adaptive Personality Mode (APM)"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lon.aem.py:10
+#: dragonpilot/settings/min-feat.lon.lbm.py:10
 #, python-format
 msgid ""
 "Adaptive mode switcher between ACC and Blended based on driving context."

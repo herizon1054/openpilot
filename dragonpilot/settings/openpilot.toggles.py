@@ -87,6 +87,6 @@ ITEMS = [
     "description": lambda: tr(_TOGGLES_DESC["LongitudinalPersonality"]),
     "options": [lambda: tr("Aggressive"), lambda: tr("Standard"), lambda: tr("Relaxed")],
     "default": "1",  # Standard
-    "condition": _DASHY,
+    # dp - no DASHY gate: also selectable on the tici dp settings page
   },
 ]

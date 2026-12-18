@@ -16,7 +16,7 @@ from openpilot.selfdrive.controls.lib.drive_helpers import CONTROL_N, get_accel_
 from openpilot.selfdrive.car.cruise import V_CRUISE_MAX, V_CRUISE_UNSET
 from openpilot.common.swaglog import cloudlog
 from dragonpilot.selfdrive.controls.lib.acm import ACM
-from dragonpilot.selfdrive.controls.lib.aem import AEM
+from dragonpilot.selfdrive.controls.lib.lbm import LBM
 from dragonpilot.selfdrive.controls.lib.apm import APM
 from dragonpilot.selfdrive.controls.lib.dp_lon_params import DP_LON
 
@@ -73,7 +73,7 @@ class LongitudinalPlanner:
     self.a_desired_trajectory = np.zeros(CONTROL_N)
     self.j_desired_trajectory = np.zeros(CONTROL_N)
     self.acm = ACM()
-    self.aem = AEM()
+    self.lbm = LBM()
     self.apm = APM()
 
     # dp - accel personality
@@ -171,12 +171,14 @@ class LongitudinalPlanner:
     candidates = [(output_a_target_mpc, self.mpc.source, output_should_stop_mpc),
                   (self.a_cruise, LongitudinalPlanSource.cruise, cruise_should_stop)]
 
-    # v1.0 always blends e2e; dp AEM (when enabled) may drop back to ACC-only
-    mode = 'blended'
-    if DP_LON["dp_lon_aem"]:
-      self.aem.update_states(model_msg=sm['modelV2'], radar_msg=sm['radarState'], v_ego=sm['carState'].vEgo)
-      mode = self.aem.get_mode(mode)
-    if mode == 'blended':
+    # v1.0 always blends e2e; dp LBM (when enabled) replaces the e2e candidate
+    # with a cruise/e2e blend ratio from brake-disengage predictions.
+    # No 'blend' LongitudinalPlanSource in cereal, so the candidate is tagged e2e.
+    if DP_LON["dp_lon_lbm"]:
+      self.lbm.update(sm)
+      blend_accel = self.lbm.get_blend(v_ego, min(output_a_target_mpc, self.a_cruise), output_a_target_e2e)
+      candidates.append((blend_accel, LongitudinalPlanSource.e2e, output_should_stop_e2e))
+    else:
       candidates.append((output_a_target_e2e, LongitudinalPlanSource.e2e, output_should_stop_e2e))
 
     output_a_target, self.mpc.source, _ = min(candidates, key=lambda c: c[0])

@@ -37,8 +37,8 @@ msgstr ""
 
 #: dragonpilot/settings.py:141
 #, python-format
-msgid "Adaptive Experimental Mode (AEM)"
-msgstr "الوضع التجريبي التكيفي (AEM)"
+msgid "Long Blend Mode (LBM)"
+msgstr ""
 
 #: dragonpilot/settings.py:153
 #, python-format

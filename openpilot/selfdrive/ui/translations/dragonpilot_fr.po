@@ -66,17 +66,17 @@ msgstr ""
 "Le mode de roue libre adaptatif (ACM) réduit le freinage pour permettre une "
 "décélération plus douce lorsque cela est approprié."
 
-#: dragonpilot/settings/min-feat.lon.aem.py:9
+#: dragonpilot/settings/min-feat.lon.lbm.py:9
 #, python-format
-msgid "Adaptive Experimental Mode (AEM)"
-msgstr "Mode expérimental adaptatif (AEM)"
+msgid "Long Blend Mode (LBM)"
+msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.apm.py:9
 #, python-format
 msgid "Adaptive Personality Mode (APM)"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lon.aem.py:10
+#: dragonpilot/settings/min-feat.lon.lbm.py:10
 #, python-format
 msgid ""
 "Adaptive mode switcher between ACC and Blended based on driving context."

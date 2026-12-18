@@ -54,17 +54,17 @@ msgstr "加速均衡器 (Accel EQ)"
 msgid "Adaptive Coasting Mode (ACM) reduces braking to allow smoother coasting when appropriate."
 msgstr "自适应滑行模式 (ACM) 在适当情况下减少刹车，实现更平顺的滑行。"
 
-#: dragonpilot/settings/min-feat.lon.aem.py
-msgid "Adaptive Experimental Mode (AEM)"
-msgstr "自适应实验模式 (AEM)"
+#: dragonpilot/settings/min-feat.lon.lbm.py
+msgid "Long Blend Mode (LBM)"
+msgstr "纵向混合模式 (LBM)"
 
 #: dragonpilot/settings/min-feat.lon.apm.py
 msgid "Adaptive Personality Mode (APM)"
 msgstr "自适应驾驶风格 (APM)"
 
-#: dragonpilot/settings/min-feat.lon.aem.py
-msgid "Adaptive mode switcher between ACC and Blended based on driving context."
-msgstr "根据驾驶情境自动在 ACC 和混合模式间切换。"
+#: dragonpilot/settings/min-feat.lon.lbm.py
+msgid "Blends ACC and e2e longitudinal control based on brake-disengage predictions; pure e2e below 36 km/h."
+msgstr "依刹车解除预测概率混合 ACC 与 e2e 纵向控制；36 km/h 以下纯 e2e。"
 
 #: dragonpilot/settings/openpilot.toggles.py
 msgid "Aggressive"
@@ -103,8 +103,8 @@ msgid "Auto Shutdown After"
 msgstr "自动关机延迟"
 
 #: dragonpilot/settings/min-feat.lon.apm.py
-msgid "Automatically switches personality to \"Aggressive\" below 30 km/h and restores your selected personality above 40 km/h."
-msgstr "当车速低于 30 km/h 时，自动切换至“激进”模式；当车速高于 40 km/h 时，恢复您原先选择的模式。"
+msgid "Automatically switches personality to \"Aggressive\" below 60 km/h and restores your selected personality above 70 km/h."
+msgstr "当车速低于 60 km/h 时，自动切换至「积极」模式；当车速高于 70 km/h 时，恢复成您原先选择的模式。"
 
 #: dragonpilot/settings/brand-vag-avoid-eps-lockout.py
 msgid "Avoid EPS Lockout"
