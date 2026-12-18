@@ -57,13 +57,18 @@ class Track:
     self.K_C = kalman_params.C
     self.K_K = kalman_params.K
     self.kf = KF1D([[v_lead], [0.0]], self.K_A, self.K_C, self.K_K)
+    self.measured = True
 
-  def update(self, d_rel: float, y_rel: float, v_rel: float, v_lead: float):
+  def update(self, d_rel: float, y_rel: float, v_rel: float, v_lead: float, measured: bool = True):
     # relative values, copy
     self.dRel = d_rel   # LONG_DIST
     self.yRel = y_rel   # -LAT_DIST
     self.vRel = v_rel   # REL_SPEED
     self.vLead = v_lead
+    # dp: 取消真實量測點判定，所有量測點都視為真實（Lin 指示，Toyota）。
+    # radard_ext 四處 measured 判定（轉彎 EMA、雷達救援、靜止救援、切入 stale）因此全放行。
+    # 一鍵恢復：改回 self.measured = measured，並在 RadarD.update 的 ar_pts 讀 pt.measured 傳入。
+    self.measured = True
 
     # computed velocity and accelerations
     if self.cnt > 0:
@@ -151,7 +156,8 @@ def get_RadarState_from_vision(lead_msg: capnp._DynamicStructReader, v_ego: floa
 
 
 def get_lead(v_ego: float, ready: bool, tracks: dict[int, Track], lead_msg: capnp._DynamicStructReader,
-             model_v_ego: float, lead_prob: float, low_speed_override: bool = True) -> dict[str, Any]:
+             model_v_ego: float, lead_prob: float, low_speed_override: bool = True, **_dp_kwargs) -> dict[str, Any]:
+  # dp: **_dp_kwargs 吸收 radard_ext 的擴充關鍵字參數，未載入 radard_ext 時（process_replay、測試）不會 TypeError。
   # Determine leads, this is where the essential logic happens
   if len(tracks) > 0 and ready and lead_prob > .5:
     track = match_vision_to_track(v_ego, lead_msg, tracks)
@@ -238,8 +244,24 @@ class RadarD:
         else:
           self.lead_prob_filters[i].update(lead_prob)
 
-      self.radar_state.leadOne = get_lead(self.v_ego, self.ready, self.tracks, leads_v3[0], model_v_ego, self.lead_prob_filters[0].x, low_speed_override=True)
-      self.radar_state.leadTwo = get_lead(self.v_ego, self.ready, self.tracks, leads_v3[1], model_v_ego, self.lead_prob_filters[1].x, low_speed_override=False)
+      # dp: radard_ext 擴充參數（原廠 get_lead 以 **_dp_kwargs 吸收），一律用關鍵字傳入
+      model = sm['modelV2']
+      car_state = sm['carState']
+      dp_kwargs = {
+        # 轉彎（角度 >= 15 度或角速度 >= 20 deg/s）：暫停切入預測
+        'is_turning': abs(car_state.steeringAngleDeg) >= 15.0 or abs(car_state.steeringRateDeg) >= 20.0,
+        'steering_angle_deg': car_state.steeringAngleDeg,
+        # 本車變換車道中（模型換道狀態非 off）：暫停切入預測。不看方向燈（警示燈在國道壅塞時很常見）
+        'lane_change': model.meta.laneChangeState != log.LaneChangeState.off,
+        'path_x': list(model.position.x),
+        'path_y': list(model.position.y),
+        'lane_lines': [(list(ll.x), list(ll.y)) for ll in model.laneLines],
+        'lane_line_probs': list(model.laneLineProbs),
+      }
+      self.radar_state.leadOne = get_lead(self.v_ego, self.ready, self.tracks, leads_v3[0], model_v_ego, self.lead_prob_filters[0].x,
+                                          low_speed_override=True, raw_lead_prob=leads_v3[0].prob, **dp_kwargs)
+      self.radar_state.leadTwo = get_lead(self.v_ego, self.ready, self.tracks, leads_v3[1], model_v_ego, self.lead_prob_filters[1].x,
+                                          low_speed_override=False, raw_lead_prob=leads_v3[1].prob, **dp_kwargs)
 
   def publish(self, pm: messaging.PubMaster):
     assert self.radar_state is not None
@@ -248,6 +270,13 @@ class RadarD:
     radar_msg.valid = self.radar_state_valid
     radar_msg.radarState = self.radar_state
     pm.send("radarState", radar_msg)
+
+
+# dp: radard_ext 只在下列品牌載入。radard_ext 的門檻全部以 Toyota TSS2 log 驗證，
+# 其他品牌雷達特性不同（點數、measured 語意、橫向尺度、更新率），未驗證前一律使用原廠 get_lead / Track。
+# Toyota TSS-P（0x210 系列）與 TSS2 同一套 radar_interface 語意，一併啟用。
+# radard_ext 於 import 時即 monkey patch radard.Track / radard.get_lead，非啟用品牌不可 import。
+DP_RADARD_EXT_BRANDS = ("toyota",)
 
 
 # fuses camera and radar data for best lead detection
@@ -263,7 +292,14 @@ def main() -> None:
   sm = messaging.SubMaster(['modelV2', 'carState', 'radarTracks'], poll='modelV2')
   pm = messaging.PubMaster(['radarState'])
 
-  RD = RadarD(CP.radarDelay)
+  # dp: 啟用品牌使用 radard_ext 的 RadarDExt（Track / get_lead 已由 radard_ext 替換），其他品牌用原廠 RadarD
+  if CP.brand in DP_RADARD_EXT_BRANDS:
+    from dragonpilot.selfdrive.controls.radard_ext import RadarDExt
+    RD = RadarDExt(CP.radarDelay)
+    cloudlog.info(f"radard: radard_ext enabled (brand={CP.brand})")
+  else:
+    RD = RadarD(CP.radarDelay)
+    cloudlog.info(f"radard: radard_ext disabled, using stock lead selection (brand={CP.brand})")
 
   while 1:
     sm.update()
