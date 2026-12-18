@@ -70,13 +70,6 @@ FONT_SCALE = 1.242 if BIG_UI else 1.16
 ASSETS_DIR = files("openpilot.selfdrive").joinpath("assets")
 FONT_DIR = ASSETS_DIR.joinpath("fonts")
 EXTRA_FONT_CHARS = "–‑✓×°§•X⚙✕◀▶✔⌫⇧␣○●↳çêüñ–‑✓×°§•€£¥"
-NOTO_FONTS = {
-  "ja": "OpFont-Regular.otf",
-  "ko": "OpFont-Regular.otf",
-  "th": "OpFont-Regular.otf",
-  "zh-CHS": "OpFont-Regular.otf",
-  "zh-CHT": "OpFont-Regular.otf",
-}
 
 
 class FontWeight(StrEnum):
@@ -92,6 +85,16 @@ class FontWeight(StrEnum):
   DISPLAY = "Inter-Bold.ttf"
 
 
+# dp - OpFont (from pre-build) CJK fallback, one file per weight
+_OPFONT_WEIGHT = {
+  "Inter-Light.ttf": "Regular",
+  "Inter-Regular.ttf": "Regular",
+  "Inter-Medium.ttf": "Medium",
+  "Inter-SemiBold.ttf": "SemiBold",
+  "Inter-Bold.ttf": "Bold",
+}
+
+
 class TextAlignment(IntEnum):
   LEFT = 0
   CENTER = 1
@@ -105,9 +108,14 @@ class TextAlignmentVertical(IntEnum):
 
 
 def font_fallback(font: rl.Font) -> rl.Font:
-  """Use a Noto fallback for languages not covered by Inter."""
+  """Use an OpFont fallback for languages not covered by Inter. dp - per weight"""
   if multilang.requires_font_fallback():
-    return gui_app.fallback_font()
+    weight = "Regular"
+    for font_weight, loaded in gui_app._fonts.items():
+      if loaded.texture.id == font.texture.id:
+        weight = _OPFONT_WEIGHT.get(str(font_weight), "Regular")
+        break
+    return gui_app.fallback_font(weight)
   return font
 
 
@@ -664,19 +672,20 @@ class GuiApplication:
   def font_chars(self) -> set[str]:
     return self._font_chars
 
-  def fallback_font(self) -> rl.Font:
+  def fallback_font(self, weight: str = "Regular") -> rl.Font:
     language = multilang.language
-    if language not in self._fallback_fonts:
+    key = f"{language}-{weight}"  # dp - cache per weight
+    if key not in self._fallback_fonts:
       chars = set(map(chr, range(32, 127))) | set(EXTRA_FONT_CHARS)
       chars.update(TRANSLATIONS_DIR.joinpath(f"app_{language}.po").read_text(encoding="utf-8"))
       chars.update(dp_translation_chars(language))  # dp -
       codepoints = sorted(map(ord, chars))
       with as_file(FONT_DIR) as fspath:
-        font = rl.load_font_ex((fspath / NOTO_FONTS[language]).as_posix(), 48,
+        font = rl.load_font_ex((fspath / f"OpFont-{weight}.otf").as_posix(), 48,
                                codepoints, len(codepoints))
       rl.set_texture_filter(font.texture, rl.TextureFilter.TEXTURE_FILTER_BILINEAR)
-      self._fallback_fonts[language] = font
-    return self._fallback_fonts[language]
+      self._fallback_fonts[key] = font
+    return self._fallback_fonts[key]
 
   @property
   def width(self):
