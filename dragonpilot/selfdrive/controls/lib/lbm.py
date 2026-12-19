@@ -14,7 +14,7 @@ import numpy as np
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.realtime import DT_MDL
 
-LOW_SPEED_VALUE = 10.0  # m/s (36 km/h); below this, pure e2e
+LOW_SPEED_VALUE = 30 * 1000 / 3600  # m/s (30 km/h); below this, pure e2e
 # brake-disengage prob mapping to blend ratio
 BRAKE_PROB_BP = [0.2, 0.6]
 RATIO_VALS = [0.0, 1.0]

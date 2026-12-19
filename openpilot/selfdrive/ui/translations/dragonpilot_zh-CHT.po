@@ -63,8 +63,8 @@ msgid "Adaptive Personality Mode (APM)"
 msgstr "自適駕駛風格 (APM)"
 
 #: dragonpilot/settings/min-feat.lon.lbm.py
-msgid "Blends ACC and e2e longitudinal control based on brake-disengage predictions; pure e2e below 36 km/h."
-msgstr "依煞車解除預測機率混合 ACC 與 e2e 縱向控制；36 km/h 以下純 e2e。"
+msgid "Blends ACC and e2e longitudinal control based on brake-disengage predictions; pure e2e below 30 km/h."
+msgstr "依煞車解除預測機率混合 ACC 與 e2e 縱向控制；30 km/h 以下純 e2e。"
 
 #: dragonpilot/settings/openpilot.toggles.py
 msgid "Aggressive"
