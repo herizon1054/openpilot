@@ -25,6 +25,10 @@ else:
 from openpilot.selfdrive.car.cruise import VCruiseHelper
 from opendbc.car.dp_params import DP_CAR, DP_CAR_PARAMS_KEYS
 from opendbc.safety import ALTERNATIVE_EXPERIENCE
+from opendbc.car.toyota.values import ToyotaFlags
+
+# dp - opview Auto Hold: paused state auto-resumes above this speed (m/s, 30 km/h)
+OPVIEW_AUTO_HOLD_RESUME_SPEED = 30 * 1000 / 3600
 
 REPLAY = "REPLAY" in os.environ
 
@@ -91,6 +95,14 @@ class Car:
     # generated DP_CAR_PARAMS_KEYS, so features declare params in their own settings
     # file instead of patching this function.
     DP_CAR.update({k: self.params.get_bool(k) for k in DP_CAR_PARAMS_KEYS})
+    # dp - Toyota auto brake hold is a 3-state INT (0=Off, 1=On, 2=Speed), but
+    # DP_CAR only carries bools; expand it into the two declared bool keys.
+    _abh_mode = self.params.get("dp_toyota_auto_brake_hold", return_default=True) or 0
+    DP_CAR["dp_toyota_auto_brake_hold"] = int(_abh_mode) > 0
+    DP_CAR["dp_toyota_auto_brake_hold_speed"] = int(_abh_mode) == 2
+    # dp - opview Auto Hold pause/state (see opview_auto_hold_update)
+    self.opview_auto_hold_paused = False
+    self.opview_auto_hold_state = -1
 
     if CI is None:
       # wait for one pandaState and one CAN packet
@@ -239,6 +251,7 @@ class Car:
     cs_ext = messaging.new_message('carStateExt')
     cs_ext.valid = CS.canValid
     cs_ext.carStateExt.lkasOn = getattr(self.CI.CS, 'lkas_on', False)
+    cs_ext.carStateExt.autoBrakeHoldActive = getattr(self.CI.CS, 'auto_brake_hold_active', False)
     self.pm.send('carStateExt', cs_ext)
 
     if RD is not None:
@@ -261,6 +274,7 @@ class Car:
     if self.sm.all_alive(['carControl']):
       # send car controls over can
       now_nanos = self.can_log_mono_time if REPLAY else int(time.monotonic() * 1e9)
+      self.opview_auto_hold_apply()
       self.last_actuators_output, can_sends = self.CI.apply(CC, now_nanos)
       self.pm.send('sendcan', can_list_to_can_capnp(can_sends, msgtype='sendcan', valid=CS.canValid))
 
@@ -279,10 +293,46 @@ class Car:
     self.initialized_prev = initialized
     self.CS_prev = CS
 
+  def opview_auto_hold_apply(self):
+    """opview Auto Hold pause (card main loop, before every CI.apply, 100 Hz).
+    While paused, zero the AutoBrakeHold state machine (IDLE, counter 0) so it
+    can never reach the hold timer; if already holding, the next update sends
+    the camera message unmodified and releases immediately. Must not use
+    enabled=False: that stops forwarding 0x344 while panda blocks the camera's."""
+    if not self.opview_auto_hold_paused:
+      return
+    abh = getattr(getattr(self.CI, 'CC', None), 'auto_brake_hold', None)
+    if abh is not None:
+      abh.state = 0  # BRAKE_HOLD_IDLE
+      abh.counter = 0
+
+  def opview_auto_hold_update(self):
+    """opview Auto Hold button (10 Hz, params_thread).
+    Reads OpviewAutoHoldPaused, reports OpviewAutoHoldState on change:
+    bit0 available, bit1 paused, bit2 holding."""
+    abh = getattr(getattr(self.CI, 'CC', None), 'auto_brake_hold', None)
+    is_tss2 = self.CP.brand == "toyota" and bool(self.CP.flags & ToyotaFlags.TSS2)
+    available = bool(is_tss2 and abh is not None and abh.enabled)
+    paused = available and self.params.get_bool("OpviewAutoHoldPaused")
+    if paused and self.CS_prev.vEgo > OPVIEW_AUTO_HOLD_RESUME_SPEED:
+      self.params.put_bool("OpviewAutoHoldPaused", False)
+      paused = False
+      cloudlog.info("opview auto hold: auto resumed above 30 km/h")
+    self.opview_auto_hold_paused = paused
+    holding = available and not paused and bool(getattr(self.CI.CS, 'auto_brake_hold_active', False))
+    state = int(available) | (int(paused) << 1) | (int(holding) << 2)
+    if state != self.opview_auto_hold_state:
+      self.params.put("OpviewAutoHoldState", state)
+      self.opview_auto_hold_state = state
+
   def params_thread(self, evt):
     while not evt.is_set():
       self.is_metric = self.params.get_bool("IsMetric")
       self.initial_cruise_speed = self.params.get("InitialCruiseSpeedKph", return_default=True)
+      try:
+        self.opview_auto_hold_update()
+      except Exception:
+        cloudlog.exception("opview auto hold update failed")
       time.sleep(0.1)
 
   def card_thread(self):

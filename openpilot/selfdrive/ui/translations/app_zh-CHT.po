@@ -1780,3 +1780,9 @@ msgstr "線束繼電器故障"
 
 msgid "Invalid LKAS setting"
 msgstr "LKAS 設定無效"
+
+msgid "Auto Brake Hold Active"
+msgstr "自動煞車維持中"
+
+msgid "Press gas to release, brake to restart timer"
+msgstr "踩油門解除，踩煞車重新計時"

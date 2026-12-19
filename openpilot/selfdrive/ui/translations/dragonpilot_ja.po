@@ -873,3 +873,18 @@ msgstr ""
 
 msgid "Fade the lane-centering correction out while a turn signal is active so it does not fight a lane change or turn."
 msgstr ""
+
+msgid "Auto Brake Hold (TSS2, Hybrid Only) Beta"
+msgstr ""
+
+msgid "<b>Hybrid models only (not supported on gasoline models).</b><br>For vehicles without a factory Auto Hold. Holds the car at a standstill using the PCS brake once stopped for 2 seconds with cruise disengaged. Press the gas to release; press the brake again to release and restart the timer.<br>Off: Disabled.<br>On: Active whenever in Drive (D).<br>Speed: Active in Drive (D) only after exceeding 18 km/h (5 m/s) since shifting into D.<br>Requires a TSS2 camera-ACC vehicle with openpilot longitudinal control. Takes effect after the car is restarted."
+msgstr ""
+
+msgid "On"
+msgstr ""
+
+msgid "Speed"
+msgstr ""
+
+msgid "Holds the car at a standstill using the PCS brake once stopped for 2 seconds with cruise disengaged. Press the gas to release."
+msgstr ""

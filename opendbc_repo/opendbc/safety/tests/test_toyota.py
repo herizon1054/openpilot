@@ -383,5 +383,54 @@ class TestToyotaSecOcSafety(TestToyotaSecOcSafetyBase):
         self.assertEqual(should_tx, self._tx(self._accel_msg_343(accel, cancel_req=1)))
 
 
+class TestToyotaAutoBrakeHoldSafety(TestToyotaSafetyTorque):
+  """dp - auto brake hold (ported from sunnypilot-candy via dplcc)"""
+
+  FWD_BLACKLISTED_ADDRS = {2: [0x2E4, 0x412, 0x191, 0x343, 0x344]}
+
+  def setUp(self):
+    self.packer = CANPackerSafety("toyota_nodsu_pt_generated")
+    self.safety = libsafety_py.libsafety
+    self.safety.set_safety_hooks(CarParams.SafetyModel.toyota, self.EPS_SCALE | ToyotaSafetyFlags.AUTO_BRAKE_HOLD)
+    self.safety.init_tests()
+
+  def _pre_collision_2_msg(self, decel=0., pbrtrgr=0):
+    return self.packer.make_can_msg_safety("PRE_COLLISION_2", 0, {"DSS1GDRV": decel, "PBRTRGR": pbrtrgr})
+
+  def test_auto_brake_hold(self):
+    for moving, gas in itertools.product([False, True], [False, True]):
+      self.safety.init_tests()
+      self._rx(self._speed_msg(1 if moving else 0))
+      self._rx(self._user_gas_msg(gas))
+      allowed = not moving and not gas
+      self.assertEqual(allowed, self._tx(self._pre_collision_2_msg(-2.0, 1)), f"{moving=} {gas=}")
+      self.assertEqual(-1 if allowed else 0, self.safety.safety_fwd_hook(2, 0x344), f"{moving=} {gas=}")
+
+
+class TestToyotaAutoBrakeHoldOffSafety(TestToyotaSafetyTorque):
+  """Feature off: camera 0x344 forwards as stock"""
+
+  def test_auto_brake_hold_off(self):
+    self.safety.init_tests()
+    self._rx(self._speed_msg(0))
+    self.assertEqual(0, self.safety.safety_fwd_hook(2, 0x344))
+
+
+class TestToyotaAutoBrakeHoldStockLongSafety(TestToyotaStockLongitudinalBase, TestToyotaSafetyTorque):
+  """Stock longitudinal forces the feature off even with the flag set"""
+
+  def setUp(self):
+    self.packer = CANPackerSafety("toyota_nodsu_pt_generated")
+    self.safety = libsafety_py.libsafety
+    self.safety.set_safety_hooks(CarParams.SafetyModel.toyota,
+                                 self.EPS_SCALE | ToyotaSafetyFlags.STOCK_LONGITUDINAL | ToyotaSafetyFlags.AUTO_BRAKE_HOLD)
+    self.safety.init_tests()
+
+  def test_auto_brake_hold_stock_long(self):
+    self.safety.init_tests()
+    self._rx(self._speed_msg(0))
+    self.assertEqual(0, self.safety.safety_fwd_hook(2, 0x344))
+
+
 if __name__ == "__main__":
   unittest.main()

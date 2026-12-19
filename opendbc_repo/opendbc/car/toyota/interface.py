@@ -184,6 +184,23 @@ class CarInterface(CarInterfaceBase):
     if DP_CAR["dp_toyota_tss1_sng"]:
       ret.flags |= ToyotaFlags.TSS1_SNG.value
 
+    # dp - 自動煞車維持 (Auto Brake Hold), ported from sunnypilot-candy (ToyotaEnableAutoHold / SP_AUTO_BRAKE_HOLD)
+    # 原理：停車時由 panda 攔截 ADAS 相機 (bus 2) 送出的 PRE_COLLISION_2 (0x344)，改由 openpilot 轉送並在需要時
+    # 寫入 DSS1GDRV=-2.0 / PBRTRGR 觸發 PCS 煞車保持。
+    # 資格（與 candy 的刻意差異，安全收斂）：TSS2 相機 ACC、非 SecOC、非 DISABLE_RADAR、openpilot 縱向。
+    # HYBRID：candy 強制檢查、dplcc 不強制。Lin 未確認油電與否，採 dplcc 不強制（文案保留 Hybrid Only 提醒），
+    # 汽油車可啟用但可能保持不住，避免功能被完全擋死。
+    # DP_CAR 由 card.py 依 dp_toyota_auto_brake_hold 三檔 INT 填入兩個 bool key。
+    auto_brake_hold_eligible = (bool(ret.flags & ToyotaFlags.TSS2) and not (ret.flags & ToyotaFlags.RADAR_ACC) and
+                                not (ret.flags & ToyotaFlags.SECOC.value) and
+                                not (ret.flags & ToyotaFlags.DISABLE_RADAR.value) and
+                                ret.openpilotLongitudinalControl)
+    if DP_CAR["dp_toyota_auto_brake_hold"] and auto_brake_hold_eligible:
+      ret.flags |= ToyotaFlags.AUTO_BRAKE_HOLD.value
+      ret.safetyConfigs[0].safetyParam |= ToyotaSafetyFlags.AUTO_BRAKE_HOLD.value
+      if DP_CAR["dp_toyota_auto_brake_hold_speed"]:
+        ret.flags |= ToyotaFlags.AUTO_BRAKE_HOLD_SPEED.value
+
     return ret
 
   @staticmethod

@@ -91,6 +91,12 @@ class DeveloperLayoutMici(NavScroller):
                                               description="Show touch locations and the UI frame rate.")
     self._opview_toggle = BigParamControl(tr("Enable opview"), "dp_dev_opview",
                                           description=tr("Broadcasts telemetry to the opview App (available on Android). Requires the companion App to be running on an external display."))
+    # dp - Toyota auto brake hold (3-state INT param; mici toggle maps Off/On,
+    # Speed mode stays selectable on tici/dashy and is preserved while on)
+    self._auto_brake_hold_toggle = BigToggle(tr("Auto Brake Hold (TSS2, Hybrid Only) Beta"),
+                                             initial_state=(ui_state.params.get("dp_toyota_auto_brake_hold", return_default=True) or 0) > 0,
+                                             toggle_callback=self._on_auto_brake_hold,
+                                             description=tr("Holds the car at a standstill using the PCS brake once stopped for 2 seconds with cruise disengaged. Press the gas to release."))
 
     self._scroller.add_widgets([
       self._adb_toggle,
@@ -103,6 +109,7 @@ class DeveloperLayoutMici(NavScroller):
       self._debug_mode_toggle,
       self._navigation_toggle,
       self._opview_toggle,
+      self._auto_brake_hold_toggle,
     ])
 
     # Toggle lists
@@ -171,6 +178,16 @@ class DeveloperLayoutMici(NavScroller):
     # Refresh toggles from params to mirror external changes
     for key, item in self._refresh_toggles:
       item.set_checked(ui_state.params.get_bool(key))
+    self._auto_brake_hold_toggle.set_checked((ui_state.params.get("dp_toyota_auto_brake_hold", return_default=True) or 0) > 0)
+
+  def _on_auto_brake_hold(self, state: bool):
+    if state:
+      # preserve Speed mode (2) if already selected on tici/dashy
+      if (ui_state.params.get("dp_toyota_auto_brake_hold", return_default=True) or 0) == 0:
+        ui_state.params.put("dp_toyota_auto_brake_hold", 1, block=True)
+    else:
+      ui_state.params.put("dp_toyota_auto_brake_hold", 0, block=True)
+    restart_needed_callback()
 
   def _on_joystick_debug_mode(self, state: bool):
     ui_state.params.put_bool("JoystickDebugMode", state, block=True)

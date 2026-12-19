@@ -68,6 +68,11 @@ static bool toyota_unsupported_dsu = false;
 // lock ctrl
 static bool toyota_lock_ctrl = false;
 
+// dp - auto brake hold (Auto Brake Hold), ported from sunnypilot-candy
+// While stopped and gas not pressed: block camera (bus 2) PRE_COLLISION_2 (0x344),
+// only allow openpilot's 0x344. Moving or gas pressed: forward camera's, reject openpilot's.
+static bool toyota_auto_brake_hold = false;
+
 static uint32_t toyota_compute_checksum(const CANPacket_t *msg) {
   int len = GET_LEN(msg);
   uint8_t checksum = (uint8_t)(msg->addr) + (uint8_t)((unsigned int)(msg->addr) >> 8U) + (uint8_t)(len);
@@ -346,6 +351,13 @@ static bool toyota_tx_hook(const CANPacket_t *msg) {
     }
   }
 
+  // dp - auto brake hold: only allow openpilot's PRE_COLLISION_2 while stopped and gas not pressed
+  if (toyota_auto_brake_hold && (msg->addr == 0x344U)) {
+    if (vehicle_moving || gas_pressed) {
+      tx = false;
+    }
+  }
+
   // UDS: Only tester present ("\x0F\x02\x3E\x00\x00\x00\x00\x00") allowed on diagnostics address
   // dp - lock_ctrl bypasses this restriction to allow any UDS message
   if ((msg->addr == 0x750U) && !toyota_lock_ctrl) {
@@ -398,6 +410,13 @@ static safety_config toyota_init(uint16_t param) {
   // lock ctrl
   const uint32_t TOYOTA_PARAM_LOCK_CTRL = 32UL << TOYOTA_PARAM_OFFSET;
   toyota_lock_ctrl = GET_FLAG(param, TOYOTA_PARAM_LOCK_CTRL);
+
+  // dp - auto brake hold
+  const uint32_t TOYOTA_PARAM_AUTO_BRAKE_HOLD = 64UL << TOYOTA_PARAM_OFFSET;
+  toyota_auto_brake_hold = GET_FLAG(param, TOYOTA_PARAM_AUTO_BRAKE_HOLD);
+  if (toyota_stock_longitudinal || toyota_secoc) {
+    toyota_auto_brake_hold = false;
+  }
 
   toyota_alt_brake = GET_FLAG(param, TOYOTA_PARAM_ALT_BRAKE);
   toyota_stock_longitudinal = GET_FLAG(param, TOYOTA_PARAM_STOCK_LONGITUDINAL);
@@ -483,12 +502,23 @@ static void toyota_rx_ext_hook(const CANPacket_t *msg) {
   }
 }
 
+// dp - auto brake hold: while stopped and gas not pressed, block camera (bus 2)
+// PRE_COLLISION_2 so openpilot's forwarded copy is the only one (only when enabled).
+static bool toyota_fwd_hook(int bus_num, int addr) {
+  bool block_msg = false;
+  if (toyota_auto_brake_hold && (bus_num == 2)) {
+    block_msg = (addr == 0x344) && !vehicle_moving && !gas_pressed;
+  }
+  return block_msg;
+}
+
 const safety_hooks toyota_hooks = {
   .init = toyota_init,
   .rx = toyota_rx_hook,
   .rx_ext = toyota_rx_ext_hook,
   .tx = toyota_tx_hook,
   .tx_ext = toyota_tx_ext_hook,
+  .fwd = toyota_fwd_hook,
   .get_checksum = toyota_get_checksum,
   .compute_checksum = toyota_compute_checksum,
   .get_quality_flag_valid = toyota_get_quality_flag_valid,

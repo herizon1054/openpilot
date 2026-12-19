@@ -330,6 +330,15 @@ static bool toyota_tx_hook(const CANPacket_t *msg) {
     }
   }
 
+  // dp - auto brake hold: only allow openpilot's PRE_COLLISION_2 while stopped
+  // and gas not pressed (candy applies this unconditionally; here only when enabled,
+  // otherwise 0x344 behavior is unchanged)
+  if (safety_setup.toyota_auto_brake_hold && (msg->addr == 0x344U)) {
+    if (safety.vehicle_moving || safety.gas_pressed) {
+      tx = false;
+    }
+  }
+
   // UDS: Only tester present ("\x0F\x02\x3E\x00\x00\x00\x00\x00") allowed on diagnostics address
   // dp - lock_ctrl bypasses this restriction to allow any UDS message
   if ((msg->addr == 0x750U) && !safety_setup.toyota_lock_ctrl) {
@@ -385,6 +394,14 @@ static safety_config toyota_init(uint16_t param) {
   // dp - lock ctrl
   const uint32_t TOYOTA_PARAM_LOCK_CTRL = 32UL << TOYOTA_PARAM_OFFSET;
   safety_setup.toyota_lock_ctrl = GET_FLAG(param, TOYOTA_PARAM_LOCK_CTRL);
+
+  // dp - auto brake hold
+  const uint32_t TOYOTA_PARAM_AUTO_BRAKE_HOLD = 64UL << TOYOTA_PARAM_OFFSET;
+  safety_setup.toyota_auto_brake_hold = GET_FLAG(param, TOYOTA_PARAM_AUTO_BRAKE_HOLD);
+  // 0x344 is only in the LONG TX whitelist; force off for stock longitudinal / SecOC
+  if (safety_setup.toyota_stock_longitudinal || safety_setup.toyota_secoc) {
+    safety_setup.toyota_auto_brake_hold = false;
+  }
 
   uint32_t eps_factor = param & TOYOTA_EPS_FACTOR;
   safety_setup.toyota_dbc_eps_torque_factor = (int)eps_factor;
@@ -466,12 +483,24 @@ static void toyota_rx_ext_hook(const CANPacket_t *msg) {
   }
 }
 
+// dp - auto brake hold: while stopped and gas not pressed, block the camera's
+// (bus 2) PRE_COLLISION_2 so openpilot's forwarded copy is the only one.
+// Candy blocks unconditionally; here only when the feature is enabled.
+static bool toyota_fwd_hook(int bus_num, int addr) {
+  bool block_msg = false;
+  if (safety_setup.toyota_auto_brake_hold && (bus_num == 2)) {
+    block_msg = (addr == 0x344) && !safety.vehicle_moving && !safety.gas_pressed;
+  }
+  return block_msg;
+}
+
 static const safety_hooks toyota_hooks = {
   .init = toyota_init,
   .rx = toyota_rx_hook,
   .rx_ext = toyota_rx_ext_hook,
   .tx = toyota_tx_hook,
   .tx_ext = toyota_tx_ext_hook,
+  .fwd = toyota_fwd_hook,
   .get_checksum = toyota_get_checksum,
   .compute_checksum = toyota_compute_checksum,
   .get_quality_flag_valid = toyota_get_quality_flag_valid,

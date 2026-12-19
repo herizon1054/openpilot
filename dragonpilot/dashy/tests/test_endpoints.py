@@ -75,3 +75,19 @@ class TestDashyEndpoints(OpenpilotTestCase):
     except Exception:
       self.skipTest("web/dist not built")
     assert "no-cache" in r.headers.get("Cache-Control", "") or "no-store" in r.headers.get("Cache-Control", "")
+
+  def test_auto_hold_endpoint(self, server):  # noqa: F811
+    # GET shape
+    d = server.get_json("/api/auto_hold")
+    assert set(d) == {"paused", "available", "holding"}
+    # invalid body -> 400
+    st, _ = server.post_json("/api/auto_hold", {"paused": "yes"})
+    assert st == 400
+    # resume always allowed
+    st, body = server.post_json("/api/auto_hold", {"paused": False})
+    assert st == 200 and body["paused"] is False
+    # pause only when card reports available; otherwise 409
+    st, body = server.post_json("/api/auto_hold", {"paused": True})
+    assert st in (200, 409)
+    if st == 409:
+      assert "error" in body

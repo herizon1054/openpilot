@@ -89,7 +89,7 @@ class SelfdriveD:
 
     # dp - modelExt (RED) is published with valid left at new_message()'s default False; the original
     # dragonpilot RED feature ignored it here. Without this, selfdrived raises commIssue on every engage.
-    ignore = self.sensor_packets + self.gps_packets + ['alertDebug', 'lateralManeuverPlan', 'modelExt']
+    ignore = self.sensor_packets + self.gps_packets + ['alertDebug', 'lateralManeuverPlan', 'modelExt', 'carStateExt']
     if SIMULATION:
       ignore += ['cabinCameraState', 'managerState', 'driverMonitoringState']
     if REPLAY:
@@ -99,7 +99,7 @@ class SelfdriveD:
                                    'carOutput', 'driverMonitoringState', 'longitudinalPlan', 'deviceMotion', 'lateralDelay',
                                    'managerState', 'vehicleParameters', 'radarState', 'lateralTorqueParameters',
                                    'controlsState', 'carControl', 'driverAssistance', 'alertDebug', 'userBookmark',
-                                   'modelExt',
+                                   'modelExt', 'carStateExt',
                                    'lateralManeuverPlan'] + \
                                    self.camera_packets + self.sensor_packets + self.gps_packets,
                                   ignore_alive=ignore, ignore_avg_freq=ignore,
@@ -257,6 +257,10 @@ class SelfdriveD:
     if CS.canValid:
       car_events = self.car_events.update(CS, self.CS_prev, self.sm['carControl']).to_msg()
       self.events.add_from_msg(car_events)
+
+      # dp - Toyota auto brake hold: carcontroller is sending the hold command
+      if self.sm['carStateExt'].autoBrakeHoldActive:
+        self.events.add(EventName.autoBrakeHold)
 
       if self.CP.notCar:
         # wait for everything to init first

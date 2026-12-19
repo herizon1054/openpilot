@@ -1241,3 +1241,9 @@ msgstr ""
 
 msgid "Invalid LKAS setting"
 msgstr ""
+
+msgid "Auto Brake Hold Active"
+msgstr ""
+
+msgid "Press gas to release, brake to restart timer"
+msgstr ""

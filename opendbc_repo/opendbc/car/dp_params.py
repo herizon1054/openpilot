@@ -47,6 +47,8 @@ param reads False, an undeclared key raises. See DpParams in opendbc/car/dp_para
 DP_CAR_PARAMS_KEYS: tuple[str, ...] = (
   "dp_honda_nidec_stock_long",
   "dp_lat_alka",
+  "dp_toyota_auto_brake_hold",
+  "dp_toyota_auto_brake_hold_speed",
   "dp_toyota_door_auto_lock_unlock",
   "dp_toyota_stock_lon",
   "dp_toyota_tss1_sng",

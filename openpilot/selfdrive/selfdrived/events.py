@@ -633,6 +633,12 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
       Priority.LOW, VisualAlert.none, AudibleAlert.prompt, .1),
   },
 
+  # dp - Toyota auto brake hold active. PERMANENT: hold only runs with cruise
+  # disengaged, WARNING alerts don't show when not engaged and ALKA is off.
+  EventName.autoBrakeHold: {
+    ET.PERMANENT: NormalPermanentAlert("Auto Brake Hold Active", "Press gas to release, brake to restart timer", priority=Priority.LOWEST),
+  },
+
   EventName.laneChange: {
     ET.WARNING: Alert(
       "Changing Lanes",

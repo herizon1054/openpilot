@@ -415,6 +415,7 @@ static int set_hooks_copy(uint16_t mode, uint16_t param) {
   safety_setup.alka_allowed = false;
   safety_setup.toyota_unsupported_dsu = false;
   safety_setup.toyota_lock_ctrl = false;
+  safety_setup.toyota_auto_brake_hold = false;
   safety_setup.hyundai_escc = false;
   safety_setup.honda_nidec_stock_long = false;
   safety_setup.subaru_impreza_2018 = false;
