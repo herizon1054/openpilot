@@ -712,3 +712,7 @@ msgstr "速度"
 
 msgid "Holds the car at a standstill using the PCS brake once stopped for 2 seconds with cruise disengaged. Press the gas to release."
 msgstr "巡航未启用、停稳 2 秒后，以 PCS 刹车把车留在原地。踩油门解除。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "Force the device offroad, stopping onroad processes. Tap again to resume."
+msgstr "强制装置进入非行驶模式，停止行驶程序。再次点击以恢复。"

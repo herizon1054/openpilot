@@ -1,6 +1,8 @@
 from openpilot.common.params import Params
 from openpilot.system.ui.widgets.scroller import NavScroller
-from openpilot.selfdrive.ui.mici.widgets.button import BigButton
+from openpilot.selfdrive.ui.mici.widgets.button import BigButton, BigCircleButton
+from openpilot.selfdrive.ui.ui_state import ui_state
+from dragonpilot.system.ui.lib.multilang import tr
 from openpilot.selfdrive.ui.mici.layouts.settings.driving import DrivingLayoutMici
 from openpilot.selfdrive.ui.mici.layouts.settings.network.network_layout import NetworkLayoutMici
 from openpilot.selfdrive.ui.mici.layouts.settings.device.device_layout import DeviceLayoutMici
@@ -44,16 +46,57 @@ class SettingsLayout(NavScroller):
     firehose_btn = SettingsBigButton("firehose", "", gui_app.texture("icons_mici/settings/firehose.png", 52, 62))
     firehose_btn.set_click_callback(lambda: gui_app.push_widget(firehose_panel))
 
+    # dp - Candy-style force offroad circle button (direct toggle, no confirmation).
+    # Backend is the existing dp_dev_go_off_road param (hardwared); the param is
+    # CLEAR_ON_MANAGER_START, so a reboot always clears the forced state.
+    # Icon reuses the existing power.png; replace with dedicated
+    # always_offroad.png / disable_offroad.png under icons_mici/ if uploaded.
+    self._force_offroad = self._params.get_bool("dp_dev_go_off_road")
+    offroad_icon = gui_app.texture("icons_mici/settings/device/power.png", 110, 110)
+    offroad_desc = tr("Force the device offroad, stopping onroad processes. Tap again to resume.")
+
+    # onroad: enable button sits at the front (left of driving)
+    self._enable_offroad_btn_onroad = BigCircleButton(offroad_icon, red=True, description=offroad_desc, title=tr("Force Offroad"))
+    self._enable_offroad_btn_onroad.set_click_callback(lambda: self._set_force_offroad(True))
+    self._enable_offroad_btn_onroad.set_visible(lambda: ui_state.started and not self._force_offroad)
+
+    # offroad: enable button sits at the end (right of developer)
+    self._enable_offroad_btn_offroad = BigCircleButton(offroad_icon, red=True, description=offroad_desc, title=tr("Force Offroad"))
+    self._enable_offroad_btn_offroad.set_click_callback(lambda: self._set_force_offroad(True))
+    self._enable_offroad_btn_offroad.set_visible(lambda: not ui_state.started and not self._force_offroad)
+
+    # forced offroad active: exit button at the front
+    self._disable_offroad_btn = BigCircleButton(offroad_icon, red=False, description=offroad_desc,
+                                                title=tr("Currently offroad — tap to resume"))
+    self._disable_offroad_btn.set_click_callback(lambda: self._set_force_offroad(False))
+    self._disable_offroad_btn.set_visible(lambda: self._force_offroad)
+
     self._scroller.add_widgets([
+      self._disable_offroad_btn,
+      self._enable_offroad_btn_onroad,
       driving_btn,
       network_btn,
       self._device_button,
       software_btn,
       firehose_btn,
       developer_btn,
+      self._enable_offroad_btn_offroad,
     ])
 
+    ui_state.add_offroad_transition_callback(self._refresh_force_offroad)
+
     self._font_medium = gui_app.font(FontWeight.MEDIUM)
+
+  def _set_force_offroad(self, status: bool):
+    self._params.put_bool("dp_dev_go_off_road", status, block=True)
+    self._force_offroad = status
+
+  def _refresh_force_offroad(self):
+    self._force_offroad = self._params.get_bool("dp_dev_go_off_road")
+
+  def show_event(self):
+    super().show_event()
+    self._refresh_force_offroad()
 
   def show_pairing(self):
     gui_app.push_widget(self)

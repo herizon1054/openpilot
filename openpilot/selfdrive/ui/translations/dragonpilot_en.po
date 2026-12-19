@@ -809,3 +809,7 @@ msgstr ""
 
 msgid "Holds the car at a standstill using the PCS brake once stopped for 2 seconds with cruise disengaged. Press the gas to release."
 msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "Force the device offroad, stopping onroad processes. Tap again to resume."
+msgstr ""
