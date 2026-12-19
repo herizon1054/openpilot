@@ -87,7 +87,9 @@ class SelfdriveD:
     # TODO: de-couple selfdrived with card/conflate on carState without introducing controls mismatches
     self.car_state_sock = messaging.sub_sock('carState', timeout=20)
 
-    ignore = self.sensor_packets + self.gps_packets + ['alertDebug', 'lateralManeuverPlan']
+    # dp - modelExt (RED) is published with valid left at new_message()'s default False; the original
+    # dragonpilot RED feature ignored it here. Without this, selfdrived raises commIssue on every engage.
+    ignore = self.sensor_packets + self.gps_packets + ['alertDebug', 'lateralManeuverPlan', 'modelExt']
     if SIMULATION:
       ignore += ['cabinCameraState', 'managerState', 'driverMonitoringState']
     if REPLAY:
