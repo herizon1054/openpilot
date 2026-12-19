@@ -716,3 +716,15 @@ msgstr ""
 #: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
 msgid "Force the device offroad, stopping onroad processes. Tap again to resume."
 msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "slide to force offroad"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "slide to exit force offroad"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "disengage to enable force offroad"
+msgstr ""

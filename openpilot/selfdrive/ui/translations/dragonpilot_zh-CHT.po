@@ -716,3 +716,15 @@ msgstr "巡航未啟用、停穩 2 秒後，以 PCS 煞車把車留在原地。�
 #: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
 msgid "Force the device offroad, stopping onroad processes. Tap again to resume."
 msgstr "強制裝置進入非行駛模式，停止行駛程序。再次點擊以恢復。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "slide to force offroad"
+msgstr "滑動以強制進入非行駛模式"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "slide to exit force offroad"
+msgstr "滑動以退出強制非行駛模式"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "disengage to enable force offroad"
+msgstr "請先解除啟用再強制進入非行駛模式"
