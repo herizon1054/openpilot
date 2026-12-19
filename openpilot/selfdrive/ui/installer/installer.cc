@@ -18,8 +18,15 @@ std::string get_str(std::string const s) {
   return s.substr(0, pos);
 }
 
+// dp - the repo URL is a compile-time define so a fork can build its own installer
+// (installer.comma.ai only binary-patches comma's ELF, and comma's ELF asserts on
+// "comma tici" since 0.11.2 dropped tici from device_map). Defaults to comma's repo.
+#ifndef GIT_URL_STR
+#define GIT_URL_STR "https://github.com/commaai/openpilot.git"
+#endif
+
 // Leave some extra space for the fork installer
-const std::string GIT_URL = get_str("https://github.com/commaai/openpilot.git" "?                                                                ");
+const std::string GIT_URL = get_str(GIT_URL_STR "?                                                                ");
 const std::string BRANCH_STR = get_str(BRANCH "?                                                                ");
 
 #define GIT_SSH_URL "git@github.com:commaai/openpilot.git"

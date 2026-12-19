@@ -20,6 +20,13 @@ if GetOption('installers') and arch == "comma_arm64":
     ("openpilot_nightly", "nightly"),
     ("openpilot_internal", "nightly-dev"),
   ]
+  # dp - fork installers for comma three / C3-class clones ("comma tici"), which comma's
+  # hosted installer no longer runs on. (name, branch, git url)
+  fork_url = "https://github.com/herizon1054/openpilot.git"
+  fork_installers = [
+    ("dp1.0", "dp1.0", fork_url),
+    ("dp1.0_crazy", "dp1.0_crazy", fork_url),
+  ]
 
   cont = raylib_env.Command("installer/continue_openpilot.o", "installer/continue_openpilot.sh",
                             "ld -r -b binary -o $TARGET $SOURCE")
@@ -37,4 +44,10 @@ if GetOption('installers') and arch == "comma_arm64":
     obj = raylib_env.Object(f"installer/installers/installer_{name}.o", ["installer/installer.cc"], CPPDEFINES=d)
     f = raylib_env.Program(f"installer/installers/installer_{name}", [obj, cont, inter, inter_bold, inter_light], LIBS=raylib_libs)
     # keep installers small
+    assert f[0].get_size() < 2500*1e3, f[0].get_size()
+
+  for name, branch, url in fork_installers:
+    d = {'BRANCH': f"'\"{branch}\"'", 'GIT_URL_STR': f"'\"{url}\"'"}
+    obj = raylib_env.Object(f"installer/installers/installer_{name}.o", ["installer/installer.cc"], CPPDEFINES=d)
+    f = raylib_env.Program(f"installer/installers/installer_{name}", [obj, cont, inter, inter_bold, inter_light], LIBS=raylib_libs)
     assert f[0].get_size() < 2500*1e3, f[0].get_size()
