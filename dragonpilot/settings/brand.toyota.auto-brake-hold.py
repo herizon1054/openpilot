@@ -13,4 +13,10 @@ ITEMS = [
     "flags": "PERSISTENT",
     "param_type": "INT",
   },
+  # Param-only declarations (no UI, no storage): card.py expands the INT
+  # mode above into these two bool keys in DP_CAR for the Toyota interface.
+  # generate_dp_params.py requires every DP_CAR consumer key to be declared
+  # here; without them the build-time consumer check fails.
+  {"key": "dp_toyota_auto_brake_hold", "car_param": True},
+  {"key": "dp_toyota_auto_brake_hold_speed", "car_param": True},
 ]
