@@ -5,6 +5,7 @@ import time
 
 import raylib_nb as rl
 from dataclasses import dataclass
+from openpilot.cereal import log
 from openpilot.common.constants import CV
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.selfdrive.ui.ui_state import ui_state, UIStatus, ChestnutState
@@ -12,6 +13,7 @@ from openpilot.system.ui.lib.application import gui_app, FontWeight
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.widgets import Widget
+from dragonpilot.selfdrive.ui.lib.egpu_status import chestnut_hud_label  # dp
 
 # Constants
 SET_SPEED_NA = 255
@@ -19,7 +21,7 @@ KM_TO_MILE = 0.621371
 CRUISE_DISABLED_CHAR = '–'
 
 # dp - perf info bar (ported from dplcc, replaces torque bar on tici)
-PERF_FONT_SIZE = 50
+PERF_FONT_SIZE = 44
 PERF_PADDING = 14
 PERF_MARGIN_BOTTOM = 0
 PERF_BG_COLOR = rl.Color(0, 0, 0, 160)
@@ -245,18 +247,33 @@ class HudRenderer(Widget):
     unit_pos = rl.Vector2(rect.x + rect.width / 2 - unit_text_size.x / 2, 290 - unit_text_size.y / 2)
     rl.draw_text_ex(self._font_medium, unit_text, unit_pos, FONT_SIZES.speed_unit, 0, COLORS.WHITE_TRANSLUCENT)
 
+  def _egpu_perf_parts(self) -> list[tuple[str, rl.Color]]:
+    # dp - moumou758 XL-devtest developer_ui EgpuElement, adapted: personality
+    # dot + eGPU status label, colored by state. Their model-bundle name and
+    # chestnutGpuState telemetry (temp/usage/power/fan) have no dp equivalent.
+    label, severity = chestnut_hud_label(ui_state.chestnut_state.value)
+    severity_color = {"good": rl.Color(0, 255, 0, 200), "warning": rl.Color(255, 188, 0, 200),
+                      "danger": rl.RED, "muted": rl.Color(166, 166, 166, 255)}[severity]
+    personality_color = {log.LongitudinalPersonality.aggressive: rl.Color(206, 120, 236, 255),
+                         log.LongitudinalPersonality.standard: rl.WHITE,
+                         log.LongitudinalPersonality.relaxed: rl.Color(0, 255, 0, 200)}.get(ui_state.personality, rl.WHITE)
+    return [("● ", personality_color), ("eGPU ", rl.WHITE), (label, severity_color)]
+
   def _draw_performance_info(self, rect: rl.Rectangle) -> None:
     if rect.width <= 0 or rect.height <= 0:
       return
     stats = self._get_perf_stats()
-    items = [
-      f"{tr('Lead Dist')} {self.lead_dist}",
-      f"{tr('CPU Temp')} {stats.get('cpu_temp', '-')}",
-      f"{tr('Memory')} {stats.get('mem_usage', '-')}",
-      f"{tr('Disk Free')} {stats.get('disk_free', '-')}",
-      f"{tr('Steering Angle')} {self.steering_angle_deg:.0f}°",
+    lead_color = rl.Color(255, 188, 0, 200) if self.lead_dist != "-" and self.lead_dist_raw < 15.0 else rl.WHITE
+    # each item is a list of (text, color) parts, drawn left to right
+    items: list[list[tuple[str, rl.Color]]] = [
+      self._egpu_perf_parts(),
+      [(f"{tr('Lead Dist')} {self.lead_dist}", lead_color)],
+      [(f"{tr('CPU Temp')} {stats.get('cpu_temp', '-')}", rl.WHITE)],
+      [(f"{tr('Memory')} {stats.get('mem_usage', '-')}", rl.WHITE)],
+      [(f"{tr('Disk Free')} {stats.get('disk_free', '-')}", rl.WHITE)],
+      [(f"{tr('Steering Angle')} {self.steering_angle_deg:.0f}°", rl.WHITE)],
     ]
-    measurements = [measure_text_cached(self._perf_font, text, PERF_FONT_SIZE) for text in items]
+    widths = [sum(measure_text_cached(self._perf_font, text, PERF_FONT_SIZE).x for text, _ in parts) for parts in items]
     bar_width = max(rect.width - 20, 0)
     bar_height = PERF_FONT_SIZE + 2 * PERF_PADDING
     bar_x = rect.x + (rect.width - bar_width) / 2
@@ -266,10 +283,11 @@ class HudRenderer(Widget):
     rl.draw_rectangle_rounded(rl.Rectangle(bar_x, bar_y, bar_width, bar_height), 0.2, 8, PERF_BG_COLOR)
     slot_width = bar_width / len(items)
     text_y = bar_y + PERF_PADDING
-    for i, (text, measurement) in enumerate(zip(items, measurements)):
-      cursor_x = bar_x + (i * slot_width) + (slot_width - measurement.x) / 2
-      text_color = rl.Color(255, 188, 0, 200) if i == 0 and self.lead_dist != "-" and self.lead_dist_raw < 15.0 else rl.WHITE
-      rl.draw_text_ex(self._perf_font, text, rl.Vector2(cursor_x, text_y), PERF_FONT_SIZE, 0, text_color)
+    for i, (parts, width) in enumerate(zip(items, widths)):
+      cursor_x = bar_x + (i * slot_width) + (slot_width - width) / 2
+      for text, color in parts:
+        rl.draw_text_ex(self._perf_font, text, rl.Vector2(cursor_x, text_y), PERF_FONT_SIZE, 0, color)
+        cursor_x += measure_text_cached(self._perf_font, text, PERF_FONT_SIZE).x
 
   def _get_perf_stats(self) -> dict[str, str]:
     with self._perf_lock:
