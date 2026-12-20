@@ -95,6 +95,10 @@ _KNOWN_ITEM_KEYS = _UI_REQUIRED_KEYS | {
   #   "lon_param" -> DP_LON, read by the longitudinal planner
   #   "ui_param"  -> DP_UI_PARAMS, setattr onto UIState
   "car_param", "lon_param", "ui_param",
+  # Marks a param-only declaration whose key is synthetic: not a stored param
+  # (no params_keys.h entry), filled by its consumer instead of get_bool.
+  # Consumed by generate_dp_params.py, ignored here.
+  "synthetic",
 }
 
 

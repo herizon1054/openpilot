@@ -93,8 +93,12 @@ class Car:
 
     # dp - fill the car-param state brand interfaces read. Keys come from the
     # generated DP_CAR_PARAMS_KEYS, so features declare params in their own settings
-    # file instead of patching this function.
-    DP_CAR.update({k: self.params.get_bool(k) for k in DP_CAR_PARAMS_KEYS})
+    # file instead of patching this function. Synthetic keys (declared
+    # "synthetic": True in settings) are not real params - they have no
+    # params_keys.h entry, so get_bool would raise UnknownKeyName; card.py
+    # fills them itself below.
+    _synthetic_car_keys = ("dp_toyota_auto_brake_hold", "dp_toyota_auto_brake_hold_speed")
+    DP_CAR.update({k: self.params.get_bool(k) for k in DP_CAR_PARAMS_KEYS if k not in _synthetic_car_keys})
     # dp - Toyota auto brake hold is a 3-state INT (0=Off, 1=On, 2=Speed), but
     # DP_CAR only carries bools; expand it into the two declared bool keys.
     _abh_mode = self.params.get("dp_toyota_auto_brake_hold", return_default=True) or 0

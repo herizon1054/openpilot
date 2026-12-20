@@ -37,6 +37,13 @@ car/lon emit keys only and must be BOOL: they gate behaviour and are read with
 get_bool. ui emits (key, type) pairs because the UI genuinely has INT params
 (speeds, modes) and needs the type to pick the right getter.
 
+A car_param key that is not a stored param (card.py synthesizes its value,
+e.g. expanding an INT mode into bool keys) must declare "synthetic": True.
+Every non-synthetic car_param key is checked against params_keys.h at build
+time: it must exist there as BOOL, because card.py get_bool()s every
+DP_CAR_PARAMS_KEYS entry and an undeclared key raises UnknownKeyName at
+runtime, killing card on boot.
+
 There are deliberately no bit values anywhere. An earlier design packed these into
 DPFlags bitmasks, which meant every feature hand-picked a bit; five of seven
 collided on 2**12/2**13 and were hand-renumbered on every rebuild. Keys carry no
@@ -55,6 +62,7 @@ from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).parent
 SETTINGS_DIR = SCRIPT_DIR / "dragonpilot" / "settings"
+PARAMS_KEYS_H = SCRIPT_DIR / "openpilot" / "common" / "params_keys.h"
 
 # declaration key -> (target file, marker, generated constant, shape)
 TARGETS = {
@@ -90,21 +98,21 @@ def _literal_or_none(node: ast.AST):
   return None
 
 
-def extract_params(py_file: Path, decl: str) -> list[tuple[str, str | None]]:
-  """Return (key, param_type) for every item in this settings file declaring `decl`."""
+def extract_params(py_file: Path, decl: str) -> list[tuple[str, str | None, bool]]:
+  """Return (key, param_type, synthetic) for every item declaring `decl`."""
   tree = ast.parse(py_file.read_text())
   items_node = _extract_items_node(tree)
   if items_node is None:
     return []
 
-  out: list[tuple[str, str | None]] = []
+  out: list[tuple[str, str | None, bool]] = []
   for entry in items_node.elts:
     if not isinstance(entry, ast.Dict):
       continue
 
     fields = {}
     for k_node, v_node in zip(entry.keys, entry.values):
-      if isinstance(k_node, ast.Constant) and k_node.value in ("key", decl, "param_type"):
+      if isinstance(k_node, ast.Constant) and k_node.value in ("key", decl, "param_type", "synthetic"):
         lit = _literal_or_none(v_node)
         if lit is None:
           raise ValueError(f"{py_file.name}: field {k_node.value!r} must be a literal")
@@ -124,34 +132,34 @@ def extract_params(py_file: Path, decl: str) -> list[tuple[str, str | None]]:
       if decl in BOOL_ONLY and ptype != "BOOL":
         raise ValueError(f"{py_file.name}: {key}: {decl} requires param_type BOOL, got {ptype!r}")
 
-    out.append((key, ptype))
+    out.append((key, ptype, bool(fields.get("synthetic"))))
   return out
 
 
-def collect_all(decl: str) -> tuple[tuple[str, str | None], ...]:
+def collect_all(decl: str) -> tuple[tuple[str, str | None, bool], ...]:
   """Sorted by key for determinism: two rebuilds of the same feature set match."""
   if not SETTINGS_DIR.is_dir():
     return ()
 
-  items: list[tuple[str, str | None]] = []
+  items: list[tuple[str, str | None, bool]] = []
   for py_file in sorted(SETTINGS_DIR.glob("*.py")):
     if py_file.name == "__init__.py":
       continue
     items += extract_params(py_file, decl)
 
-  keys = [k for k, _ in items]
+  keys = [k for k, _, _ in items]
   dupes = {k for k in keys if keys.count(k) > 1}
   if dupes:
     raise ValueError(f"duplicate {decl} keys: {', '.join(sorted(dupes))}")
   return tuple(sorted(items, key=lambda kv: kv[0]))
 
 
-def render_region(items: tuple[tuple[str, str | None], ...], const: str, shape: str) -> str:
+def render_region(items: tuple[tuple[str, str | None, bool], ...], const: str, shape: str) -> str:
   if shape == "keys":
     if not items:
       return f"{const}: tuple[str, ...] = ()\n"
     lines = [f"{const}: tuple[str, ...] = ("]
-    lines += [f'  "{k}",' for k, _ in items]
+    lines += [f'  "{k}",' for k, _, _ in items]
     lines.append(")")
     return "\n".join(lines) + "\n"
 
@@ -159,7 +167,7 @@ def render_region(items: tuple[tuple[str, str | None], ...], const: str, shape: 
   if not items:
     return f"{const}: tuple[tuple[str, str], ...] = ()\n"
   lines = [f"{const}: tuple[tuple[str, str], ...] = ("]
-  for k, ptype in items:
+  for k, ptype, _ in items:
     if ptype is None:
       raise ValueError(f"{k}: needs param_type to be read by its consumer")
     lines.append(f'  ("{k}", "{ptype}"),')
@@ -299,20 +307,51 @@ def check_consumers(declared: dict[str, set[str]]) -> list[str]:
   return errors
 
 
+
+def check_car_param_keys(items: tuple[tuple[str, str | None, bool], ...]) -> list[str]:
+  """Every non-synthetic DP_CAR_PARAMS_KEYS entry must be a BOOL param.
+
+  card.py fills DP_CAR with get_bool() over the whole generated tuple, so a
+  key with no params_keys.h declaration (or a non-BOOL one) is not a build
+  error - it is an UnknownKeyName crash in card at boot, which surfaces as
+  openpilot unavailable. Synthetic keys are exempt: card.py fills them
+  itself and must exclude them from that get_bool loop.
+  """
+  if not PARAMS_KEYS_H.is_file():
+    return [f"{PARAMS_KEYS_H}: not found, cannot verify car_param keys"]
+  declared = dict(re.findall(r'\{"([^"]+)",\s*\{[^,]+,\s*(\w+)', PARAMS_KEYS_H.read_text()))
+  errors = []
+  for key, _, synthetic in items:
+    if synthetic:
+      continue
+    ptype = declared.get(key)
+    if ptype is None:
+      errors.append(f'car_param "{key}" has no params_keys.h declaration; card.py '
+                    f'get_bool would raise UnknownKeyName at boot '
+                    f'(declare it BOOL, or mark it "synthetic": True and fill it in card.py)')
+    elif ptype != "BOOL":
+      errors.append(f'car_param "{key}" is {ptype} in params_keys.h but card.py reads it '
+                    f'with get_bool (declare it BOOL, or mark it "synthetic": True)')
+  return errors
+
+
 def main():
   try:
     declared: dict[str, set[str]] = {}
+    errors = []
     for decl, (path, marker, const, shape) in TARGETS.items():
       items = collect_all(decl)
-      declared[decl] = {k for k, _ in items}
+      declared[decl] = {k for k, _, _ in items}
+      if decl == "car_param":
+        errors += check_car_param_keys(items)
       update_region(path, marker, render_region(items, const, shape))
       print(f"generate_dp_params: {len(items)} {decl}s")
 
-    errors = check_consumers(declared)
+    errors += check_consumers(declared)
     if errors:
       for e in errors:
         print(f"generate_dp_params: {e}")
-      raise ValueError(f"{len(errors)} dp param consumer(s) with no provider")
+      raise ValueError(f"{len(errors)} dp param problem(s)")
   except ValueError as e:
     print(f"generate_dp_params: {e}")
     raise SystemExit(1)
