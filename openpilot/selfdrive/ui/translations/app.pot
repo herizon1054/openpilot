@@ -1765,3 +1765,653 @@ msgstr ""
 
 msgid "Press gas to release, brake to restart timer"
 msgstr ""
+
+# dp - mici UI strings (extractor does not scan mici/; maintained manually)
+msgid "no alerts"
+msgstr ""
+
+msgid "driver detected"
+msgstr ""
+
+msgid "looking for driver"
+msgstr ""
+
+msgid "driving personality"
+msgstr ""
+
+msgid "driving"
+msgstr ""
+
+msgid "network"
+msgstr ""
+
+msgid "device"
+msgstr ""
+
+msgid "software"
+msgstr ""
+
+msgid "developer"
+msgstr ""
+
+msgid "firehose"
+msgstr ""
+
+msgid "aggressive"
+msgstr ""
+
+msgid "standard"
+msgstr ""
+
+msgid "relaxed"
+msgstr ""
+
+msgid "Standard is recommended.\nAggressive follows closer, with firmer gas and braking.\nRelaxed follows at the same distance as Standard, with gentler acceleration.\nUse the steering wheel distance button on supported cars."
+msgstr ""
+
+msgid "lane departure warnings"
+msgstr ""
+
+msgid "Warn when you drift across a detected lane line.\nOnly above 31 mph (50 km/h), with no turn signal."
+msgstr ""
+
+msgid "always-on driver monitor"
+msgstr ""
+
+msgid "Monitor the driver even when openpilot is not engaged."
+msgstr ""
+
+msgid "accel personality"
+msgstr ""
+
+msgid "Limit cruise acceleration with Eco/Normal/Sport curves.\nRamp-off near cruise speed for smoother approach."
+msgstr ""
+
+msgid "accel personality mode"
+msgstr ""
+
+msgid "eco"
+msgstr ""
+
+msgid "normal"
+msgstr ""
+
+msgid "sport"
+msgstr ""
+
+msgid "Eco: gentlest acceleration.\nNormal: balanced.\nSport: strongest acceleration."
+msgstr ""
+
+msgid "enable openpilot"
+msgstr ""
+
+msgid "Enable to use openpilot driver assistance.\nDisable to use your car's stock driver assistance."
+msgstr ""
+
+msgid "initial max speed"
+msgstr ""
+
+msgid "Max speed when engaging openpilot.\nIf you are already driving faster, your current speed is used.\nResume restores the previous max speed."
+msgstr ""
+
+msgid "device ID"
+msgstr ""
+
+msgid "serial"
+msgstr ""
+
+msgid "pair to connect"
+msgstr ""
+
+msgid "paired"
+msgstr ""
+
+msgid "prime"
+msgstr ""
+
+msgid "prime lite"
+msgstr ""
+
+msgid "claim prime trial"
+msgstr ""
+
+msgid "upgrade to prime"
+msgstr ""
+
+msgid "reset calibration"
+msgstr ""
+
+msgid "Mount the device within 4° left or right and 5° up or 9° down. openpilot calibrates continuously; resetting is rarely needed. Resetting clears learned calibration."
+msgstr ""
+
+msgid "reboot"
+msgstr ""
+
+msgid "power off"
+msgstr ""
+
+msgid "use metric units"
+msgstr ""
+
+msgid "record & upload cabin camera"
+msgstr ""
+
+msgid "Upload cabin camera data to help improve driver monitoring."
+msgstr ""
+
+msgid "record & upload mic audio"
+msgstr ""
+
+msgid "Record microphone audio while driving.\nAudio is included in dashcam videos in comma connect."
+msgstr ""
+
+msgid "regulatory info"
+msgstr ""
+
+msgid "driver\ncamera preview"
+msgstr ""
+
+msgid "Preview the cabin camera to check driver monitoring visibility. The vehicle must be off."
+msgstr ""
+
+msgid "review\ntraining guide"
+msgstr ""
+
+msgid "terms &\nconditions"
+msgstr ""
+
+msgid "slide to\nreset"
+msgstr ""
+
+msgid "slide to\nreboot"
+msgstr ""
+
+msgid "slide to\npower off"
+msgstr ""
+
+msgid "slide to\nuninstall"
+msgstr ""
+
+msgid "Disengage to reset"
+msgstr ""
+
+msgid "Disengage to reboot"
+msgstr ""
+
+msgid "Disengage to power off"
+msgstr ""
+
+msgid "Disengage to uninstall"
+msgstr ""
+
+msgid "account"
+msgstr ""
+
+msgid "status"
+msgstr ""
+
+msgid "not subscribed"
+msgstr ""
+
+msgid "try prime for\n30 days"
+msgstr ""
+
+msgid "scan to claim trial"
+msgstr ""
+
+msgid "scan to manage\nprime status"
+msgstr ""
+
+msgid "prime adds 24/7 LTE to device and 1 year of cloud storage in connect."
+msgstr ""
+
+msgid "prime lets you view live video and GPS location remotely in connect."
+msgstr ""
+
+msgid "prime also includes commacare extended device warranty."
+msgstr ""
+
+msgid "manage prime"
+msgstr ""
+
+msgid "scan to open\ndevice prime settings"
+msgstr ""
+
+msgid "claim\nprime trial"
+msgstr ""
+
+msgid "upgrade\nto prime"
+msgstr ""
+
+msgid "finish setup"
+msgstr ""
+
+msgid "scan QR code or visit connect.comma.ai"
+msgstr ""
+
+msgid "connect lets you review recent driving footage and bookmark events."
+msgstr ""
+
+msgid "version"
+msgstr ""
+
+msgid "branch"
+msgstr ""
+
+msgid "check for update"
+msgstr ""
+
+msgid "download update"
+msgstr ""
+
+msgid "failed to update"
+msgstr ""
+
+msgid "up to date"
+msgstr ""
+
+msgid "updater failed\nto respond"
+msgstr ""
+
+msgid "install now"
+msgstr ""
+
+msgid "target branch"
+msgstr ""
+
+msgid "Select the software branch to download on the next update check."
+msgstr ""
+
+msgid "uninstall openpilot"
+msgstr ""
+
+msgid "Remove openpilot from this device."
+msgstr ""
+
+msgid "enable alpha\nlongitudinal"
+msgstr ""
+
+msgid "enabling alpha longitudinal"
+msgstr ""
+
+msgid "scroll to continue"
+msgstr ""
+
+msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
+msgstr ""
+
+msgid "On this car, openpilot defaults to the stock system's built-in ACC."
+msgstr ""
+
+msgid "Enabling this will switch to openpilot longitudinal control."
+msgstr ""
+
+msgid "loading..."
+msgstr ""
+
+msgid "not set"
+msgstr ""
+
+msgid "enter GitHub username..."
+msgstr ""
+
+msgid "Please connect to Wi-Fi to fetch your key."
+msgstr ""
+
+msgid "ssh keys"
+msgstr ""
+
+msgid "Grant SSH access to all public keys in your GitHub settings. Only enter your own username."
+msgstr ""
+
+msgid "enable ADB"
+msgstr ""
+
+msgid "Use Android Debug Bridge (ADB) over USB or the network."
+msgstr ""
+
+msgid "enable SSH"
+msgstr ""
+
+msgid "Access the device remotely using your SSH keys."
+msgstr ""
+
+msgid "joystick debug\nmode"
+msgstr ""
+
+msgid "Control the car with a joystick for debugging."
+msgstr ""
+
+msgid "longitudinal maneuver mode"
+msgstr ""
+
+msgid "Run longitudinal maneuvers for testing gas and brake control."
+msgstr ""
+
+msgid "lateral maneuver mode"
+msgstr ""
+
+msgid "Run lateral maneuvers for testing steering control."
+msgstr ""
+
+msgid "alpha longitudinal"
+msgstr ""
+
+msgid "Use alpha openpilot longitudinal control instead of stock ACC. This may disable Automatic Emergency Braking (AEB)."
+msgstr ""
+
+msgid "navigation (alpha)"
+msgstr ""
+
+msgid "Turn-by-turn navigation with a route map. Set a destination from comma connect."
+msgstr ""
+
+msgid "ui debug mode"
+msgstr ""
+
+msgid "Show touch locations and the UI frame rate."
+msgstr ""
+
+msgid "wi-fi"
+msgstr ""
+
+msgid "not connected"
+msgstr ""
+
+msgid "connecting..."
+msgstr ""
+
+msgid "starting..."
+msgstr ""
+
+msgid "starting"
+msgstr ""
+
+msgid "obtaining IP..."
+msgstr ""
+
+msgid "esim"
+msgstr ""
+
+msgid "sim"
+msgstr ""
+
+msgid "no sim"
+msgstr ""
+
+msgid "enable tethering"
+msgstr ""
+
+msgid "Share the device's internet connection through a Wi-Fi hotspot."
+msgstr ""
+
+msgid "tethering password"
+msgstr ""
+
+msgid "enter password..."
+msgstr ""
+
+msgid "network usage"
+msgstr ""
+
+msgid "Metered prevents large uploads on this Wi-Fi connection. Default uses the network's detected setting."
+msgstr ""
+
+msgid "enable roaming"
+msgstr ""
+
+msgid "Allow cellular data roaming."
+msgstr ""
+
+msgid "apn settings"
+msgstr ""
+
+msgid "edit"
+msgstr ""
+
+msgid "Set the access point name required by your cellular carrier. Leave blank for automatic configuration."
+msgstr ""
+
+msgid "enter APN..."
+msgstr ""
+
+msgid "cellular metered"
+msgstr ""
+
+msgid "Prevent large uploads over the cellular connection."
+msgstr ""
+
+msgid "forgetting..."
+msgstr ""
+
+msgid "tethering"
+msgstr ""
+
+msgid "connected"
+msgstr ""
+
+msgid "not in range"
+msgstr ""
+
+msgid "unsupported"
+msgstr ""
+
+msgid "wrong password"
+msgstr ""
+
+msgid "connect"
+msgstr ""
+
+msgid "searching for networks"
+msgstr ""
+
+msgid "slide to forget"
+msgstr ""
+
+msgid "not an LPA code"
+msgstr ""
+
+msgid "hold QR code to camera"
+msgstr ""
+
+msgid "installing profile"
+msgstr ""
+
+msgid "please wait..."
+msgstr ""
+
+msgid "please wait"
+msgstr ""
+
+msgid "switch"
+msgstr ""
+
+msgid "nickname"
+msgstr ""
+
+msgid "enter a nickname..."
+msgstr ""
+
+msgid "slide to delete"
+msgstr ""
+
+msgid "esim error"
+msgstr ""
+
+msgid "add profile"
+msgstr ""
+
+msgid "scan QR code"
+msgstr ""
+
+msgid "firehose mode"
+msgstr ""
+
+msgid "next"
+msgstr ""
+
+msgid "back"
+msgstr ""
+
+msgid "dismiss"
+msgstr ""
+
+msgid "driver monitoring\ncheck"
+msgstr ""
+
+msgid "Next, we'll confirm comma four can see you."
+msgstr ""
+
+msgid "openpilot uses the cabin camera to monitor driver attentiveness."
+msgstr ""
+
+msgid "If it does not have a clear view of the driver, unplug and remount."
+msgstr ""
+
+msgid "make sure comma\nfour can see your face"
+msgstr ""
+
+msgid "Remount if your face is blocked, or driver monitoring has difficulty tracking your face."
+msgstr ""
+
+msgid "allow data uploading"
+msgstr ""
+
+msgid "no, don't upload"
+msgstr ""
+
+msgid "cabin camera data"
+msgstr ""
+
+msgid "do you want to share video data for training?"
+msgstr ""
+
+msgid "Sharing your data with comma helps improve openpilot for everyone."
+msgstr ""
+
+msgid "welcome to openpilot"
+msgstr ""
+
+msgid "openpilot is a driver assistance system."
+msgstr ""
+
+msgid "It can assist with steering, accelerating, and braking."
+msgstr ""
+
+msgid "It works with an attentive driver, not without one. You must be ready to take over at all times."
+msgstr ""
+
+msgid "openpilot is not a self-driving car. You are fully responsible for driving the car."
+msgstr ""
+
+msgid "not a self-driving car"
+msgstr ""
+
+msgid "engaging\nopenpilot"
+msgstr ""
+
+msgid "Engage openpilot with your cruise control buttons."
+msgstr ""
+
+msgid "While engaged, you can override the accelerator and steering at any time."
+msgstr ""
+
+msgid "Disengage at any time by pressing the brake or your car's cancel button."
+msgstr ""
+
+msgid "See your car's manual for info and limits that may apply."
+msgstr ""
+
+msgid "read more about openpilot limitations"
+msgstr ""
+
+msgid "swipe for QR code"
+msgstr ""
+
+msgid "changing\nlanes"
+msgstr ""
+
+msgid "openpilot can perform assisted lane changes."
+msgstr ""
+
+msgid "Above 20 mph (32 km/h), signal and nudge the wheel to initiate."
+msgstr ""
+
+msgid "Check the lane is clear. Once started, openpilot won't stop for other cars."
+msgstr ""
+
+msgid "openpilot adaptive cruise control"
+msgstr ""
+
+msgid "On certain supported cars, openpilot controls your speed."
+msgstr ""
+
+msgid "openpilot uses your set speed as a maximum, not a target speed to drive."
+msgstr ""
+
+msgid "It can slow for curves, stop for stop signs, stop for red lights, and more."
+msgstr ""
+
+msgid "Adjust the max speed using your cruise control buttons."
+msgstr ""
+
+msgid "accept\nterms"
+msgstr ""
+
+msgid "decline &\nuninstall"
+msgstr ""
+
+msgid "You must accept the Terms & Conditions to use openpilot."
+msgstr ""
+
+msgid "or go to https://comma.ai/terms"
+msgstr ""
+
+msgid "Update available."
+msgstr ""
+
+msgid "is ready to install."
+msgstr ""
+
+msgid "Tap to update. Read the release notes at blog.comma.ai."
+msgstr ""
+
+msgid "start the car"
+msgstr ""
+
+msgid "to use openpilot"
+msgstr ""
+
+msgid "openpilot starting"
+msgstr ""
+
+msgid "system booting"
+msgstr ""
+
+msgid "openpilot can't start"
+msgstr ""
+
+msgid "check alerts"
+msgstr ""
+
+msgid "Waiting for route"
+msgstr ""
+
+msgid "GPS fix"
+msgstr ""
+
+msgid "Route"
+msgstr ""
+
+msgid "Map frames"
+msgstr ""
+
+msgid "yes"
+msgstr ""
+
+msgid "no"
+msgstr ""
+
+msgid "scroll for details"
+msgstr ""
+

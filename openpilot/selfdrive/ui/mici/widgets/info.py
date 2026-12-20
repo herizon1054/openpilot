@@ -3,6 +3,7 @@ import raylib_nb as rl
 from openpilot.system.ui.lib.application import FontWeight
 from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.label import UnifiedLabel
+from openpilot.system.ui.lib.multilang import tr
 
 
 class InfoLayoutMici(Widget):
@@ -13,11 +14,11 @@ class InfoLayoutMici(Widget):
     max_width = int(self._rect.width - 20)
     self._subheader_color = rl.Color(255, 255, 255, int(255 * 0.9 * 0.65))
 
-    self.title1 = UnifiedLabel(title1, 48, max_width=max_width, font_weight=FontWeight.DISPLAY, wrap_text=False)
-    self.subtext1 = UnifiedLabel(subtext1, 36, max_width=max_width, text_color=self._subheader_color,
+    self.title1 = UnifiedLabel(tr(title1), 48, max_width=max_width, font_weight=FontWeight.DISPLAY, wrap_text=False)
+    self.subtext1 = UnifiedLabel(tr(subtext1), 36, max_width=max_width, text_color=self._subheader_color,
                                 font_weight=FontWeight.ROMAN, wrap_text=False, scroll=True)
-    self.title2 = UnifiedLabel(title2, 48, max_width=max_width, font_weight=FontWeight.DISPLAY, wrap_text=False)
-    self.subtext2 = UnifiedLabel(subtext2, 36, max_width=max_width, text_color=self._subheader_color,
+    self.title2 = UnifiedLabel(tr(title2), 48, max_width=max_width, font_weight=FontWeight.DISPLAY, wrap_text=False)
+    self.subtext2 = UnifiedLabel(tr(subtext2), 36, max_width=max_width, text_color=self._subheader_color,
                                 font_weight=FontWeight.ROMAN, wrap_text=False, scroll=True)
 
   def _layout(self):

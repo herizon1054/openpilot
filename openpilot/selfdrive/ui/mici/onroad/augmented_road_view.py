@@ -1,6 +1,7 @@
 import numpy as np
 import raylib_nb as rl
 from openpilot.cereal import log
+from openpilot.system.ui.lib.multilang import tr
 from opendbc.car.structs import car
 from openpilot.cereal.visionipc import VisionStreamType
 from openpilot.selfdrive.ui.ui_state import ui_state, UIStatus
@@ -183,11 +184,11 @@ class AugmentedRoadView(CameraView):
     self._driver_state_renderer = DriverStateRenderer(background=False)
     self._status = StatusFade(0.1)
     self._confidence_ball = ConfidenceBall()
-    self._offroad_label = UnifiedLabel("start the car", 46, FontWeight.DISPLAY,
+    self._offroad_label = UnifiedLabel(tr("start the car"), 46, FontWeight.DISPLAY,
                                        text_color=rl.Color(255, 255, 255, 255),
                                        alignment=TextAlignment.LEFT,
                                        alignment_vertical=TextAlignmentVertical.TOP)
-    self._offroad_sublabel = UnifiedLabel("to use openpilot", 40, FontWeight.ROMAN,
+    self._offroad_sublabel = UnifiedLabel(tr("to use openpilot"), 40, FontWeight.ROMAN,
                                           text_color=rl.Color(255, 255, 255, int(255 * 0.65)),
                                           alignment=TextAlignment.LEFT)
 
@@ -202,17 +203,17 @@ class AugmentedRoadView(CameraView):
 
     # update offroad label
     if ui_state.panda_type == log.PandaState.PandaType.unknown:
-      self._offroad_label.set_text("openpilot starting")
+      self._offroad_label.set_text(tr("openpilot starting"))
       self._offroad_label.set_font_size(46)
-      self._offroad_sublabel.set_text("system booting")
+      self._offroad_sublabel.set_text(tr("system booting"))
     elif ui_state.ignition and not ui_state.started:
-      self._offroad_label.set_text("openpilot can't start")
+      self._offroad_label.set_text(tr("openpilot can't start"))
       self._offroad_label.set_font_size(46)
-      self._offroad_sublabel.set_text("check alerts")
+      self._offroad_sublabel.set_text(tr("check alerts"))
     else:
-      self._offroad_label.set_text("start the car")
+      self._offroad_label.set_text(tr("start the car"))
       self._offroad_label.set_font_size(46)
-      self._offroad_sublabel.set_text("to use openpilot")
+      self._offroad_sublabel.set_text(tr("to use openpilot"))
 
   def _handle_mouse_release(self, mouse_pos: MousePos):
     # Don't trigger click callback if bookmark was triggered

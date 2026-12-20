@@ -4,6 +4,7 @@ import raylib_nb as rl
 
 from msgq.visionipc import VisionIpcClient
 from openpilot.cereal.visionipc import VisionStreamType
+from openpilot.system.ui.lib.multilang import tr
 from openpilot.common.constants import CV
 from openpilot.selfdrive.navigation.helpers import latest_gps_source
 from openpilot.selfdrive.navigation.renderer import EGO, ROUTE_INTENSITY, SIZE
@@ -70,12 +71,12 @@ class NavigationPanel(Widget):
   def _draw_status(self, rect):
     """What the map is waiting on, in place of the map."""
     statuses = (
-      ('GPS fix', latest_gps_source(ui_state.sm) is not None),
-      ('Route', self.routing),
-      ('Map frames', self.map_ready),
+      (tr('GPS fix'), latest_gps_source(ui_state.sm) is not None),
+      (tr('Route'), self.routing),
+      (tr('Map frames'), self.map_ready),
     )
     for i, (name, ok) in enumerate(statuses):
-      gui_label(rl.Rectangle(rect.x + 10, rect.y + 12 + i * 28, rect.width - 20, 26), f'{name}: {"yes" if ok else "no"}', 22,
+      gui_label(rl.Rectangle(rect.x + 10, rect.y + 12 + i * 28, rect.width - 20, 26), f'{name}: {tr("yes") if ok else tr("no")}', 22,
                 self._accent if ok else self._muted, FontWeight.MEDIUM, alignment_vertical=TextAlignmentVertical.TOP)
 
   def _render(self, rect):
@@ -98,7 +99,7 @@ class NavigationPanel(Widget):
       gui_label(rl.Rectangle(x+64, y+11, rect.width-72, 40), format_distance(max(0, instruction.maneuverDistance)), 34, rl.WHITE, FontWeight.BOLD,
                 alignment_vertical=TextAlignmentVertical.TOP)
     else:
-      gui_label(rl.Rectangle(x+12, y+18, rect.width-24, 30), 'Waiting for route', 26, rl.WHITE, FontWeight.BOLD,
+      gui_label(rl.Rectangle(x+12, y+18, rect.width-24, 30), tr('Waiting for route'), 26, rl.WHITE, FontWeight.BOLD,
                 alignment_vertical=TextAlignmentVertical.TOP)
     map_rect = rl.Rectangle(x+8, y+61, rect.width-16, rect.height-111)
     rl.draw_rectangle_rec(map_rect, rl.BLACK)

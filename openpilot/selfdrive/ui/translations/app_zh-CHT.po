@@ -1786,3 +1786,653 @@ msgstr "自動煞車維持中"
 
 msgid "Press gas to release, brake to restart timer"
 msgstr "踩油門解除，踩煞車重新計時"
+
+# dp - mici UI strings (extractor does not scan mici/; maintained manually)
+msgid "no alerts"
+msgstr "沒有警示"
+
+msgid "driver detected"
+msgstr "已偵測到駕駛"
+
+msgid "looking for driver"
+msgstr "正在尋找駕駛"
+
+msgid "driving personality"
+msgstr "駕駛風格"
+
+msgid "driving"
+msgstr "駕駛"
+
+msgid "network"
+msgstr "網路"
+
+msgid "device"
+msgstr "裝置"
+
+msgid "software"
+msgstr "軟體"
+
+msgid "developer"
+msgstr "開發者"
+
+msgid "firehose"
+msgstr "Firehose"
+
+msgid "aggressive"
+msgstr "積極"
+
+msgid "standard"
+msgstr "標準"
+
+msgid "relaxed"
+msgstr "放鬆"
+
+msgid "Standard is recommended.\nAggressive follows closer, with firmer gas and braking.\nRelaxed follows at the same distance as Standard, with gentler acceleration.\nUse the steering wheel distance button on supported cars."
+msgstr "建議使用標準。\n積極模式跟車較近，油門與煞車較強勁。\n放鬆模式與標準跟車距離相同，加速較平順。\n支援的車型可使用方向盤距離按鈕切換。"
+
+msgid "lane departure warnings"
+msgstr "車道偏離警示"
+
+msgid "Warn when you drift across a detected lane line.\nOnly above 31 mph (50 km/h), with no turn signal."
+msgstr "偏離偵測到的車道線時發出警示。\n僅在 31 mph（50 km/h）以上且未打方向燈時作用。"
+
+msgid "always-on driver monitor"
+msgstr "常開駕駛監控"
+
+msgid "Monitor the driver even when openpilot is not engaged."
+msgstr "即使 openpilot 未啟用也監控駕駛。"
+
+msgid "accel personality"
+msgstr "加速風格"
+
+msgid "Limit cruise acceleration with Eco/Normal/Sport curves.\nRamp-off near cruise speed for smoother approach."
+msgstr "以 Eco/Normal/Sport 曲線限制巡航加速。\n接近巡航速度時漸減，使接近更平順。"
+
+msgid "accel personality mode"
+msgstr "加速風格模式"
+
+msgid "eco"
+msgstr "節能"
+
+msgid "normal"
+msgstr "一般"
+
+msgid "sport"
+msgstr "運動"
+
+msgid "Eco: gentlest acceleration.\nNormal: balanced.\nSport: strongest acceleration."
+msgstr "節能：加速最平順。\n一般：均衡。\n運動：加速最強勁。"
+
+msgid "enable openpilot"
+msgstr "啟用 openpilot"
+
+msgid "Enable to use openpilot driver assistance.\nDisable to use your car's stock driver assistance."
+msgstr "啟用以使用 openpilot 駕駛輔助。\n停用以使用原廠駕駛輔助。"
+
+msgid "initial max speed"
+msgstr "初始最高速度"
+
+msgid "Max speed when engaging openpilot.\nIf you are already driving faster, your current speed is used.\nResume restores the previous max speed."
+msgstr "啟用 openpilot 時的最高速度。\n若目前車速已更快，將使用目前車速。\n恢復巡航時還原先前的最高速度。"
+
+msgid "device ID"
+msgstr "裝置 ID"
+
+msgid "serial"
+msgstr "序號"
+
+msgid "pair to connect"
+msgstr "配對以連接"
+
+msgid "paired"
+msgstr "已配對"
+
+msgid "prime"
+msgstr "prime"
+
+msgid "prime lite"
+msgstr "prime lite"
+
+msgid "claim prime trial"
+msgstr "領取 prime 試用"
+
+msgid "upgrade to prime"
+msgstr "升級至 prime"
+
+msgid "reset calibration"
+msgstr "重設校正"
+
+msgid "Mount the device within 4° left or right and 5° up or 9° down. openpilot calibrates continuously; resetting is rarely needed. Resetting clears learned calibration."
+msgstr "裝置安裝角度左右不超過 4°、上 5° 或下 9°。openpilot 會持續校正，通常不需重設。重設會清除已學習的校正。"
+
+msgid "reboot"
+msgstr "重新啟動"
+
+msgid "power off"
+msgstr "關機"
+
+msgid "use metric units"
+msgstr "使用公制單位"
+
+msgid "record & upload cabin camera"
+msgstr "錄製並上傳車內攝影機"
+
+msgid "Upload cabin camera data to help improve driver monitoring."
+msgstr "上傳車內攝影機資料，協助改善駕駛監控。"
+
+msgid "record & upload mic audio"
+msgstr "錄製並上傳麥克風音訊"
+
+msgid "Record microphone audio while driving.\nAudio is included in dashcam videos in comma connect."
+msgstr "行駛時錄製麥克風音訊。\n音訊會包含在 comma connect 的行車影片中。"
+
+msgid "regulatory info"
+msgstr "法規資訊"
+
+msgid "driver\ncamera preview"
+msgstr "駕駛\n攝影機預覽"
+
+msgid "Preview the cabin camera to check driver monitoring visibility. The vehicle must be off."
+msgstr "預覽車內攝影機，確認駕駛監控可視範圍。車輛必須熄火。"
+
+msgid "review\ntraining guide"
+msgstr "複習\n訓練指南"
+
+msgid "terms &\nconditions"
+msgstr "條款與\n條件"
+
+msgid "slide to\nreset"
+msgstr "滑動以\n重設"
+
+msgid "slide to\nreboot"
+msgstr "滑動以\n重新啟動"
+
+msgid "slide to\npower off"
+msgstr "滑動以\n關機"
+
+msgid "slide to\nuninstall"
+msgstr "滑動以\n解除安裝"
+
+msgid "Disengage to reset"
+msgstr "請先解除啟用再重設"
+
+msgid "Disengage to reboot"
+msgstr "請先解除啟用再重新啟動"
+
+msgid "Disengage to power off"
+msgstr "請先解除啟用再關機"
+
+msgid "Disengage to uninstall"
+msgstr "請先解除啟用再解除安裝"
+
+msgid "account"
+msgstr "帳號"
+
+msgid "status"
+msgstr "狀態"
+
+msgid "not subscribed"
+msgstr "未訂閱"
+
+msgid "try prime for\n30 days"
+msgstr "試用 prime\n30 天"
+
+msgid "scan to claim trial"
+msgstr "掃描領取試用"
+
+msgid "scan to manage\nprime status"
+msgstr "掃描管理\nprime 狀態"
+
+msgid "prime adds 24/7 LTE to device and 1 year of cloud storage in connect."
+msgstr "prime 為裝置提供全天候 LTE 與 connect 一年雲端儲存。"
+
+msgid "prime lets you view live video and GPS location remotely in connect."
+msgstr "prime 讓你在 connect 遠端查看即時影像與 GPS 位置。"
+
+msgid "prime also includes commacare extended device warranty."
+msgstr "prime 還包含 commacare 裝置延長保固。"
+
+msgid "manage prime"
+msgstr "管理 prime"
+
+msgid "scan to open\ndevice prime settings"
+msgstr "掃描開啟\n裝置 prime 設定"
+
+msgid "claim\nprime trial"
+msgstr "領取\nprime 試用"
+
+msgid "upgrade\nto prime"
+msgstr "升級\n至 prime"
+
+msgid "finish setup"
+msgstr "完成設定"
+
+msgid "scan QR code or visit connect.comma.ai"
+msgstr "掃描 QR code 或前往 connect.comma.ai"
+
+msgid "connect lets you review recent driving footage and bookmark events."
+msgstr "connect 讓你回顧近期行駛影像並標記事件。"
+
+msgid "version"
+msgstr "版本"
+
+msgid "branch"
+msgstr "分支"
+
+msgid "check for update"
+msgstr "檢查更新"
+
+msgid "download update"
+msgstr "下載更新"
+
+msgid "failed to update"
+msgstr "更新失敗"
+
+msgid "up to date"
+msgstr "已是最新"
+
+msgid "updater failed\nto respond"
+msgstr "更新程式\n無回應"
+
+msgid "install now"
+msgstr "立即安裝"
+
+msgid "target branch"
+msgstr "目標分支"
+
+msgid "Select the software branch to download on the next update check."
+msgstr "選擇下次檢查更新時要下載的軟體分支。"
+
+msgid "uninstall openpilot"
+msgstr "解除安裝 openpilot"
+
+msgid "Remove openpilot from this device."
+msgstr "從此裝置移除 openpilot。"
+
+msgid "enable alpha\nlongitudinal"
+msgstr "啟用 alpha\n縱向控制"
+
+msgid "enabling alpha longitudinal"
+msgstr "啟用 alpha 縱向控制"
+
+msgid "scroll to continue"
+msgstr "捲動以繼續"
+
+msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
+msgstr "警告：alpha 縱向控制可能停用自動緊急煞車（AEB）"
+
+msgid "On this car, openpilot defaults to the stock system's built-in ACC."
+msgstr "此車 openpilot 預設使用原廠系統內建 ACC。"
+
+msgid "Enabling this will switch to openpilot longitudinal control."
+msgstr "啟用後將切換為 openpilot 縱向控制。"
+
+msgid "loading..."
+msgstr "載入中…"
+
+msgid "not set"
+msgstr "未設定"
+
+msgid "enter GitHub username..."
+msgstr "輸入 GitHub 使用者名稱…"
+
+msgid "Please connect to Wi-Fi to fetch your key."
+msgstr "請連接 Wi-Fi 以取得金鑰。"
+
+msgid "ssh keys"
+msgstr "SSH 金鑰"
+
+msgid "Grant SSH access to all public keys in your GitHub settings. Only enter your own username."
+msgstr "授權你 GitHub 設定中所有公鑰的 SSH 存取。只輸入你自己的使用者名稱。"
+
+msgid "enable ADB"
+msgstr "啟用 ADB"
+
+msgid "Use Android Debug Bridge (ADB) over USB or the network."
+msgstr "透過 USB 或網路使用 Android Debug Bridge（ADB）。"
+
+msgid "enable SSH"
+msgstr "啟用 SSH"
+
+msgid "Access the device remotely using your SSH keys."
+msgstr "使用你的 SSH 金鑰遠端存取裝置。"
+
+msgid "joystick debug\nmode"
+msgstr "搖桿除錯\n模式"
+
+msgid "Control the car with a joystick for debugging."
+msgstr "以搖桿控制車輛進行除錯。"
+
+msgid "longitudinal maneuver mode"
+msgstr "縱向機動模式"
+
+msgid "Run longitudinal maneuvers for testing gas and brake control."
+msgstr "執行縱向機動，測試油門與煞車控制。"
+
+msgid "lateral maneuver mode"
+msgstr "橫向機動模式"
+
+msgid "Run lateral maneuvers for testing steering control."
+msgstr "執行橫向機動，測試轉向控制。"
+
+msgid "alpha longitudinal"
+msgstr "alpha 縱向控制"
+
+msgid "Use alpha openpilot longitudinal control instead of stock ACC. This may disable Automatic Emergency Braking (AEB)."
+msgstr "使用 alpha openpilot 縱向控制取代原廠 ACC。這可能停用自動緊急煞車（AEB）。"
+
+msgid "navigation (alpha)"
+msgstr "導航（alpha）"
+
+msgid "Turn-by-turn navigation with a route map. Set a destination from comma connect."
+msgstr "附路線圖的逐向導航。從 comma connect 設定目的地。"
+
+msgid "ui debug mode"
+msgstr "UI 除錯模式"
+
+msgid "Show touch locations and the UI frame rate."
+msgstr "顯示觸控位置與 UI 影格率。"
+
+msgid "wi-fi"
+msgstr "Wi-Fi"
+
+msgid "not connected"
+msgstr "未連接"
+
+msgid "connecting..."
+msgstr "連接中…"
+
+msgid "starting..."
+msgstr "啟動中…"
+
+msgid "starting"
+msgstr "啟動中"
+
+msgid "obtaining IP..."
+msgstr "取得 IP 中…"
+
+msgid "esim"
+msgstr "eSIM"
+
+msgid "sim"
+msgstr "SIM"
+
+msgid "no sim"
+msgstr "無 SIM"
+
+msgid "enable tethering"
+msgstr "啟用網路共享"
+
+msgid "Share the device's internet connection through a Wi-Fi hotspot."
+msgstr "透過 Wi-Fi 熱點分享裝置的網路連接。"
+
+msgid "tethering password"
+msgstr "網路共享密碼"
+
+msgid "enter password..."
+msgstr "輸入密碼…"
+
+msgid "network usage"
+msgstr "網路用量"
+
+msgid "Metered prevents large uploads on this Wi-Fi connection. Default uses the network's detected setting."
+msgstr "計量模式會阻止此 Wi-Fi 連接的大量上傳。預設使用網路偵測到的設定。"
+
+msgid "enable roaming"
+msgstr "啟用漫遊"
+
+msgid "Allow cellular data roaming."
+msgstr "允許行動數據漫遊。"
+
+msgid "apn settings"
+msgstr "APN 設定"
+
+msgid "edit"
+msgstr "編輯"
+
+msgid "Set the access point name required by your cellular carrier. Leave blank for automatic configuration."
+msgstr "設定電信業者所需的存取點名稱。留空為自動設定。"
+
+msgid "enter APN..."
+msgstr "輸入 APN…"
+
+msgid "cellular metered"
+msgstr "行動網路計量"
+
+msgid "Prevent large uploads over the cellular connection."
+msgstr "阻止透過行動網路大量上傳。"
+
+msgid "forgetting..."
+msgstr "忘記中…"
+
+msgid "tethering"
+msgstr "網路共享中"
+
+msgid "connected"
+msgstr "已連接"
+
+msgid "not in range"
+msgstr "不在範圍內"
+
+msgid "unsupported"
+msgstr "不支援"
+
+msgid "wrong password"
+msgstr "密碼錯誤"
+
+msgid "connect"
+msgstr "連接"
+
+msgid "searching for networks"
+msgstr "搜尋網路中"
+
+msgid "slide to forget"
+msgstr "滑動以忘記"
+
+msgid "not an LPA code"
+msgstr "不是 LPA 代碼"
+
+msgid "hold QR code to camera"
+msgstr "將 QR code 對準攝影機"
+
+msgid "installing profile"
+msgstr "安裝設定檔中"
+
+msgid "please wait..."
+msgstr "請稍候…"
+
+msgid "please wait"
+msgstr "請稍候"
+
+msgid "switch"
+msgstr "切換"
+
+msgid "nickname"
+msgstr "暱稱"
+
+msgid "enter a nickname..."
+msgstr "輸入暱稱…"
+
+msgid "slide to delete"
+msgstr "滑動以刪除"
+
+msgid "esim error"
+msgstr "eSIM 錯誤"
+
+msgid "add profile"
+msgstr "新增設定檔"
+
+msgid "scan QR code"
+msgstr "掃描 QR code"
+
+msgid "firehose mode"
+msgstr "Firehose 模式"
+
+msgid "next"
+msgstr "下一步"
+
+msgid "back"
+msgstr "返回"
+
+msgid "dismiss"
+msgstr "關閉"
+
+msgid "driver monitoring\ncheck"
+msgstr "駕駛監控\n檢查"
+
+msgid "Next, we'll confirm comma four can see you."
+msgstr "接下來，我們會確認 comma four 能看見你。"
+
+msgid "openpilot uses the cabin camera to monitor driver attentiveness."
+msgstr "openpilot 使用車內攝影機監控駕駛專注度。"
+
+msgid "If it does not have a clear view of the driver, unplug and remount."
+msgstr "若無法清楚看見駕駛，請拔下並重新安裝。"
+
+msgid "make sure comma\nfour can see your face"
+msgstr "確認 comma\nfour 能看見你的臉"
+
+msgid "Remount if your face is blocked, or driver monitoring has difficulty tracking your face."
+msgstr "若臉部被遮擋，或駕駛監控難以追蹤你的臉，請重新安裝。"
+
+msgid "allow data uploading"
+msgstr "允許上傳資料"
+
+msgid "no, don't upload"
+msgstr "不，不要上傳"
+
+msgid "cabin camera data"
+msgstr "車內攝影機資料"
+
+msgid "do you want to share video data for training?"
+msgstr "要分享影片資料用於訓練嗎？"
+
+msgid "Sharing your data with comma helps improve openpilot for everyone."
+msgstr "與 comma 分享資料有助於為所有人改善 openpilot。"
+
+msgid "welcome to openpilot"
+msgstr "歡迎使用 openpilot"
+
+msgid "openpilot is a driver assistance system."
+msgstr "openpilot 是駕駛輔助系統。"
+
+msgid "It can assist with steering, accelerating, and braking."
+msgstr "它可輔助轉向、加速與煞車。"
+
+msgid "It works with an attentive driver, not without one. You must be ready to take over at all times."
+msgstr "它需要專注的駕駛配合，不能取代駕駛。你必須隨時準備接手。"
+
+msgid "openpilot is not a self-driving car. You are fully responsible for driving the car."
+msgstr "openpilot 不是自駕車。你對駕駛車輛負完全責任。"
+
+msgid "not a self-driving car"
+msgstr "不是自駕車"
+
+msgid "engaging\nopenpilot"
+msgstr "啟用\nopenpilot"
+
+msgid "Engage openpilot with your cruise control buttons."
+msgstr "以巡航控制按鈕啟用 openpilot。"
+
+msgid "While engaged, you can override the accelerator and steering at any time."
+msgstr "啟用期間，你隨時可接管油門與轉向。"
+
+msgid "Disengage at any time by pressing the brake or your car's cancel button."
+msgstr "隨時踩煞車或按下車輛取消按鈕即可解除。"
+
+msgid "See your car's manual for info and limits that may apply."
+msgstr "請參閱車主手冊了解適用資訊與限制。"
+
+msgid "read more about openpilot limitations"
+msgstr "深入了解 openpilot 限制"
+
+msgid "swipe for QR code"
+msgstr "滑動查看 QR code"
+
+msgid "changing\nlanes"
+msgstr "變換\n車道"
+
+msgid "openpilot can perform assisted lane changes."
+msgstr "openpilot 可執行輔助變道。"
+
+msgid "Above 20 mph (32 km/h), signal and nudge the wheel to initiate."
+msgstr "20 mph（32 km/h）以上，打方向燈並輕推方向盤即可啟動。"
+
+msgid "Check the lane is clear. Once started, openpilot won't stop for other cars."
+msgstr "確認車道淨空。開始後，openpilot 不會因其他車輛而停止。"
+
+msgid "openpilot adaptive cruise control"
+msgstr "openpilot 主動巡航控制"
+
+msgid "On certain supported cars, openpilot controls your speed."
+msgstr "在部分支援車型上，openpilot 控制你的車速。"
+
+msgid "openpilot uses your set speed as a maximum, not a target speed to drive."
+msgstr "openpilot 將設定速度視為上限，而非目標速度。"
+
+msgid "It can slow for curves, stop for stop signs, stop for red lights, and more."
+msgstr "它可因彎道減速、於停車標誌與紅燈停車等。"
+
+msgid "Adjust the max speed using your cruise control buttons."
+msgstr "以巡航控制按鈕調整最高速度。"
+
+msgid "accept\nterms"
+msgstr "接受\n條款"
+
+msgid "decline &\nuninstall"
+msgstr "拒絕並\n解除安裝"
+
+msgid "You must accept the Terms & Conditions to use openpilot."
+msgstr "你必須接受條款與條件才能使用 openpilot。"
+
+msgid "or go to https://comma.ai/terms"
+msgstr "或前往 https://comma.ai/terms"
+
+msgid "Update available."
+msgstr "有可用更新。"
+
+msgid "is ready to install."
+msgstr "已可安裝。"
+
+msgid "Tap to update. Read the release notes at blog.comma.ai."
+msgstr "點擊更新。於 blog.comma.ai 閱讀發行說明。"
+
+msgid "start the car"
+msgstr "啟動車輛"
+
+msgid "to use openpilot"
+msgstr "以使用 openpilot"
+
+msgid "openpilot starting"
+msgstr "openpilot 啟動中"
+
+msgid "system booting"
+msgstr "系統開機中"
+
+msgid "openpilot can't start"
+msgstr "openpilot 無法啟動"
+
+msgid "check alerts"
+msgstr "查看警示"
+
+msgid "Waiting for route"
+msgstr "等待路線"
+
+msgid "GPS fix"
+msgstr "GPS 定位"
+
+msgid "Route"
+msgstr "路線"
+
+msgid "Map frames"
+msgstr "地圖影格"
+
+msgid "yes"
+msgstr "是"
+
+msgid "no"
+msgstr "否"
+
+msgid "scroll for details"
+msgstr "捲動查看詳情"
+
