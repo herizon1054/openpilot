@@ -69,8 +69,8 @@ static bool toyota_unsupported_dsu = false;
 static bool toyota_lock_ctrl = false;
 
 // dp - auto brake hold (Auto Brake Hold), ported from sunnypilot-candy
-// While stopped and gas not pressed: block camera (bus 2) PRE_COLLISION_2 (0x344),
-// only allow openpilot's 0x344. Moving or gas pressed: forward camera's, reject openpilot's.
+// Like candy: always block camera (bus 2) PRE_COLLISION_2 (0x344) and let openpilot
+// forward it at all speeds; openpilot only rewrites it for the hold while stopped.
 static bool toyota_auto_brake_hold = false;
 
 static uint32_t toyota_compute_checksum(const CANPacket_t *msg) {
@@ -351,12 +351,9 @@ static bool toyota_tx_hook(const CANPacket_t *msg) {
     }
   }
 
-  // dp - auto brake hold: only allow openpilot's PRE_COLLISION_2 while stopped and gas not pressed
-  if (toyota_auto_brake_hold && (msg->addr == 0x344U)) {
-    if (vehicle_moving || gas_pressed) {
-      tx = false;
-    }
-  }
+  // dp - auto brake hold: same as candy, openpilot forwards PRE_COLLISION_2 (0x344)
+  // at all speeds while the feature is on (camera copy blocked in the fwd hook), so no
+  // moving/gas gate here. 0x344 is only in the LONG TX whitelist.
 
   // UDS: Only tester present ("\x0F\x02\x3E\x00\x00\x00\x00\x00") allowed on diagnostics address
   // dp - lock_ctrl bypasses this restriction to allow any UDS message
@@ -505,12 +502,13 @@ static void toyota_rx_ext_hook(const CANPacket_t *msg) {
   }
 }
 
-// dp - auto brake hold: while stopped and gas not pressed, block camera (bus 2)
-// PRE_COLLISION_2 so openpilot's forwarded copy is the only one (only when enabled).
+// dp - auto brake hold: like candy, always block the camera's (bus 2) PRE_COLLISION_2
+// so openpilot's forwarded copy is the only one, moving or not (only when enabled).
+// Note: while this is on, the car only sees 0x344 if openpilot keeps forwarding it.
 static bool toyota_fwd_hook(int bus_num, int addr) {
   bool block_msg = false;
   if (toyota_auto_brake_hold && (bus_num == 2)) {
-    block_msg = (addr == 0x344) && !vehicle_moving && !gas_pressed;
+    block_msg = (addr == 0x344);
   }
   return block_msg;
 }

@@ -71,3 +71,45 @@ def test_hold(mode, kph, holds):
   assert (held_at is not None) == holds
   if holds:
     assert 3.4 < held_at < 3.7  # stopped at 1.5 s + 2 s timer
+
+
+@pytest.mark.parametrize("mode", [0, 1])
+def test_forward_camera_while_driving(mode):
+  """Like candy: with the feature on, panda blocks the camera's 0x344 at all speeds, so openpilot
+  must forward it unchanged while driving - including a stock PCS braking request."""
+  DP_CAR["dp_toyota_auto_brake_hold"] = mode > 0
+  DP_CAR["dp_toyota_auto_brake_hold_speed"] = False
+  try:
+    CP = CarInterface.get_params(CAR.TOYOTA_COROLLA_TSS2, {0: {}, 1: {}, 2: {0x343: 8, 0x344: 8}}, [],
+                                 alpha_long=False, is_release=False, docs=False)
+  finally:
+    DP_CAR.pop("dp_toyota_auto_brake_hold", None)
+    DP_CAR.pop("dp_toyota_auto_brake_hold_speed", None)
+  CI = CarInterface(CP)
+  packer = CANPacker(DBC_NAME)
+  out = CANParser(DBC_NAME, [("PRE_COLLISION_2", float('nan'))], 0)
+  CC = structs.CarControl().as_reader()
+  camera = {"DSS1GDRV": -3.0, "PCSALM": 1, "PREFILL": 1, "PBRTRGR": 1, "PCSWAR": 1, "IBTRGR": 1}
+  sent = 0
+  for i in range(200):
+    t = int(i * 1e7)
+    msgs = [
+      packer.make_can_msg("WHEEL_SPEEDS", 0, {f"WHEEL_SPEED_{w}": 50. for w in ("FL", "FR", "RL", "RR")}),
+      packer.make_can_msg("GEAR_PACKET", 0, {"GEAR": 0}),
+      packer.make_can_msg("PCM_CRUISE", 0, {"GAS_RELEASED": 1, "CRUISE_ACTIVE": 0}),
+      packer.make_can_msg("BRAKE_MODULE", 0, {"BRAKE_PRESSED": 0}),
+      packer.make_can_msg("PRE_COLLISION_2", 2, camera),
+    ]
+    CI.update([(t, msgs)])
+    _, sends = CI.apply(CC, t)
+    for addr, dat, bus in sends:
+      if addr == 0x344:
+        sent += 1
+        out.update([(t, [(addr, dat, bus)])])
+        for sig, val in camera.items():
+          assert abs(out.vl["PRE_COLLISION_2"][sig] - val) < 1e-6, sig
+  assert not CI.CS.auto_brake_hold_active
+  if mode:
+    assert sent >= 95  # 50 Hz for 2 s (first frames wait for the camera message)
+  else:
+    assert sent == 0   # feature off: stock forwarding, openpilot sends nothing

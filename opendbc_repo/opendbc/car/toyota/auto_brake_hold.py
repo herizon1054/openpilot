@@ -6,9 +6,10 @@ which is in turn based on AlexandreSato/openpilot's automatic brakehold.
 
 原理：
   TSS2 ADAS 相機 (bus 2) 持續送出 PRE_COLLISION_2 (0x344)。
-  停車且未踩油門時，panda 會擋掉相機的原始 0x344（fwd hook），改由 openpilot 轉送；
+  功能開啟時 panda 一律擋掉相機的原始 0x344（fwd hook），不論行駛或靜止都由 openpilot 原樣轉送（同 candy）；
   需要保持時，把 DSS1GDRV 寫成 -2.0 m/s^2 並拉高 PBRTRGR，借用 PCS 煞車把車留在原地。
-  車輪一轉動或踩下油門，panda 立刻恢復轉送相機原始訊息並拒絕 openpilot 的 0x344。
+  車輪一轉動或踩下油門，狀態機回到 IDLE，改回原樣轉送相機內容（放開保持）。
+  注意：行駛中原廠 PCS 的煞車請求也要經過 openpilot 轉送；card 停止送出時，車上收不到 0x344。
 
 三種模式（dp_toyota_auto_brake_hold）：
   0 = OFF   : 關閉
@@ -141,11 +142,9 @@ class AutoBrakeHold:
 
     self._update_state(CS)
 
-    # 與 candy 的差異：只在 panda 會接受的條件（靜止且未踩油門）下才送出。
-    # 其餘時間 panda 正在轉送相機原始 0x344，openpilot 送了也只會被 panda 拒絕（徒增 safetyTxBlocked 計數）
-    if not CS.out.standstill or CS.out.gasPressed:
-      CS.auto_brake_hold_active = False
-      return []
+    # 同 candy：功能開啟時 panda 一律擋掉相機的 0x344，行駛中也由 openpilot 原樣轉送（50 Hz）。
+    # 保持只在 _update_state 允許時（D 檔、靜止、未踩油門、巡航未啟用）才會 active，其餘時間是相機內容原封不動轉送，
+    # 包含原廠 PCS 在行駛中發出的煞車請求。
 
     # 回報給 card -> carStateExt.autoBrakeHoldActive -> selfdrived 的 autoBrakeHold 事件
     # （只有真的送出 -2.0 保持指令時才算作動中）

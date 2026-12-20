@@ -398,22 +398,26 @@ class TestToyotaAutoBrakeHoldSafety(TestToyotaSafetyTorque):
     return self.packer.make_can_msg_safety("PRE_COLLISION_2", 0, {"DSS1GDRV": decel, "PBRTRGR": pbrtrgr})
 
   def test_auto_brake_hold(self):
+    # same as candy: camera 0x344 always blocked, openpilot forwards it at any speed / gas
     for moving, gas in itertools.product([False, True], [False, True]):
       self.safety.init_tests()
       self._rx(self._speed_msg(1 if moving else 0))
       self._rx(self._user_gas_msg(gas))
-      allowed = not moving and not gas
-      self.assertEqual(allowed, self._tx(self._pre_collision_2_msg(-2.0, 1)), f"{moving=} {gas=}")
-      self.assertEqual(-1 if allowed else 0, self.safety.safety_fwd_hook(2, 0x344), f"{moving=} {gas=}")
+      self.assertTrue(self._tx(self._pre_collision_2_msg(-2.0, 1)), f"{moving=} {gas=}")
+      self.assertTrue(self._tx(self._pre_collision_2_msg(0., 0)), f"{moving=} {gas=}")
+      self.assertEqual(-1, self.safety.safety_fwd_hook(2, 0x344), f"{moving=} {gas=}")
+      # other camera messages keep their stock forwarding
+      self.assertEqual(0, self.safety.safety_fwd_hook(2, 0x283), f"{moving=} {gas=}")
 
 
 class TestToyotaAutoBrakeHoldOffSafety(TestToyotaSafetyTorque):
   """Feature off: camera 0x344 forwards as stock"""
 
   def test_auto_brake_hold_off(self):
-    self.safety.init_tests()
-    self._rx(self._speed_msg(0))
-    self.assertEqual(0, self.safety.safety_fwd_hook(2, 0x344))
+    for moving in (False, True):
+      self.safety.init_tests()
+      self._rx(self._speed_msg(1 if moving else 0))
+      self.assertEqual(0, self.safety.safety_fwd_hook(2, 0x344))
 
 
 class TestToyotaAutoBrakeHoldStockLongSafety(TestToyotaStockLongitudinalBase, TestToyotaSafetyTorque):
