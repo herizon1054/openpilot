@@ -105,7 +105,8 @@ def flash_panda(panda_serial: str) -> Panda:
 
 # dp - AGNOS 20.4+ removed udev, and with it 98-panda.rules (MODE 0666 for the panda's USB IDs).
 # A new USB node is 0600 until uevent-helper.service runs, and AGNOS's uevent_helper.sh only
-# chmods USB nodes to 0664 (read-only for comma). Until fixed, the comma user can't open the
+# chmods USB nodes to 0664 root:root (comma is in the root group on AGNOS, so this is
+# already R+W for comma; 0666 just doesn't depend on that). Until fixed, the comma user can't open the
 # DOS (F4) panda over USB, so Panda.list() returns [] and the reset loop below starts. Fix up
 # only the panda's own nodes (the same IDs the old rule covered) whenever they aren't R+W.
 PANDA_USB_IDS = {

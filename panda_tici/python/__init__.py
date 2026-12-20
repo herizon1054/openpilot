@@ -322,8 +322,12 @@ class Panda:
             usb_serial = this_serial
             bootstub = (device.getProductID() & 0xF0) == 0xe0
             # Case B old bootstubs encode hw_type in bcdDevice high byte (usb.h device_desc[13])
-            bcd_hw = device.getbcdDevice() >> 8
-            bcd_hw_type = bytes([bcd_hw]) if bcd_hw != 0 else None
+            # 0x2300 is the old constant case A bootstubs used before bcdDevice carried the hw
+            # type; upstream panda ignored it too (removed in commaai/panda 2301c25d). Without
+            # this the oldest bootstubs read as hw type 0x23 and get_mcu_type() raises.
+            this_bcd = device.getbcdDevice()
+            bcd_hw = this_bcd >> 8
+            bcd_hw_type = bytes([bcd_hw]) if (bcd_hw != 0 and this_bcd != 0x2300) else None
             handle = device.open()
             if sys.platform not in ("win32", "cygwin", "msys", "darwin"):
               handle.setAutoDetachKernelDriver(True)

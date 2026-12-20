@@ -122,14 +122,14 @@ EOF
   return 0
 }
 # dp - AGNOS 20.4+ (including 20.8) removed udev completely and replaced it with
-# /usr/comma/uevent_helper.sh + uevent-helper.service (After=multi-user.target),
-# which chmods USB device nodes to 664 (root:root, read-only for comma). SPI pandas
-# (C3 TRES / C3X / C4) don't care, but USB pandas (C3 DOS F4) need O_RDWR (666),
-# and uevent-helper.service also runs later than comma.service and downgrades
-# /dev/bus/usb/*/* back to 664 while resetting /sys/kernel/uevent_helper.
-# Wrap uevent_helper.sh in /run (runtime-only, nothing persistent written) so every
-# Panda/DFU USB add event gets 0666, and hook uevent-helper.service with a runtime
-# ExecStartPost drop-in so it keeps our wrapper and restores 0666.
+# /usr/comma/uevent_helper.sh + uevent-helper.service (After=multi-user.target), which
+# chmods USB device nodes to 664 root:root. comma is in the root group on AGNOS
+# (agnos-builder userspace/base_setup.sh usermod -aG root,...), so 664 is already R+W for
+# comma; the real gap is that comma.service starts before uevent-helper.service, and until
+# then new USB nodes are 0600 root-only. Wrap uevent_helper.sh in /run (runtime-only,
+# nothing persistent written) so every Panda/DFU USB add event gets 0666 no matter when it
+# happens, and hook uevent-helper.service with a runtime ExecStartPost drop-in so it keeps
+# our wrapper when it rewrites /sys/kernel/uevent_helper.
 install_panda_uevent_helper() {
   [ -x /usr/comma/uevent_helper.sh ] && [ -e /sys/kernel/uevent_helper ] || return 0
   if ! sudo timeout -k 1s 5s sh -ec '
@@ -181,9 +181,10 @@ EOF
   return 0
 }
 # dp - AGNOS 20.4+ removed udev and its 98-panda.rules (MODE 0666 for the panda's USB IDs).
-# New USB nodes are 0600 until uevent-helper.service runs, and uevent_helper.sh only sets 0664
-# (read-only for comma). Until then the comma user can't open the DOS (F4) panda over USB, so
-# the MCU query read UNKNOWN in set_tici_hw. Give back 0666 on the panda's own IDs.
+# New USB nodes are 0600 root-only until uevent-helper.service runs (it then sets 664
+# root:root, which comma can use through the root group). Until then the comma user can't
+# open the DOS (F4) panda over USB, so the MCU query read UNKNOWN in set_tici_hw. Give back
+# 0666 on the panda's own IDs.
 fix_panda_usb_perms() {
   local d vid pid node
   for d in /sys/bus/usb/devices/*; do
