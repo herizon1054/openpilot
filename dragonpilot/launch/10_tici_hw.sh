@@ -173,8 +173,8 @@ EOF
 [Service]
 ExecStartPost=/run/dp_panda_usb_init.sh
 EOF
-    systemctl daemon-reload 2>/dev/null || true
     /run/dp_panda_usb_init.sh
+    systemctl daemon-reload 2>/dev/null || true
   '; then
     echo "install_panda_uevent_helper failed; continuing with chmod fallbacks"
   fi
