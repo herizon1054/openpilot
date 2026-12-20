@@ -312,3 +312,53 @@ def test_cruise_strength_is_immune_to_path_std_jitter():
   high_std = _drive(LaneCenteringController(), 6.0, speed=30.0, center=0.4, authority=0.8, path_std=0.40)[-1]
   assert low_std == pytest.approx(high_std, rel=1e-4)
 
+
+
+# 【Claude 審查修正】新 modelV2 才重算目標：有 frameId 時同一張模型只算一次，
+# 濾波 dt 改用兩次計算之間實際時間，結果與每幀重算等價。
+def _with_frame(model, frame_id):
+  model.frameId = frame_id
+  return model
+
+
+def test_target_computed_once_per_model_frame():
+  c = LaneCenteringController()
+  calls = []
+  orig = c._compute_target
+
+  def counting(*args, **kwargs):
+    calls.append(1)
+    return orig(*args, **kwargs)
+
+  c._compute_target = counting
+  for frame in range(20):
+    model = _with_frame(_model(center=0.4), frame)
+    for _ in range(5):  # 100Hz controlsd，同一張 20Hz modelV2 用 5 幀
+      _update(c, model)
+  assert len(calls) == 20
+
+
+def test_frame_cache_matches_per_tick_compute():
+  per_tick = LaneCenteringController()
+  cached = LaneCenteringController()
+  out_a, out_b = [], []
+  for frame in range(int(6.0 / 0.05)):
+    center = 0.4 * np.sin(frame * 0.05 * 0.5)
+    model_a = _model(center=center)  # 沒有 frameId → 每幀重算（4487a3c 行為）
+    model_b = _with_frame(_model(center=center), frame)
+    for _ in range(5):
+      out_a.append(_update(per_tick, model_a))
+      out_b.append(_update(cached, model_b))
+  out_a = np.asarray(out_a) * _V_EGO ** 2
+  out_b = np.asarray(out_b) * _V_EGO ** 2
+  assert np.max(np.abs(out_a)) > 0.05
+  assert np.max(np.abs(out_a - out_b)) < 0.02  # m/s^2
+
+
+def test_frame_cache_recomputes_after_fade():
+  c = LaneCenteringController()
+  model = _with_frame(_model(center=0.4), 7)
+  for _ in range(200):
+    _update(c, model)
+  _update(c, model, speed=4.0)  # 低速淡出會清掉追蹤狀態與快取
+  assert c._cached_target is None

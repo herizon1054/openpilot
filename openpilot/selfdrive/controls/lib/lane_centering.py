@@ -39,6 +39,16 @@
 #        (b) 模型主動避讓／彎道內切時的覆蓋上限：搭配濾波後的模型路徑信心度，
 #            100% 可完全讓給 E2E 模型，0% 則完全不讓出。
 #
+# 【Claude 審查修正 2026-12-21】目標曲率計算改成「每張新 modelV2 才算一次」：
+#   _compute_target()（多點擬合、polyfit、內插）原本在 100Hz controlsd 每幀都跑，
+#   但 modelV2 只有 20Hz，同一張模型資料被重算 5 次；PC 上一次 update 約 0.2ms，
+#   comma 上估計會吃掉 controlsd 每幀預算的數 %。現在只在 modelV2.frameId 改變時
+#   重算，內部濾波器改用「兩次計算之間實際經過的時間」當 dt（20Hz 時 = 0.05s，
+#   與 sunnypilot Blendful 在 modeld 以 DT_MDL 執行的做法一致），因此行為等價。
+#   平滑與 jerk 限制仍在 100Hz 執行。沒有 frameId 的輸入（單元測試的假資料）維持
+#   每幀重算、dt = DT_CTRL，行為與 4487a3c 完全相同。
+#   還原：把 _MODEL_FRAME_CACHE 設成 False，即回到 4487a3c 的每幀重算。
+#
 # dplcc 專屬的 dp_ 參數讀取、啟用條件等 glue 邏輯，請見：
 #   dragonpilot/selfdrive/controls/lib/lat_lane_centering.py
 # =====================================================================
@@ -85,6 +95,10 @@ _E2E_SPEED_RAMP_START_MS = 0.0 * _KPH_TO_MS
 _E2E_SPEED_RAMP_END_MS = 60.0 * _KPH_TO_MS
 _CRUISE_AUTHORITY_MAX_REDUCTION = 0.70  # e2e_authority=100% 時巡航置中力道縮至 30%，0% 時為 100%
 
+# 【Claude 審查修正】只在新 modelV2 才重算目標（見檔頭說明）；False = 回到 4487a3c 每幀重算
+_MODEL_FRAME_CACHE = True
+_MAX_TARGET_DT = 0.25  # s，兩次目標計算之間 dt 上限（掉幀時避免濾波器一步跳太多）
+
 
 class LaneCenteringController:
   def __init__(self) -> None:
@@ -106,6 +120,11 @@ class LaneCenteringController:
     self._r_prob = 0.0
     self._smooth = 0.0
     self._correction = 0.0
+    # 【Claude 審查修正】新 modelV2 才重算目標的快取狀態
+    self._target_dt = DT_CTRL
+    self._frame_key = None
+    self._cached_target = None
+    self._calls_since_target = 0
 
   @property
   def trust(self) -> float:
@@ -132,6 +151,9 @@ class LaneCenteringController:
     self._lane_width.initialized = False
     self._path_std.initialized = False
     self._going_around = False
+    self._frame_key = None
+    self._cached_target = None
+    self._calls_since_target = 0
 
   def update(self, model_curvature, model_v2, v_ego, enabled, offset, e2e_authority, lat_active, model_valid,
              pause_on_signal=False, turn_signal_active=False, driver_override=False) -> float:
@@ -166,7 +188,7 @@ class LaneCenteringController:
       self._clear_tracking_state()
       target = 0.0
     else:
-      valid, target = self._compute_target(
+      valid, target = self._target_for_frame(
         model_v2,
         v_ego,
         model_curvature,
@@ -192,6 +214,33 @@ class LaneCenteringController:
     high = min(k + release, build) if k < 0.0 else k + build
     self._correction = float(np.clip(self._smooth, low, high))
     return model_curvature + self._correction
+
+  @staticmethod
+  def _model_frame_key(model_v2):
+    # 真正的 modelV2（capnp）一定有 frameId；單元測試的 SimpleNamespace 沒有 → None = 每幀重算
+    frame_id = getattr(model_v2, 'frameId', None)
+    if isinstance(frame_id, (int, np.integer)) and not isinstance(frame_id, bool):
+      return (int(frame_id), id(model_v2))
+    return None
+
+  def _target_for_frame(self, model_v2, v_ego: float, model_curvature: float,
+                        offset: float, e2e_authority: float) -> tuple[bool, float]:
+    # 【Claude 審查修正】同一張 modelV2 只算一次目標；濾波 dt = 兩次計算之間實際經過時間
+    self._calls_since_target += 1
+    key = self._model_frame_key(model_v2) if _MODEL_FRAME_CACHE else None
+    if key is not None and key == self._frame_key and self._cached_target is not None:
+      return self._cached_target
+    self._target_dt = float(np.clip(self._calls_since_target * DT_CTRL, DT_CTRL, _MAX_TARGET_DT))
+    self._calls_since_target = 0
+    result = self._compute_target(model_v2, v_ego, model_curvature, offset, e2e_authority)
+    self._frame_key = key
+    self._cached_target = result if key is not None else None
+    return result
+
+  def _tick(self, f: FirstOrderFilter, rc: float, x):
+    f.dt = self._target_dt
+    f.update_alpha(rc)
+    return f.update(x)
 
   @staticmethod
   def _valid_path(x: np.ndarray, y: np.ndarray) -> bool:
@@ -249,11 +298,11 @@ class LaneCenteringController:
 
     # 1. 連續車道線信心估計與單線延續（對照 sunnypilot Blendful）
     lone_weight = float(np.interp(abs(model_curvature) * v_ego ** 2, _SMOOTH_LAT_ACCEL_BP, [0.5, 1.0]))
-    probs = self._line_probs.update(raw_probs)
+    probs = self._tick(self._line_probs, 0.5, raw_probs)
     absent = (probs < 0.3) & (lone_weight > 0.5)
-    gone = self._line_gone.update((raw_probs < 0.3).astype(float))
+    gone = self._tick(self._line_gone, 2.0, (raw_probs < 0.3).astype(float))
     missing = np.where(absent, 1.0, gone)
-    dropping = bool(np.any((probs < 0.6 * self._line_probs_slow.update(raw_probs)) & ~absent))
+    dropping = bool(np.any((probs < 0.6 * self._tick(self._line_probs_slow, 3.0, raw_probs)) & ~absent))
 
     l_prob = float(probs[0] * np.interp(stds[0], _LINE_STD, [1.0, 0.0]))
     r_prob = float(probs[1] * np.interp(stds[1], _LINE_STD, [1.0, 0.0]))
@@ -269,7 +318,7 @@ class LaneCenteringController:
       lane_trust = l_prob + r_prob - l_prob * r_prob
 
     if lone_weight > 0.5 and lane_trust < self._line_trust:
-      lane_trust = self._line_trust + (lane_trust - self._line_trust) * DT_CTRL / (lone_weight - 0.5 + DT_CTRL)
+      lane_trust = self._line_trust + (lane_trust - self._line_trust) * self._target_dt / (lone_weight - 0.5 + self._target_dt)
     self._line_trust = lane_trust
 
     effective_authority = self._effective_authority(v_ego, e2e_authority)
@@ -297,7 +346,7 @@ class LaneCenteringController:
         np.interp(width_at_lookahead, _LANE_WIDTH_TRUST_MAX, [1.0, 0.0])
       )
       if width_trust > 0.0:
-        self._lane_width.update(float(np.clip(width_at_lookahead, *_LANE_WIDTH_CLIP)))
+        self._tick(self._lane_width, 10.0, float(np.clip(width_at_lookahead, *_LANE_WIDTH_CLIP)))
       half_width = np.clip(r_win - l_win, *_LANE_WIDTH_CLIP) / 2.0
     lane_trust *= width_trust
 
@@ -331,15 +380,14 @@ class LaneCenteringController:
     away = swerve - abs(-center_now - usual)
     lane_curvature = float(2.0 * np.polyfit(x, center, 2)[0])
     inside_curve = abs(lane_curvature) * lookahead ** 2 / 2.0 > 0.1 and (model_offset - usual) * lane_curvature > 0.0
-    self._since_turning = 0.0 if abs(model_curvature) * lookahead ** 2 / 2.0 > 0.5 else self._since_turning + DT_CTRL
+    self._since_turning = 0.0 if abs(model_curvature) * lookahead ** 2 / 2.0 > 0.5 else self._since_turning + self._target_dt
     if inside_curve:
       self._going_around = False
     elif away > _YIELD[0] and self._since_turning > 2.0:
       self._going_around = True
     elif swerve < _YIELD[0] / 2.0:
       self._going_around = False
-    self._usual_offset.update_alpha(20.0 if self._going_around else 10.0)
-    self._usual_offset.update(model_offset)
+    self._tick(self._usual_offset, 20.0 if self._going_around else 10.0, model_offset)
 
     if inside_curve:
       model_yield = float(np.interp(
@@ -359,7 +407,7 @@ class LaneCenteringController:
       if self._valid_path(pos_x, pos_y_std):
         path_std = float(np.interp(lookahead, pos_x, pos_y_std))
         if path_std >= 0.0:
-          filtered_std = float(self._path_std.update(path_std))
+          filtered_std = float(self._tick(self._path_std, _E2E_PATH_STD_TAU, path_std))
           confidence_weight = 1.0 - float(np.clip(
             (filtered_std - _E2E_CONFIDENCE_RAMP_START) / (_E2E_MAX_PATH_STD - _E2E_CONFIDENCE_RAMP_START),
             0.0,
@@ -376,7 +424,7 @@ class LaneCenteringController:
     if lane_trust < self._trust:
       self._trust = lane_trust
     else:
-      self._trust = self._trust + (lane_trust - self._trust) * DT_CTRL / (_TRUST_RECOVERY_TAU + DT_CTRL)
+      self._trust = self._trust + (lane_trust - self._trust) * self._target_dt / (_TRUST_RECOVERY_TAU + self._target_dt)
     self._dk = dk
     return True, float(cruise_scale * self._trust * dk)
 
