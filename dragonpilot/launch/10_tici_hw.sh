@@ -13,6 +13,7 @@ set_tici_hw() {
   export TICI_HW=1
 
   install_panda_udev_rule
+  install_panda_uevent_helper
 
   local cache="/persist/dp_dev_panda_mcu_type"
   local attempts=15 confirm=3         # give up after N reads; trust after M in a row
@@ -87,13 +88,9 @@ set_tici_hw() {
     export TICI_TRES=1
   fi
 }
-# dp - install a udev rule for the panda's USB IDs at every boot, the way
-# StarPilot stable does for C3 (launch_chffrplus.sh agnos_init). chmod-ing the
-# node that exists right now (fix_panda_usb_perms) is not enough: every panda
-# reset/flash re-enumerates as a NEW root-only node, and pandad's first-run
-# reset happens after all our chmods. A rule makes udev chmod every future
-# enumeration too. If this AGNOS really has no udev, this fails harmlessly
-# and the chmod fallbacks in pandad.py still apply. Timeout-guarded so a
+# dp - install a udev rule for the panda's USB IDs on older AGNOS builds that still
+# ship udev. AGNOS 20.4+ (including 20.8) removed udev completely, so this is a no-op
+# there and install_panda_uevent_helper handles it instead. Timeout-guarded so a
 # blocked udev coldplug can never stall boot.
 install_panda_udev_rule() {
   command -v udevadm >/dev/null 2>&1 || return 0
@@ -124,11 +121,69 @@ EOF
   fi
   return 0
 }
+# dp - AGNOS 20.4+ (including 20.8) removed udev completely and replaced it with
+# /usr/comma/uevent_helper.sh + uevent-helper.service (After=multi-user.target),
+# which chmods USB device nodes to 664 (root:root, read-only for comma). SPI pandas
+# (C3 TRES / C3X / C4) don't care, but USB pandas (C3 DOS F4) need O_RDWR (666),
+# and uevent-helper.service also runs later than comma.service and downgrades
+# /dev/bus/usb/*/* back to 664 while resetting /sys/kernel/uevent_helper.
+# Wrap uevent_helper.sh in /run (runtime-only, nothing persistent written) so every
+# Panda/DFU USB add event gets 0666, and hook uevent-helper.service with a runtime
+# ExecStartPost drop-in so it keeps our wrapper and restores 0666.
+install_panda_uevent_helper() {
+  [ -x /usr/comma/uevent_helper.sh ] && [ -e /sys/kernel/uevent_helper ] || return 0
+  if ! sudo timeout -k 1s 5s sh -ec '
+    cat > /run/dp_uevent_helper.sh <<"EOF"
+#!/bin/sh
+/usr/comma/uevent_helper.sh "$@"
+if [ "$ACTION" = add ] && [ "$SUBSYSTEM" = usb ] && [ "$DEVTYPE" = usb_device ] && [ -r "/sys$DEVPATH/idVendor" ]; then
+  read -r vid < "/sys$DEVPATH/idVendor" 2>/dev/null || exit 0
+  read -r pid < "/sys$DEVPATH/idProduct" 2>/dev/null || exit 0
+  case "$vid:$pid" in
+    bbaa:ddcc|bbaa:ddee|3801:ddcc|3801:ddee|0483:df11)
+      chmod 666 "/dev/$DEVNAME"
+      ;;
+  esac
+fi
+EOF
+    chmod 755 /run/dp_uevent_helper.sh
+
+    cat > /run/dp_panda_usb_init.sh <<"EOF"
+#!/bin/sh
+echo /run/dp_uevent_helper.sh > /sys/kernel/uevent_helper
+for d in /sys/bus/usb/devices/*; do
+  [ -r "$d/idVendor" ] || continue
+  read -r vid < "$d/idVendor" 2>/dev/null || continue
+  read -r pid < "$d/idProduct" 2>/dev/null || continue
+  case "$vid:$pid" in
+    bbaa:ddcc|bbaa:ddee|3801:ddcc|3801:ddee|0483:df11) ;;
+    *) continue ;;
+  esac
+  read -r bus < "$d/busnum" 2>/dev/null || continue
+  read -r dev < "$d/devnum" 2>/dev/null || continue
+  node=$(printf "/dev/bus/usb/%03d/%03d" "$bus" "$dev") || continue
+  [ -e "$node" ] && chmod 666 "$node"
+done
+exit 0
+EOF
+    chmod 755 /run/dp_panda_usb_init.sh
+
+    mkdir -p /run/systemd/system/uevent-helper.service.d
+    cat > /run/systemd/system/uevent-helper.service.d/99-dp-panda.conf <<"EOF"
+[Service]
+ExecStartPost=/run/dp_panda_usb_init.sh
+EOF
+    systemctl daemon-reload 2>/dev/null || true
+    /run/dp_panda_usb_init.sh
+  '; then
+    echo "install_panda_uevent_helper failed; continuing with chmod fallbacks"
+  fi
+  return 0
+}
 # dp - AGNOS 20.4+ removed udev and its 98-panda.rules (MODE 0666 for the panda's USB IDs).
-# New USB nodes are root-only (0600) until uevent-helper.service runs, and that only starts
-# After=multi-user.target, while comma.service (this script) starts right after boot.service.
-# Until then the comma user can't open the DOS (F4) panda over USB, so the MCU query read
-# UNKNOWN in set_tici_hw. Give back exactly what the old rule gave: 0666 on the panda's own IDs.
+# New USB nodes are 0600 until uevent-helper.service runs, and uevent_helper.sh only sets 0664
+# (read-only for comma). Until then the comma user can't open the DOS (F4) panda over USB, so
+# the MCU query read UNKNOWN in set_tici_hw. Give back 0666 on the panda's own IDs.
 fix_panda_usb_perms() {
   local d vid pid node
   for d in /sys/bus/usb/devices/*; do

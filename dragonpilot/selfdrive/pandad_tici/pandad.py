@@ -30,45 +30,84 @@ def flash_panda(panda_serial: str) -> Panda:
     HARDWARE.recover_internal_panda()
     raise
 
-  fw_signature = get_expected_signature(panda)
-  internal_panda = panda.is_internal()
+  try:
+    fw_signature = get_expected_signature(panda)
+    internal_panda = panda.is_internal()
 
-  panda_version = "bootstub" if panda.bootstub else panda.get_version()
-  panda_signature = b"" if panda.bootstub else panda.get_signature()
-  cloudlog.warning(f"Panda {panda_serial} connected, version: {panda_version}, signature {panda_signature.hex()[:16]}, expected {fw_signature.hex()[:16]}")
+    panda_version = "bootstub" if panda.bootstub else panda.get_version()
+    panda_signature = b"" if panda.bootstub else panda.get_signature()
+    cloudlog.warning(f"Panda {panda_serial} connected, version: {panda_version}, signature {panda_signature.hex()[:16]}, expected {fw_signature.hex()[:16]}")
 
-  if panda.bootstub or panda_signature != fw_signature:
-    cloudlog.info("Panda firmware out of date, update required")
-    panda.flash()
-    cloudlog.info("Done flashing")
+    if panda.bootstub or panda_signature != fw_signature:
+      cloudlog.info("Panda firmware out of date, update required")
+      if not panda.bootstub:
+        # Entering bootstub re-enumerates as a new USB node (root-only / 0664 on
+        # AGNOS 20.8). Reset with reconnect=False so we can fix permissions before
+        # opening the bootstub device instead of hanging inside Panda.reconnect().
+        panda.reset(enter_bootstub=True, reconnect=False)
+        time.sleep(0.5)
+        if not _wait_for_panda_serial(panda_serial, timeout=10.0, expect_bootstub=True):
+          raise RuntimeError(f"Panda {panda_serial} did not enter bootstub")
+        panda = Panda(panda_serial)
+      panda.flash(reconnect=False)
+      panda.close()
+      time.sleep(0.5)
+      if not _wait_for_panda_serial(panda_serial, timeout=10.0, expect_bootstub=None):
+        raise RuntimeError(f"Panda {panda_serial} did not come back after flashing")
+      panda = Panda(panda_serial)
+      cloudlog.info("Done flashing")
 
-  if panda.bootstub:
-    bootstub_version = panda.get_version()
-    cloudlog.info(f"Flashed firmware not booting, flashing development bootloader. {bootstub_version=}, {internal_panda=}")
-    if internal_panda:
-      HARDWARE.recover_internal_panda()
-    panda.recover(reset=(not internal_panda))
-    cloudlog.info("Done flashing bootstub")
+    if panda.bootstub:
+      bootstub_version = panda.get_version()
+      cloudlog.info(f"Flashed firmware not booting, flashing development bootloader. {bootstub_version=}, {internal_panda=}")
+      dfu_serial = panda.get_dfu_serial()
+      if internal_panda:
+        panda.close()
+        HARDWARE.recover_internal_panda()
+      else:
+        panda.reset(enter_bootloader=True, reconnect=False)
+      time.sleep(0.5)
+      dfu_serials = _wait_for_dfu(dfu_serial, timeout=10.0)
+      if not dfu_serials:
+        raise RuntimeError(f"Panda {panda_serial} did not enter DFU ({dfu_serial})")
+      target_dfu = dfu_serial if dfu_serial in dfu_serials else dfu_serials[0]
+      with PandaDFU(target_dfu) as dfu:
+        dfu.recover()
+      time.sleep(0.5)
+      if not _wait_for_panda_serial(panda_serial, timeout=10.0, expect_bootstub=True):
+        raise RuntimeError(f"Panda {panda_serial} did not enter bootstub after DFU recover")
+      panda = Panda(panda_serial)
+      panda.flash(reconnect=False)
+      panda.close()
+      time.sleep(0.5)
+      if not _wait_for_panda_serial(panda_serial, timeout=10.0, expect_bootstub=False):
+        raise RuntimeError(f"Panda {panda_serial} did not boot app after DFU recover")
+      panda = Panda(panda_serial)
+      cloudlog.info("Done flashing bootstub")
 
-  if panda.bootstub:
-    cloudlog.info("Panda still not booting, exiting")
-    raise AssertionError
+    if panda.bootstub:
+      cloudlog.info("Panda still not booting, exiting")
+      raise AssertionError
 
-  panda_signature = panda.get_signature()
-  if panda_signature != fw_signature:
-    cloudlog.info("Version mismatch after flashing, exiting")
-    raise AssertionError
+    panda_signature = panda.get_signature()
+    if panda_signature != fw_signature:
+      cloudlog.info("Version mismatch after flashing, exiting")
+      raise AssertionError
 
-  return panda
+    return panda
+  except Exception:
+    try:
+      panda.close()
+    except Exception:
+      pass
+    raise
 
 
 # dp - AGNOS 20.4+ removed udev, and with it 98-panda.rules (MODE 0666 for the panda's USB IDs).
-# A new USB node is now root-only (0600) until AGNOS's uevent-helper.service chmods it, and that
-# service only starts After=multi-user.target - but comma.service (openpilot) starts right after
-# boot.service, much earlier. In that window the comma user can't open the DOS (F4) panda, so
-# Panda.list() returns [] and the reset loop below starts. dplcc runs AGNOS 18.4, where udev
-# still applied the rule instantly. Fix up only the panda's own nodes, the same IDs the old rule
-# covered, and only when they aren't already accessible (the usual case costs no sudo call).
+# A new USB node is 0600 until uevent-helper.service runs, and AGNOS's uevent_helper.sh only
+# chmods USB nodes to 0664 (read-only for comma). Until fixed, the comma user can't open the
+# DOS (F4) panda over USB, so Panda.list() returns [] and the reset loop below starts. Fix up
+# only the panda's own nodes (the same IDs the old rule covered) whenever they aren't R+W.
 PANDA_USB_IDS = {
   ("bbaa", "ddcc"), ("bbaa", "ddee"),  # panda app / bootstub
   ("3801", "ddcc"), ("3801", "ddee"),  # comma's registered VID (panda_tici Panda.USB_VIDS)
@@ -114,6 +153,42 @@ def fix_panda_usb_permissions() -> None:
     cloudlog.exception("pandad.fix_usb_permissions_failed")
 
 
+def _wait_for_dfu(dfu_serial: str | None = None, timeout: float = 8.0, poll_interval: float = 0.5) -> list[str]:
+  """Poll for a panda in STM32 DFU mode, fixing USB permissions on each attempt."""
+  attempts = max(1, int(timeout / poll_interval))
+  for _ in range(attempts):
+    fix_panda_usb_permissions()
+    dfu_serials = PandaDFU.list()
+    if (dfu_serial is None and len(dfu_serials) > 0) or (dfu_serial is not None and dfu_serial in dfu_serials):
+      return dfu_serials
+    time.sleep(poll_interval)
+  return []
+
+
+def _wait_for_panda_serial(serial: str | None, timeout: float = 8.0, poll_interval: float = 0.5,
+                           expect_bootstub: bool | None = False) -> bool:
+  """Poll until a panda re-enumerates over USB in the expected mode, fixing USB permissions each try."""
+  attempts = max(1, int(timeout / poll_interval))
+  for _ in range(attempts):
+    fix_panda_usb_permissions()
+    panda_serials = Panda.list()
+    if serial is not None:
+      target = serial if serial in panda_serials else None
+    else:
+      target = panda_serials[0] if len(panda_serials) >= 1 else None
+    if target is not None:
+      if expect_bootstub is None:
+        return True
+      try:
+        with Panda(target) as p:
+          if p.bootstub == expect_bootstub:
+            return True
+      except Exception:
+        pass
+    time.sleep(poll_interval)
+  return False
+
+
 # dp - ported from dplcc (fb2bb9f, 2026-08-07); dp1.0 was based on dev-alpha's pandad.py and
 # never got it. After a GPIO reset the DOS (F4) panda needs a few seconds to re-enumerate on
 # USB. The old fixed 3 s sleep re-reset it before it came back on slower units, so the loop
@@ -126,19 +201,7 @@ def wait_for_internal_panda_boot(timeout: float = 8.0, poll_interval: float = 0.
   querying it and mistaking the reset boot window for a genuine firmware problem.
   Returns True if the panda came back in normal (non-bootstub) mode.
   """
-  attempts = max(1, int(timeout / poll_interval))
-  for _ in range(attempts):
-    fix_panda_usb_permissions()
-    panda_serials = Panda.list()
-    if len(panda_serials) >= 1:
-      try:
-        with Panda(panda_serials[0]) as p:
-          if not p.bootstub:
-            return True
-      except Exception:
-        pass
-    time.sleep(poll_interval)
-  return False
+  return _wait_for_panda_serial(None, timeout=timeout, poll_interval=poll_interval, expect_bootstub=False)
 
 
 def main() -> None:
@@ -160,6 +223,7 @@ def main() -> None:
   no_internal_panda_count = 0
 
   while not do_exit:
+    pandas: list[Panda] = []
     try:
       count += 1
       cloudlog.event("pandad.flash_and_connect", count=count)
@@ -169,14 +233,10 @@ def main() -> None:
         if no_internal_panda_count >= 3:
           cloudlog.info("No pandas found, putting internal panda into DFU")
           HARDWARE.recover_internal_panda()
-          # the DFU device re-enumerates as a new root-only node (0483:df11) too;
+          # the DFU device re-enumerates as a new 0600/0664 node (0483:df11) too;
           # poll with the permission fix instead of a fixed sleep, or PandaDFU
           # below can't open it and the recover never happens
-          for _ in range(16):
-            fix_panda_usb_permissions()
-            if len(PandaDFU.list()) > 0:
-              break
-            time.sleep(0.5)
+          _wait_for_dfu(None, timeout=8.0)
         else:
           cloudlog.info("No pandas found, resetting internal panda")
           HARDWARE.reset_internal_panda()
@@ -193,9 +253,12 @@ def main() -> None:
       if len(dfu_serials) > 0:
         for serial in dfu_serials:
           cloudlog.info(f"Panda in DFU mode found, flashing recovery {serial}")
-          PandaDFU(serial).recover()
-        # recovered panda re-enumerates as a new root-only node; wait with the fix
-        wait_for_internal_panda_boot()
+          with PandaDFU(serial) as dfu:
+            dfu.recover()
+        # DFU recover erases the app and boots into bootstub as a new USB node;
+        # wait for bootstub with the permission fix instead of wasting 8s waiting for app
+        time.sleep(0.5)
+        _wait_for_panda_serial(None, timeout=10.0, expect_bootstub=True)
 
       panda_serials = Panda.list()
       if len(panda_serials) == 0:
@@ -205,7 +268,6 @@ def main() -> None:
       cloudlog.info(f"{len(panda_serials)} panda(s) found, connecting - {panda_serials}")
 
       # Flash pandas
-      pandas: list[Panda] = []
       for serial in panda_serials:
         pandas.append(flash_panda(serial))
 
@@ -239,20 +301,18 @@ def main() -> None:
       if first_run:
         # reset panda to ensure we're in a good state. NOT reconnect=True: the
         # library's reconnect loop can't chmod, and on AGNOS 20.8 the panda
-        # re-enumerates as a new root-only USB node, so reconnect would fail
-        # for 15 s, throw, and this loop would reset it again forever
+        # re-enumerates as a new 0664 node, so reconnect would fail/hang forever
         # (UI: no panda, even though the panda was found and flashed fine).
         # Reset without reconnecting, then wait with the permission fix; the
         # C++ pandad below is what actually needs to open it.
         for panda in pandas:
           cloudlog.info(f"Resetting panda {panda.get_usb_serial()}")
           panda.reset(reconnect=False)
-        if not wait_for_internal_panda_boot():
+        time.sleep(0.5)
+        if not all(_wait_for_panda_serial(s, timeout=8.0, expect_bootstub=False) for s in panda_serials):
           cloudlog.error("Panda did not come back after first-run reset, trying again")
           continue
 
-      for p in pandas:
-        p.close()
     # TODO: wrap all panda exceptions in a base panda exception
     except (usb1.USBErrorNoDevice, usb1.USBErrorPipe):
       # a panda was disconnected while setting everything up. let's try again
@@ -264,6 +324,12 @@ def main() -> None:
     except Exception:
       cloudlog.exception("pandad.uncaught_exception")
       continue
+    finally:
+      for p in pandas:
+        try:
+          p.close()
+        except Exception:
+          pass
 
     first_run = False
 

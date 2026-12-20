@@ -234,6 +234,7 @@ class Panda:
     # B) slightly newer (~2 weeks after first C3's built) bootstubs
     #    have the panda type set in the USB bcdDevice
     # C) latest bootstubs also implement the endpoint for panda type
+    bcd = getattr(self._handle, "bcd_hw_type", None)
     self._bcd_hw_type = None
     ret = self._handle.controlRead(Panda.REQUEST_IN, 0xc1, 0, 0, 0x40)
     # rick - UNO to DOS for lite
@@ -301,7 +302,7 @@ class Panda:
 
   @classmethod
   def usb_connect(cls, serial, claim=True, no_error=False):
-    handle, usb_serial, bootstub = None, None, None
+    handle, usb_serial, bootstub, bcd_hw_type = None, None, None, None
     context = usb1.USBContext()
     context.open()
     try:
@@ -320,6 +321,9 @@ class Panda:
 
             usb_serial = this_serial
             bootstub = (device.getProductID() & 0xF0) == 0xe0
+            # Case B old bootstubs encode hw_type in bcdDevice high byte (usb.h device_desc[13])
+            bcd_hw = device.getbcdDevice() >> 8
+            bcd_hw_type = bytes([bcd_hw]) if bcd_hw != 0 else None
             handle = device.open()
             if sys.platform not in ("win32", "cygwin", "msys", "darwin"):
               handle.setAutoDetachKernelDriver(True)
@@ -334,6 +338,7 @@ class Panda:
     usb_handle = None
     if handle is not None:
       usb_handle = PandaUsbHandle(handle)
+      usb_handle.bcd_hw_type = bcd_hw_type
     else:
       context.close()
 
@@ -408,7 +413,7 @@ class Panda:
     # wait up to 15 seconds
     for _ in range(15*10):
       try:
-        self.connect(claim=False, wait=True)
+        self.connect(claim=False, wait=False)
         success = True
         break
       except Exception:
@@ -498,7 +503,7 @@ class Panda:
     dfu.recover()
 
     # reflash after recover
-    self.connect(True, True)
+    self.reconnect()
     self.flash()
     return True
 
@@ -631,13 +636,14 @@ class Panda:
 
   def get_type(self):
     ret = self._handle.controlRead(Panda.REQUEST_IN, 0xc1, 0, 0, 0x40)
+
+    # old bootstubs don't implement this endpoint, see comment in Panda.connect
+    if self._bcd_hw_type is not None and (ret is None or len(ret) != 1):
+      ret = self._bcd_hw_type
+
     # rick - UNO to DOS for lite
     if ret == bytearray(b'\x05'):
       ret = bytearray(b'\x06')
-
-    # old bootstubs don't implement this endpoint, see comment in Panda.device
-    if self._bcd_hw_type is not None and (ret is None or len(ret) != 1):
-      ret = self._bcd_hw_type
 
     return ret
 

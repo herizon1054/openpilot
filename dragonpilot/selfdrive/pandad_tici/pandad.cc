@@ -505,13 +505,23 @@ void pandad_main_thread(std::vector<std::string> serials) {
   }
   LOGW("connecting to pandas: %s", serials_str.c_str());
 
-  // connect to all provided serials
+  // connect to all provided serials (bounded so pandad exits back to pandad.py
+  // to repair USB permissions or re-enumerate if open keeps failing)
+  constexpr int max_connect_attempts = 50;  // ~5s
   std::vector<Panda *> pandas;
   for (int i = 0; i < serials.size() && !do_exit; /**/) {
-    Panda *p = connect(serials[i], i);
-    if (!p) {
+    Panda *p = nullptr;
+    for (int attempt = 0; attempt < max_connect_attempts && !do_exit; ++attempt) {
+      p = connect(serials[i], i);
+      if (p) {
+        break;
+      }
       util::sleep_for(100);
-      continue;
+    }
+    if (!p) {
+      LOGE("failed to connect to panda %s after %d attempts, exiting", serials[i].c_str(), max_connect_attempts);
+      do_exit = true;
+      break;
     }
 
     pandas.push_back(p);
