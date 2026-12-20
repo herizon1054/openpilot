@@ -4,8 +4,8 @@ dp - eGPU (chestnut) status, reduced to a single enum.
 The mici UI splits this across two widgets: a readiness icon on the home screen
 (layouts/home.py) and a four-state running icon in the onroad HUD
 (onroad/hud_renderer.py). tici/tizi show the onroad state on the border corners
-and the offroad readiness icon + label in the sidebar, using the same chestnut
-icons and ChestnutState as mici (cf. Candy0707/openpilot update). This module
+and offroad the sidebar home button becomes the chestnut icon, as in
+Candy0707/openpilot update sunnypilot sidebar. This module
 holds the state decisions only - no drawing - so they can be unit tested.
 """
 from enum import Enum
@@ -52,21 +52,6 @@ def egpu_status(usbgpu: bool, usbgpu_compiled: bool, usbgpu_active: bool | None,
   return EgpuStatus.RUNNING
 
 
-# Offroad sidebar display, keyed by ui_state.ChestnutState value. Icon names are
-# the mici chestnut assets; severity picks the label color in the sidebar.
-# DISCONNECTED draws nothing, matching mici home and the onroad corners.
-_CHESTNUT_DISPLAY = {
-  "ready":      ("icons_mici/chestnut_green.png",  "READY",   "good"),
-  "active":     ("icons_mici/chestnut_green.png",  "ACTIVE",  "good"),
-  "loading":    ("icons_mici/chestnut.png",        "LOADING", "loading"),
-  "uncompiled": ("icons_mici/chestnut_orange.png", "UNBUILT", "warning"),
-  "failed":     ("icons_mici/chestnut_orange.png", "FAILED",  "danger"),
-}
-
-
-def chestnut_display(state_value: str) -> tuple[str, str, str] | None:
-  """(icon path, label, severity) for a ChestnutState value, or None to hide."""
-  return _CHESTNUT_DISPLAY.get(state_value)
 
 
 # Onroad HUD text, mirroring moumou758 XL-devtest developer_ui EgpuElement
