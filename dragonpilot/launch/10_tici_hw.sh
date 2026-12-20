@@ -30,6 +30,9 @@ set_tici_hw() {
       # wait long while the panda is still coming up, short between confirmations
       if [ -n "$last" ]; then sleep 1; else sleep 3; fi
 
+      # dp - AGNOS 20.8 has no udev panda rule; open the panda's node to comma first
+      fix_panda_usb_perms
+
       # Only the internal panda exists here: the aux USB-C port isn't switched to
       # host mode until after this runs (see set_aux_panda), so a plain connect is
       # unambiguous - there is exactly one panda to read.
@@ -78,6 +81,28 @@ set_tici_hw() {
     export TICI_TRES=1
   fi
 }
+# dp - AGNOS 20.4+ removed udev and its 98-panda.rules (MODE 0666 for the panda's USB IDs).
+# New USB nodes are root-only (0600) until uevent-helper.service runs, and that only starts
+# After=multi-user.target, while comma.service (this script) starts right after boot.service.
+# Until then the comma user can't open the DOS (F4) panda over USB, so the MCU query read
+# UNKNOWN in set_tici_hw. Give back exactly what the old rule gave: 0666 on the panda's own IDs.
+fix_panda_usb_perms() {
+  local d vid pid node
+  for d in /sys/bus/usb/devices/*; do
+    [ -r "$d/idVendor" ] || continue
+    vid=$(cat "$d/idVendor" 2>/dev/null); pid=$(cat "$d/idProduct" 2>/dev/null)
+    case "$vid:$pid" in
+      bbaa:ddcc|bbaa:ddee|3801:ddcc|3801:ddee|0483:df11) ;;
+      *) continue ;;
+    esac
+    node=$(printf '/dev/bus/usb/%03d/%03d' "$(cat "$d/busnum")" "$(cat "$d/devnum")") || continue
+    if [ -e "$node" ] && { [ ! -r "$node" ] || [ ! -w "$node" ]; }; then
+      sudo chmod 666 "$node" 2>/dev/null
+    fi
+  done
+  return 0
+}
+
 # The aux USB-C port (a600000.ssusb) boots in OTG idle ("none"); a 2nd panda
 # plugged there only enumerates once the port is switched to USB host mode. Only
 # DOS (pandad_tici) supports a 2nd USB panda, so this runs for F4 only, and only

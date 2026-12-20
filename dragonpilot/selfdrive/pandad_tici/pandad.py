@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # simple pandad wrapper that updates the panda first
 import os
+import glob
 import usb1
 import time
 import signal
@@ -61,6 +62,82 @@ def flash_panda(panda_serial: str) -> Panda:
   return panda
 
 
+# dp - AGNOS 20.4+ removed udev, and with it 98-panda.rules (MODE 0666 for the panda's USB IDs).
+# A new USB node is now root-only (0600) until AGNOS's uevent-helper.service chmods it, and that
+# service only starts After=multi-user.target - but comma.service (openpilot) starts right after
+# boot.service, much earlier. In that window the comma user can't open the DOS (F4) panda, so
+# Panda.list() returns [] and the reset loop below starts. dplcc runs AGNOS 18.4, where udev
+# still applied the rule instantly. Fix up only the panda's own nodes, the same IDs the old rule
+# covered, and only when they aren't already accessible (the usual case costs no sudo call).
+PANDA_USB_IDS = {
+  ("bbaa", "ddcc"), ("bbaa", "ddee"),  # panda app / bootstub
+  ("3801", "ddcc"), ("3801", "ddee"),  # comma's registered VID (panda_tici Panda.USB_VIDS)
+  ("0483", "df11"),                    # STM32 DFU (recover)
+}
+USB_SYSFS_GLOB = "/sys/bus/usb/devices/*"
+USB_DEV_ROOT = "/dev/bus/usb"
+
+
+def _read_sysfs(path: str) -> str:
+  with open(path) as f:
+    return f.read().strip()
+
+
+def inaccessible_panda_usb_nodes(sysfs_glob: str = USB_SYSFS_GLOB, dev_root: str = USB_DEV_ROOT) -> list[str]:
+  nodes = []
+  for d in sorted(glob.glob(sysfs_glob)):
+    try:
+      ids = (_read_sysfs(f"{d}/idVendor").lower(), _read_sysfs(f"{d}/idProduct").lower())
+      if ids not in PANDA_USB_IDS:
+        continue
+      node = os.path.join(dev_root, f"{int(_read_sysfs(f'{d}/busnum')):03d}", f"{int(_read_sysfs(f'{d}/devnum')):03d}")
+    except (OSError, ValueError):
+      continue
+    if os.path.exists(node) and not os.access(node, os.R_OK | os.W_OK):
+      nodes.append(node)
+  return nodes
+
+
+def fix_panda_usb_permissions() -> None:
+  if not COMMA_HARDWARE:
+    return
+  nodes = inaccessible_panda_usb_nodes()
+  if not nodes:
+    return
+  cloudlog.warning(f"panda USB node(s) not accessible, fixing permissions: {nodes}")
+  try:
+    subprocess.run(["sudo", "chmod", "666", *nodes], check=False, timeout=5)
+  except Exception:
+    cloudlog.exception("pandad.fix_usb_permissions_failed")
+
+
+# dp - ported from dplcc (fb2bb9f, 2026-08-07); dp1.0 was based on dev-alpha's pandad.py and
+# never got it. After a GPIO reset the DOS (F4) panda needs a few seconds to re-enumerate on
+# USB. The old fixed 3 s sleep re-reset it before it came back on slower units, so the loop
+# never found a panda (UI: no panda). The H7 path got the same kind of fix in
+# openpilot/selfdrive/pandad/pandad.py (PANDA_BOOT_TIMEOUT).
+def wait_for_internal_panda_boot(timeout: float = 8.0, poll_interval: float = 0.5) -> bool:
+  """
+  After a GPIO reset, the internal panda takes a few seconds to boot its app.
+  Poll until it comes back in normal mode (not bootstub) instead of immediately
+  querying it and mistaking the reset boot window for a genuine firmware problem.
+  Returns True if the panda came back in normal (non-bootstub) mode.
+  """
+  attempts = max(1, int(timeout / poll_interval))
+  for _ in range(attempts):
+    fix_panda_usb_permissions()
+    panda_serials = Panda.list()
+    if len(panda_serials) >= 1:
+      try:
+        with Panda(panda_serials[0]) as p:
+          if not p.bootstub:
+            return True
+      except Exception:
+        pass
+    time.sleep(poll_interval)
+  return False
+
+
 def main() -> None:
   # signal pandad to close the relay and exit
   def signal_handler(signum, frame):
@@ -86,13 +163,20 @@ def main() -> None:
 
       # Handle missing internal panda
       if no_internal_panda_count > 0:
-        if no_internal_panda_count == 3:
+        if no_internal_panda_count >= 3:
           cloudlog.info("No pandas found, putting internal panda into DFU")
           HARDWARE.recover_internal_panda()
+          time.sleep(3)  # wait to come back up
         else:
           cloudlog.info("No pandas found, resetting internal panda")
           HARDWARE.reset_internal_panda()
-        time.sleep(3)  # wait to come back up
+          # Wait for the panda to boot back into its normal (non-bootstub) app
+          # before deciding whether it actually needs to be reflashed. Without
+          # this, we'd catch it mid-boot every time and flash unnecessarily.
+          wait_for_internal_panda_boot()
+
+      # dp - see fix_panda_usb_permissions(): AGNOS 20.8 has no udev panda rule
+      fix_panda_usb_permissions()
 
       # Flash all Pandas in DFU mode
       dfu_serials = PandaDFU.list()
