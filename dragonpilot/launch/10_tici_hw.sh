@@ -1,8 +1,8 @@
 # dp - TICI hardware detection (c3-0.11.1).
 #
 # Runs first (10_) because it exports TICI_HW / TICI_DOS / TICI_TRES that later
-# hooks and process_config depend on. set_aux_panda and mount_nvme are helpers
-# called from set_tici_hw, not registered hooks.
+# hooks and process_config depend on. set_aux_panda is a helper called from
+# set_tici_hw, not a registered hook.
 
 # Determine the panda MCU type (F4=DOS, H7=TRES) and set the TICI_* env vars.
 # The MCU type is a permanent hardware fact, so it is detected once and cached in
@@ -68,10 +68,9 @@ set_tici_hw() {
     fi
   fi
 
-  # --- apply: DOS (F4) also mounts the NVMe; TRES (H7) does not ---
+  # --- apply (外掛 NVMe 掛載已於 2026-12-20 刻意移除，見檔尾說明) ---
   if [ "$mcu" = "F4" ]; then
     echo "TICI (DOS) detected"
-    mount_nvme
     export TICI_DOS=1
     set_aux_panda              # DOS uses pandad_tici, which supports a 2nd (aux) USB panda
   else
@@ -103,34 +102,14 @@ set_aux_panda() {
   echo "no aux panda found; reverting USB-C port to device mode"
   echo none | sudo tee "$mode" >/dev/null 2>&1
 }
-mount_nvme() {
-  for i in $(seq 1 10); do
-    [ -b /dev/nvme0n1p1 ] && break
-    sleep 1
-  done
-
-  # Returns 0 (success) so the boot process continues without errors
-  if [ ! -b /dev/nvme0n1p1 ]; then
-    return 0
-  fi
-
-  # We assume /data/media/0/realdata exists per defaults
-  if ! mountpoint -q /data/media/0/realdata; then
-    mount /dev/nvme0n1p1 /data/media/0/realdata
-  fi
-
-  if mountpoint -q /data/media/0/realdata; then
-    OWNER="$(stat -c '%U' /data/media/0/realdata)"
-    GROUP="$(stat -c '%G' /data/media/0/realdata)"
-    PERM="$(stat -c '%a' /data/media/0/realdata)"
-
-    if [ "$OWNER" != "comma" ] || [ "$GROUP" != "comma" ]; then
-      chown comma:comma /data/media/0/realdata
-    fi
-
-    if [ "$PERM" != "755" ]; then
-      chmod 755 /data/media/0/realdata
-    fi
-  fi
-}
+# ============================================================================
+# [刻意移除] 外掛 NVMe 支援 — 2026-12-20，依 Merlin 要求移除
+# 原本行為：C3 DOS（panda F4）開機時呼叫 mount_nvme()，最多等 10 秒找
+#   /dev/nvme0n1p1，找到就掛載到 /data/media/0/realdata（loggerd log_root），
+#   並把擁有者/權限設成 comma:comma 755。
+# 移除後：realdata 一律是 /data 上的一般目錄，loggerd 自動建立、deleter 依
+#   /data 剩餘空間刪舊 segment；沒插 NVMe 的 DOS 開機不再空等 10 秒。
+# 注意：已裝 NVMe 的機器重開後不再掛載，NVMe 上的舊紀錄仍留在 NVMe 上，
+#   不會出現在 realdata。請勿在未確認需求前加回。
+# ============================================================================
 DP_LAUNCH_HOOKS="$DP_LAUNCH_HOOKS set_tici_hw"

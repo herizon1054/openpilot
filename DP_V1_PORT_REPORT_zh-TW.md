@@ -12,7 +12,7 @@
 | 裝置 | 識別 | panda | pandad | 安全碼 (safety) | 備註 |
 |---|---|---|---|---|---|
 | C3（comma three，TRES） | devicetree `tici`，panda MCU H7 | 上游 v1.0 `panda/`（tres） | 上游 `openpilot/selfdrive/pandad` | **v1.0 新 safety + ALKA 移植** | `10_tici_hw.sh` 匯出 `TICI_TRES=1` |
-| C3（comma three，DOS） | devicetree `tici`，panda MCU F4 | `panda_tici/`（F4 韌體） | `dragonpilot/selfdrive/pandad_tici`（USB，支援 aux panda） | **舊版 safety（dev-alpha，含 ALKA）**，見 §3 | `TICI_DOS=1`，自動掛 NVMe |
+| C3（comma three，DOS） | devicetree `tici`，panda MCU F4 | `panda_tici/`（F4 韌體） | `dragonpilot/selfdrive/pandad_tici`（USB，支援 aux panda） | **舊版 safety（dev-alpha，含 ALKA）**，見 §3 | `TICI_DOS=1` |
 | C3X | `tizi` | 上游 v1.0 | 上游 | v1.0 新 safety + ALKA | |
 | C4（comma four） | `mici` | 上游 v1.0（cuatro） | 上游 | v1.0 新 safety + ALKA | mici UI 已移植 ALKA 顯示、dashy QR 頁 |
 | C3L / C3XL（Lite，無 modem/喇叭/DM 鏡頭） | `tici` + I²C 0x10 無回應 → `LITE=1` | 依上列 TRES/DOS | 同上 | 同上 | 關閉 micd/soundd/dmonitoring，改用 `beepd`；免註冊；amplifier 關閉 |
