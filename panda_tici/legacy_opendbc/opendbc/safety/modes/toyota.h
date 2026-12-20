@@ -411,17 +411,20 @@ static safety_config toyota_init(uint16_t param) {
   const uint32_t TOYOTA_PARAM_LOCK_CTRL = 32UL << TOYOTA_PARAM_OFFSET;
   toyota_lock_ctrl = GET_FLAG(param, TOYOTA_PARAM_LOCK_CTRL);
 
+  toyota_alt_brake = GET_FLAG(param, TOYOTA_PARAM_ALT_BRAKE);
+  toyota_stock_longitudinal = GET_FLAG(param, TOYOTA_PARAM_STOCK_LONGITUDINAL);
+  toyota_lta = GET_FLAG(param, TOYOTA_PARAM_LTA);
+  toyota_dbc_eps_torque_factor = param & TOYOTA_EPS_FACTOR;
+
   // dp - auto brake hold
+  // must come after toyota_stock_longitudinal is read for THIS init: these are statics that
+  // survive across set_safety_hooks calls, so checking before the assignment used the
+  // previous session's value (stock-long session -> ABH stuck off; plain -> stock-long+ABH not forced off)
   const uint32_t TOYOTA_PARAM_AUTO_BRAKE_HOLD = 64UL << TOYOTA_PARAM_OFFSET;
   toyota_auto_brake_hold = GET_FLAG(param, TOYOTA_PARAM_AUTO_BRAKE_HOLD);
   if (toyota_stock_longitudinal || toyota_secoc) {
     toyota_auto_brake_hold = false;
   }
-
-  toyota_alt_brake = GET_FLAG(param, TOYOTA_PARAM_ALT_BRAKE);
-  toyota_stock_longitudinal = GET_FLAG(param, TOYOTA_PARAM_STOCK_LONGITUDINAL);
-  toyota_lta = GET_FLAG(param, TOYOTA_PARAM_LTA);
-  toyota_dbc_eps_torque_factor = param & TOYOTA_EPS_FACTOR;
 
   // upstream TX selection + dp features via tx_ext (lock_ctrl, long_filter)
   safety_config ret;

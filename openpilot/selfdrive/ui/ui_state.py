@@ -130,6 +130,9 @@ class UIState:
 
     # dp - ALKA
     self.dp_alka_active: bool = False
+    # dp - Toyota auto brake hold: force the display on while holding, whatever the display mode
+    # (from dplcc ui_state.py), so the "Auto Brake Hold Active" alert can be seen
+    self.dp_ui_auto_brake_hold_active: bool = False
 
 
     # dp - apply every declared UI param as an attribute named after its param key
@@ -251,6 +254,13 @@ class UIState:
     if self.sm.updated["carState"]:
       self.dp_ui_display_mode_cruise_available = self.sm["carState"].cruiseState.available
       self.dp_ui_display_mode_cruise_enabled = self.sm["carState"].cruiseState.enabled
+
+    # dp - Toyota auto brake hold: selfdrived publishes onroadEvents as soon as the event set changes
+    # (otherwise once a second), so just look for autoBrakeHold in it
+    if not self.started:
+      self.dp_ui_auto_brake_hold_active = False
+    elif self.sm.updated["onroadEvents"]:
+      self.dp_ui_auto_brake_hold_active = any(str(e.name) == "autoBrakeHold" for e in self.sm["onroadEvents"])
 
   def _update_chestnut_state(self) -> None:
     detected = self.sm["deviceState"].chestnutPresent
@@ -416,6 +426,11 @@ class Device:
     # 0 stock behaviour or ignition is off
     if ui_state.dp_ui_display_mode == 0 or not ignition:
       return ignition
+
+    # dp - Toyota auto brake hold active: force display on in every display mode;
+    # back to the mode's own state once the hold releases
+    if ui_state.dp_ui_auto_brake_hold_active:
+      return True
 
     # 1 MAIN+ - ACC MAIN on = Display ON
     if ui_state.dp_ui_display_mode == 1:

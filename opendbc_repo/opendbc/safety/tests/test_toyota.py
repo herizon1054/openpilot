@@ -388,11 +388,11 @@ class TestToyotaAutoBrakeHoldSafety(TestToyotaSafetyTorque):
 
   FWD_BLACKLISTED_ADDRS = {2: [0x2E4, 0x412, 0x191, 0x343, 0x344]}
 
-  def setUp(self):
-    self.packer = CANPackerSafety("toyota_nodsu_pt_generated")
-    self.safety = libsafety_py.libsafety
-    self.safety.set_safety_hooks(CarParams.SafetyModel.toyota, self.EPS_SCALE | ToyotaSafetyFlags.AUTO_BRAKE_HOLD)
-    self.safety.init_tests()
+  # dp1.0: common.CarSafetyTest.setUp builds the packer and safety hooks from DBC/SAFETY_PARAM
+  # (dplcc's older test API built them here with CANPackerSafety, which this file doesn't import)
+  @property
+  def SAFETY_PARAM(self):
+    return self.EPS_SCALE | ToyotaSafetyFlags.AUTO_BRAKE_HOLD
 
   def _pre_collision_2_msg(self, decel=0., pbrtrgr=0):
     return self.packer.make_can_msg_safety("PRE_COLLISION_2", 0, {"DSS1GDRV": decel, "PBRTRGR": pbrtrgr})
@@ -419,17 +419,36 @@ class TestToyotaAutoBrakeHoldOffSafety(TestToyotaSafetyTorque):
 class TestToyotaAutoBrakeHoldStockLongSafety(TestToyotaStockLongitudinalBase, TestToyotaSafetyTorque):
   """Stock longitudinal forces the feature off even with the flag set"""
 
-  def setUp(self):
-    self.packer = CANPackerSafety("toyota_nodsu_pt_generated")
-    self.safety = libsafety_py.libsafety
-    self.safety.set_safety_hooks(CarParams.SafetyModel.toyota,
-                                 self.EPS_SCALE | ToyotaSafetyFlags.STOCK_LONGITUDINAL | ToyotaSafetyFlags.AUTO_BRAKE_HOLD)
-    self.safety.init_tests()
+  @property
+  def SAFETY_PARAM(self):
+    return self.EPS_SCALE | ToyotaSafetyFlags.STOCK_LONGITUDINAL | ToyotaSafetyFlags.AUTO_BRAKE_HOLD
 
   def test_auto_brake_hold_stock_long(self):
     self.safety.init_tests()
     self._rx(self._speed_msg(0))
     self.assertEqual(0, self.safety.safety_fwd_hook(2, 0x344))
+
+
+class TestToyotaAutoBrakeHoldInitOrder(unittest.TestCase):
+  """dp - the stock-long override must use THIS init's flags, not the previous session's
+  (panda keeps safety state across set_safety_hooks calls while the car is off)"""
+  EPS_SCALE = 73
+
+  def _hooks(self, param):
+    safety = libsafety_py.libsafety
+    safety.set_safety_hooks(CarParams.SafetyModel.toyota, param)
+    safety.init_tests()
+    return safety
+
+  def test_abh_after_stock_long_session(self):
+    self._hooks(self.EPS_SCALE | ToyotaSafetyFlags.STOCK_LONGITUDINAL)
+    safety = self._hooks(self.EPS_SCALE | ToyotaSafetyFlags.AUTO_BRAKE_HOLD)
+    self.assertEqual(-1, safety.safety_fwd_hook(2, 0x344))
+
+  def test_stock_long_abh_after_plain_session(self):
+    self._hooks(self.EPS_SCALE)
+    safety = self._hooks(self.EPS_SCALE | ToyotaSafetyFlags.STOCK_LONGITUDINAL | ToyotaSafetyFlags.AUTO_BRAKE_HOLD)
+    self.assertEqual(0, safety.safety_fwd_hook(2, 0x344))
 
 
 if __name__ == "__main__":
