@@ -1,3 +1,4 @@
+import math
 import shutil
 import threading
 import time
@@ -5,7 +6,8 @@ import time
 import raylib_nb as rl
 from dataclasses import dataclass
 from openpilot.common.constants import CV
-from openpilot.selfdrive.ui.ui_state import ui_state, UIStatus
+from openpilot.common.filter_simple import FirstOrderFilter
+from openpilot.selfdrive.ui.ui_state import ui_state, UIStatus, ChestnutState
 from openpilot.system.ui.lib.application import gui_app, FontWeight
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.lib.text_measure import measure_text_cached
@@ -21,6 +23,13 @@ PERF_FONT_SIZE = 50
 PERF_PADDING = 14
 PERF_MARGIN_BOTTOM = 0
 PERF_BG_COLOR = rl.Color(0, 0, 0, 160)
+
+# dp - eGPU (chestnut) HUD icon, same logic as the mici HUD _draw_model_source
+# (cf. Candy0707 update / moumou758 XL-devtest): green while the big model is
+# active, pulsing white while loading, orange when unbuilt/failed; loading
+# stays up, other states fade out after EGPU_ICON_PERSISTENCE seconds.
+EGPU_ICON_PERSISTENCE = 2.5  # seconds, matches mici SET_SPEED_PERSISTENCE
+EGPU_ICON_HEIGHT = 54        # mici HUD is 36px on the small screen; tici/tizi scale up
 
 
 @dataclass(frozen=True)
@@ -83,6 +92,18 @@ class HudRenderer(Widget):
     self._perf_thread = threading.Thread(target=self._perf_update_loop, daemon=True)
     self._perf_thread.start()
 
+    # dp - eGPU (chestnut) icon textures, mici HUD proportions scaled to tici/tizi
+    self._egpu_imgs = {
+      ChestnutState.LOADING: gui_app.texture("icons_mici/chestnut.png", 72, EGPU_ICON_HEIGHT),
+      ChestnutState.ACTIVE: gui_app.texture("icons_mici/chestnut_green.png", 72, EGPU_ICON_HEIGHT),
+      ChestnutState.UNCOMPILED: gui_app.texture("icons_mici/chestnut_orange.png", 92, EGPU_ICON_HEIGHT),
+      ChestnutState.FAILED: gui_app.texture("icons_mici/chestnut_orange.png", 92, EGPU_ICON_HEIGHT),
+    }
+    self._egpu_icon_state: ChestnutState | None = None
+    self._egpu_fade_time: float = 0
+    self._egpu_alpha_filter = FirstOrderFilter(0.0, 0.1, 1 / gui_app.target_fps)
+    self._egpu_engaged = False
+
   def _update_state(self) -> None:
     """Update HUD state based on car state and controls state."""
     sm = ui_state.sm
@@ -134,6 +155,40 @@ class HudRenderer(Widget):
 
     # dp - perf info bar instead of torque bar (dplcc)
     self._draw_performance_info(rect)
+
+    # dp - eGPU (chestnut) status icon, bottom-left above the perf bar
+    self._draw_egpu_icon(rect)
+
+  def _draw_egpu_icon(self, rect: rl.Rectangle) -> None:
+    # dp - mirror mici HUD _draw_model_source: only loading/active/unbuilt/failed
+    # draw anything; READY and DISCONNECTED stay hidden onroad (the border
+    # corners and the offroad sidebar already carry those).
+    state = ui_state.chestnut_state
+    engaged = ui_state.status == UIStatus.ENGAGED
+    if engaged != self._egpu_engaged:
+      self._egpu_fade_time = rl.get_time() if engaged else 0
+    self._egpu_engaged = engaged
+
+    img = self._egpu_imgs.get(state)
+    if img is None:
+      self._egpu_icon_state = None
+      self._egpu_alpha_filter.update(False)
+      return
+
+    if state != self._egpu_icon_state:
+      self._egpu_fade_time = rl.get_time()
+      self._egpu_icon_state = state
+
+    loading = state == ChestnutState.LOADING
+    visible = loading or rl.get_time() - self._egpu_fade_time < EGPU_ICON_PERSISTENCE
+    alpha = self._egpu_alpha_filter.update(visible)
+    if alpha < 1e-2:
+      return
+
+    opacity = 0.35 + 0.65 * (0.5 - 0.5 * math.cos(rl.get_time() * 6.0)) if loading else 1.0
+    perf_bar_height = PERF_FONT_SIZE + 2 * PERF_PADDING
+    pos = rl.Vector2(rect.x + 24, rect.y + rect.height - perf_bar_height - 14 - img.height)
+    rl.draw_texture_ex(img, pos, 0.0, 1.0, rl.Color(255, 255, 255, int(255 * opacity * alpha)))
 
   def _draw_set_speed(self, rect: rl.Rectangle) -> None:
     """Draw the MAX speed indicator box."""
