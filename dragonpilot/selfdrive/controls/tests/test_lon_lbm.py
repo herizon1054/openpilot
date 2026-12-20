@@ -1,6 +1,6 @@
 import types
 
-from dragonpilot.selfdrive.controls.lib.lbm import LBM
+from dragonpilot.selfdrive.controls.lib.lon_lbm import LBM
 
 
 def sm(brake_prob=0.0, hard_brake=False, v_ego=20.0, have_probs=True):

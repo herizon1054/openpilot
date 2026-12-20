@@ -45,7 +45,7 @@ from openpilot.selfdrive.modeld.fill_model_msg import fill_model_msg, fill_drivi
 from openpilot.selfdrive.modeld.constants import ModelConstants, Plan
 from openpilot.selfdrive.modeld.helpers import MODELS_DIR, chestnut_present, chestnut_compiled, modeld_pkl_path, load_oob, wait_for_chestnut
 from dragonpilot.selfdrive.modeld.probe_desire import probe_desire_override
-from dragonpilot.selfdrive.controls.lib.road_edge_detector import RoadEdgeDetector
+from dragonpilot.selfdrive.controls.lib.lat_road_edge import RoadEdgeDetector
 
 SEND_RAW_PRED = os.getenv('SEND_RAW_PRED')
 

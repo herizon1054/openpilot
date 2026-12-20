@@ -49,7 +49,7 @@ class TestALKALatActive(unittest.TestCase):
 
   def _compute_alka_active(self, alka_enabled, lkas_on, gear_ok, calibrated, seatbelt_unlatched, door_open):
     """Compute alka_active via the real Alka class (min_speed 0 = no speed gate)."""
-    from dragonpilot.selfdrive.controls.lib.alka import Alka
+    from dragonpilot.selfdrive.controls.lib.lat_alka import Alka
     alka = Alka(enabled=alka_enabled, min_speed_ms=0.0)
     return alka.update(0.0, lkas_on, gear_ok, calibrated, seatbelt_unlatched, door_open)
 
@@ -251,7 +251,7 @@ class TestALKAAllConditions(unittest.TestCase):
       (True, True, True, False, True, True, False),      # Not calibrated + seatbelt + door
     ]
 
-    from dragonpilot.selfdrive.controls.lib.alka import Alka
+    from dragonpilot.selfdrive.controls.lib.lat_alka import Alka
     for alka_enabled, lkas_on, gear_ok, calibrated, seatbelt_unlatched, door_open, expected in test_cases:
       alka = Alka(enabled=alka_enabled, min_speed_ms=0.0)
       alka_active = alka.update(0.0, lkas_on, gear_ok, calibrated, seatbelt_unlatched, door_open)
@@ -287,14 +287,14 @@ class TestALKASpeedGate(unittest.TestCase):
   """Test the real ALKA minimum-enable-speed gate from drive_helpers."""
 
   def test_gate_off_when_min_speed_zero(self):
-    from dragonpilot.selfdrive.controls.lib.alka import alka_speed_gate
+    from dragonpilot.selfdrive.controls.lib.lat_alka import alka_speed_gate
     # 0 disables the gate -> always allowed, regardless of speed or prev state
     self.assertTrue(alka_speed_gate(0.0, 0.0, False))
     self.assertTrue(alka_speed_gate(0.0, 0.0, True))
     self.assertTrue(alka_speed_gate(50.0, 0.0, False))
 
   def test_gate_activates_at_threshold(self):
-    from dragonpilot.selfdrive.controls.lib.alka import alka_speed_gate
+    from dragonpilot.selfdrive.controls.lib.lat_alka import alka_speed_gate
     from openpilot.common.constants import CV
     min_ms = 20 * CV.KPH_TO_MS
     # previously off, below threshold -> stays off
@@ -304,7 +304,7 @@ class TestALKASpeedGate(unittest.TestCase):
     self.assertTrue(alka_speed_gate(25 * CV.KPH_TO_MS, min_ms, False))
 
   def test_gate_hysteresis_holds_on(self):
-    from dragonpilot.selfdrive.controls.lib.alka import alka_speed_gate
+    from dragonpilot.selfdrive.controls.lib.lat_alka import alka_speed_gate
     from openpilot.common.constants import CV
     min_ms = 20 * CV.KPH_TO_MS
     # once on, stays on down to (X - 2 km/h)
@@ -314,7 +314,7 @@ class TestALKASpeedGate(unittest.TestCase):
     self.assertFalse(alka_speed_gate(17.9 * CV.KPH_TO_MS, min_ms, True))
 
   def test_gate_no_flicker_at_threshold(self):
-    from dragonpilot.selfdrive.controls.lib.alka import alka_speed_gate
+    from dragonpilot.selfdrive.controls.lib.lat_alka import alka_speed_gate
     from openpilot.common.constants import CV
     min_ms = 20 * CV.KPH_TO_MS
     # hovering at 19.5 km/h: latched state decides, no oscillation
@@ -326,14 +326,14 @@ class TestAlkaClass(unittest.TestCase):
   """Test the stateful Alka class (enabled short-circuit + hysteresis latch)."""
 
   def test_disabled_never_active(self):
-    from dragonpilot.selfdrive.controls.lib.alka import Alka
+    from dragonpilot.selfdrive.controls.lib.lat_alka import Alka
     alka = Alka(enabled=False, min_speed_ms=0.0)
     # even with all conditions satisfied, a disabled instance stays inactive
     self.assertFalse(alka.update(30.0, True, True, True, False, False))
     self.assertFalse(alka.active)
 
   def test_hysteresis_latch_across_updates(self):
-    from dragonpilot.selfdrive.controls.lib.alka import Alka
+    from dragonpilot.selfdrive.controls.lib.lat_alka import Alka
     from openpilot.common.constants import CV
     alka = Alka(enabled=True, min_speed_ms=20 * CV.KPH_TO_MS)
     conds = dict(lkas_on=True, gear_ok=True, calibrated=True, seatbelt_unlatched=False, door_open=False)
@@ -345,7 +345,7 @@ class TestAlkaClass(unittest.TestCase):
     self.assertFalse(alka.update(17.5 * CV.KPH_TO_MS, **conds))
 
   def test_off_when_min_speed_zero(self):
-    from dragonpilot.selfdrive.controls.lib.alka import Alka
+    from dragonpilot.selfdrive.controls.lib.lat_alka import Alka
     alka = Alka(enabled=True, min_speed_ms=0.0)
     # min_speed 0 = no gate: active from standstill when other conditions hold
     self.assertTrue(alka.update(0.0, True, True, True, False, False))
@@ -395,7 +395,7 @@ def _chimes(states):
 def test_speed_gate_crossing_is_silent():
   """Stop-and-go below the min-enable speed must not chime. active toggles (correct, it
   stops steering); armed must not, because the driver did nothing."""
-  from dragonpilot.selfdrive.controls.lib.alka import Alka
+  from dragonpilot.selfdrive.controls.lib.lat_alka import Alka
   a = Alka(enabled=True, min_speed_ms=8.33)          # 30 km/h
   profile = [12.0] * 5 + [3.0] * 5 + [12.0] * 5 + [3.0] * 5 + [12.0] * 5
   states = _drive(a, profile)
@@ -405,7 +405,7 @@ def test_speed_gate_crossing_is_silent():
 
 def test_acc_main_toggle_still_chimes():
   """The one thing the driver actually does must still be announced."""
-  from dragonpilot.selfdrive.controls.lib.alka import Alka
+  from dragonpilot.selfdrive.controls.lib.lat_alka import Alka
   a = Alka(enabled=True, min_speed_ms=0.0)
   armed = [a.update(20.0, on, gear_ok=True, calibrated=True,
                     seatbelt_unlatched=False, door_open=False) or a.armed
@@ -414,7 +414,7 @@ def test_acc_main_toggle_still_chimes():
 
 
 def test_armed_is_false_when_feature_disabled():
-  from dragonpilot.selfdrive.controls.lib.alka import Alka
+  from dragonpilot.selfdrive.controls.lib.lat_alka import Alka
   a = Alka(enabled=False, min_speed_ms=0.0)
   a.update(20.0, True, gear_ok=True, calibrated=True, seatbelt_unlatched=False, door_open=False)
   assert a.armed is False

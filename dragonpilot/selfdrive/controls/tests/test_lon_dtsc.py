@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from dragonpilot.selfdrive.controls.lib.dtsc import DTSC
+from dragonpilot.selfdrive.controls.lib.lon_dtsc import DTSC
 from openpilot.common.test import OpenpilotTestCase
 from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import T_IDXS as T_IDXS_MPC
 from openpilot.selfdrive.modeld.constants import ModelConstants
@@ -18,7 +18,7 @@ class _FakeParams:
 
 
 def _dtsc(enabled):
-  with patch('dragonpilot.selfdrive.controls.lib.dtsc.Params', lambda: _FakeParams(enabled)):
+  with patch('dragonpilot.selfdrive.controls.lib.lon_dtsc.Params', lambda: _FakeParams(enabled)):
     return DTSC()
 
 

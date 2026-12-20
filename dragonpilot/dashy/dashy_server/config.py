@@ -36,7 +36,7 @@ _HERE = os.path.dirname(__file__)
 DEFAULT_DIR = os.path.realpath(os.environ.get("DASHY_DATA_DIR") or (os.path.join(_HERE, '..', '..') if PC else '/data/media/0/realdata'))
 # dp training logs (accel_log.csv, ...) live in a dedicated dir OUTSIDE the drive-log dir,
 # so they don't collide with loggerd's uploader/deleter (which walk realdata as segment
-# dirs). DP_LOG_DIR overrides it (tests). Must match accel_logger.py's LOG_DIR on device.
+# dirs). DP_LOG_DIR overrides it (tests). Must match lon_accel_logger.py's LOG_DIR on device.
 DP_LOG_DIR = os.path.realpath(os.environ.get("DP_LOG_DIR") or (os.path.join(_HERE, '..', '..') if PC else '/data/media/0/dp_logs'))
 # Built web assets live at <dashy>/web/dist (this package is <dashy>/dashy_server).
 WEB_DIST_PATH = os.path.realpath(os.path.join(_HERE, '..', 'web', 'dist'))

@@ -3,7 +3,7 @@ from openpilot.common.constants import CV
 from openpilot.common.realtime import DT_MDL
 import time
 
-from dragonpilot.selfdrive.controls.lib.lane_turn_desire import LaneTurnController
+from dragonpilot.selfdrive.controls.lib.lat_ltd import LaneTurnController
 
 LaneChangeState = log.LaneChangeState
 LaneChangeDirection = log.LaneChangeDirection

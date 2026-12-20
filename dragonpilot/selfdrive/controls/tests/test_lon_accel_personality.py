@@ -1,6 +1,6 @@
 from unittest.mock import patch
 
-from dragonpilot.selfdrive.controls.lib.accel_personality import (
+from dragonpilot.selfdrive.controls.lib.lon_accel_personality import (
   AccelPersonality, AccelPersonalityController, A_MAX_BP, A_MAX_V)
 from openpilot.common.test import OpenpilotTestCase
 
@@ -25,7 +25,7 @@ class _FakeParams:
 
 
 def _controller(personality=1, enabled=True, v_cruise=0.0):
-  with patch('dragonpilot.selfdrive.controls.lib.accel_personality.Params', lambda: _FakeParams(personality, enabled)):
+  with patch('dragonpilot.selfdrive.controls.lib.lon_accel_personality.Params', lambda: _FakeParams(personality, enabled)):
     c = AccelPersonalityController()
   c._v_cruise = v_cruise
   return c

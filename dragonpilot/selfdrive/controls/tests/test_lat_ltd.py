@@ -1,11 +1,11 @@
 from unittest.mock import patch
 
 from openpilot.cereal import log
-from dragonpilot.selfdrive.controls.lib.lane_turn_desire import LaneTurnController
+from dragonpilot.selfdrive.controls.lib.lat_ltd import LaneTurnController
 
 
 def make_ltd():
-  with patch("dragonpilot.selfdrive.controls.lib.lane_turn_desire.Params") as mock_params:
+  with patch("dragonpilot.selfdrive.controls.lib.lat_ltd.Params") as mock_params:
     mock_params.return_value.get_bool.return_value = True
     mock_params.return_value.get.return_value = 20
     return LaneTurnController()

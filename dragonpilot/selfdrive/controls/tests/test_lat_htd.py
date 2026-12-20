@@ -1,11 +1,11 @@
 import time
 from unittest.mock import patch
 
-from dragonpilot.selfdrive.controls.lib.human_turn_detection import HumanTurnDetection, HTDState
+from dragonpilot.selfdrive.controls.lib.lat_htd import HumanTurnDetection, HTDState
 
 
 def make_htd():
-  with patch("dragonpilot.selfdrive.controls.lib.human_turn_detection.Params"):
+  with patch("dragonpilot.selfdrive.controls.lib.lat_htd.Params"):
     htd = HumanTurnDetection()
   htd._enabled = True
   htd._last_params_read = time.monotonic() + 100  # avoid param refresh

@@ -13,9 +13,9 @@ from openpilot.common.swaglog import cloudlog
 from opendbc.car.car_helpers import interfaces
 from opendbc.car.vehicle_model import VehicleModel
 from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature
-from dragonpilot.selfdrive.controls.lib.alka import Alka
-from dragonpilot.selfdrive.controls.lib.human_turn_detection import HumanTurnDetection, HTDState
-from dragonpilot.selfdrive.controls.lib.dp_lane_centering import DpLaneCentering
+from dragonpilot.selfdrive.controls.lib.lat_alka import Alka
+from dragonpilot.selfdrive.controls.lib.lat_htd import HumanTurnDetection, HTDState
+from dragonpilot.selfdrive.controls.lib.lat_lane_centering import DpLaneCentering
 from openpilot.selfdrive.controls.lib.latcontrol import LatControl
 from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD

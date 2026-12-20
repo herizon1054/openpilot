@@ -15,14 +15,14 @@ from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import T_IDX
 from openpilot.selfdrive.controls.lib.drive_helpers import CONTROL_N, get_accel_from_plan, should_stop
 from openpilot.selfdrive.car.cruise import V_CRUISE_MAX, V_CRUISE_UNSET
 from openpilot.common.swaglog import cloudlog
-from dragonpilot.selfdrive.controls.lib.acm import ACM
-from dragonpilot.selfdrive.controls.lib.lbm import LBM
-from dragonpilot.selfdrive.controls.lib.apm import APM
+from dragonpilot.selfdrive.controls.lib.lon_acm import ACM
+from dragonpilot.selfdrive.controls.lib.lon_lbm import LBM
+from dragonpilot.selfdrive.controls.lib.lon_apm import APM
 from dragonpilot.selfdrive.controls.lib.dp_lon_params import DP_LON
 
-from dragonpilot.selfdrive.controls.lib.accel_personality import AccelPersonalityController
-from dragonpilot.selfdrive.controls.lib.accel_logger import AccelLogger
-from dragonpilot.selfdrive.controls.lib.dtsc import DTSC
+from dragonpilot.selfdrive.controls.lib.lon_accel_personality import AccelPersonalityController
+from dragonpilot.selfdrive.controls.lib.lon_accel_logger import AccelLogger
+from dragonpilot.selfdrive.controls.lib.lon_dtsc import DTSC
 from openpilot.system.opview.common import ExpCommandReader  # opview 動態E2E模式-OSM判定
 
 J_CRUISE_VALS = [1.6, 1.2, 0.8, 0.6]

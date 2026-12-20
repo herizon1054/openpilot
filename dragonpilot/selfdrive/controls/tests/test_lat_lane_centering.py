@@ -1,4 +1,4 @@
-"""dp_lane_centering.py 的參數讀取/預設值 glue 邏輯測試。
+"""lat_lane_centering.py 的參數讀取/預設值 glue 邏輯測試。
 
 核心置中演算法本身的測試在
 openpilot/selfdrive/controls/tests/test_lane_centering.py，這裡只驗證
@@ -7,7 +7,7 @@ DpLaneCentering 對 dp_ 參數的讀取、型別轉換與預設值處理是否�
 """
 import types
 
-from dragonpilot.selfdrive.controls.lib.dp_lane_centering import DpLaneCentering
+from dragonpilot.selfdrive.controls.lib.lat_lane_centering import DpLaneCentering
 
 
 class _FakeParams:

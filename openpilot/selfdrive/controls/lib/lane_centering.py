@@ -40,7 +40,7 @@
 #            100% 可完全讓給 E2E 模型，0% 則完全不讓出。
 #
 # dplcc 專屬的 dp_ 參數讀取、啟用條件等 glue 邏輯，請見：
-#   dragonpilot/selfdrive/controls/lib/dp_lane_centering.py
+#   dragonpilot/selfdrive/controls/lib/lat_lane_centering.py
 # =====================================================================
 from openpilot.cereal import log
 import numpy as np

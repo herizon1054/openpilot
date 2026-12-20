@@ -1,6 +1,6 @@
 # 對應核心演算法：openpilot.selfdrive.controls.lib.lane_centering（Blendful 優化版）
-# 這裡只測試「純演算法」層本身，dp_lane_centering.py 的參數讀取/預設值
-# glue 邏輯測試請見 dragonpilot/selfdrive/controls/lib/tests/test_dp_lane_centering.py
+# 這裡只測試「純演算法」層本身，lat_lane_centering.py 的參數讀取/預設值
+# glue 邏輯測試請見 dragonpilot/selfdrive/controls/tests/test_lat_lane_centering.py
 from types import SimpleNamespace
 
 import numpy as np

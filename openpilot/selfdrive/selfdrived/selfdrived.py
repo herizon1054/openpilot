@@ -25,7 +25,7 @@ from openpilot.selfdrive.selfdrived.alertmanager import AlertManager, set_offroa
 
 from openpilot.common.version import get_build_metadata
 from openpilot.common.hardware import HARDWARE
-from dragonpilot.selfdrive.controls.lib.alka import alka_enabled
+from dragonpilot.selfdrive.controls.lib.lat_alka import alka_enabled
 
 
 REPLAY = "REPLAY" in os.environ

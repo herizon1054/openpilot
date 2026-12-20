@@ -4,7 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from opendbc.car.structs import car
-from dragonpilot.selfdrive.controls.lib.accel_logger import _should_log, AccelLogger, LOG_HEADER
+from dragonpilot.selfdrive.controls.lib.lon_accel_logger import _should_log, AccelLogger, LOG_HEADER
 from openpilot.common.test import OpenpilotTestCase
 
 
