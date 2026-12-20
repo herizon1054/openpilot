@@ -1,3 +1,4 @@
+import math
 import raylib_nb as rl
 import time
 from dataclasses import dataclass
@@ -9,6 +10,7 @@ from openpilot.system.ui.lib.multilang import tr, tr_noop
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.widgets import Widget
 from dragonpilot.selfdrive.ui.dashy_qr import DashyQR
+from dragonpilot.selfdrive.ui.lib.egpu_status import chestnut_display  # dp
 
 SIDEBAR_WIDTH = 300
 METRIC_HEIGHT = 126
@@ -77,6 +79,12 @@ class Sidebar(Widget):
     self._flag_img = gui_app.texture("images/button_flag.png", HOME_BTN.width, HOME_BTN.height)
     self._settings_img = gui_app.texture("images/button_settings.png", SETTINGS_BTN.width, SETTINGS_BTN.height)
     self._mic_img = gui_app.texture("icons/microphone.png", 30, 30)
+    # dp - eGPU (chestnut) readiness icons, same assets/sizes as the mici home screen
+    self._egpu_imgs = {
+      "icons_mici/chestnut_green.png": gui_app.texture("icons_mici/chestnut_green.png", 54, 40),
+      "icons_mici/chestnut.png": gui_app.texture("icons_mici/chestnut.png", 68, 40),
+      "icons_mici/chestnut_orange.png": gui_app.texture("icons_mici/chestnut_orange.png", 68, 40),
+    }
     self._mic_indicator_rect = rl.Rectangle(0, 0, 0, 0)
 
     # QR code for dashy
@@ -102,6 +110,7 @@ class Sidebar(Widget):
 
     self._draw_buttons(rect)
     self._draw_network_indicator(rect)
+    self._draw_egpu_indicator(rect)
     self._draw_metrics(rect)
 
   def _update_state(self):
@@ -208,6 +217,30 @@ class Sidebar(Widget):
     text_y = rect.y + 247
     text_pos = rl.Vector2(rect.x + 58, text_y)
     rl.draw_text_ex(self._font_regular, tr(self._net_type), text_pos, FONT_SIZE, 0, Colors.WHITE)
+
+  def _draw_egpu_indicator(self, rect: rl.Rectangle):
+    # dp - eGPU (chestnut) icon + status for tici/tizi, mirroring the mici home
+    # screen: green ready/active, pulsing white while loading, orange when the
+    # big model is unbuilt or failed, nothing when no chestnut is attached.
+    display = chestnut_display(ui_state.chestnut_state.value)
+    if display is None:
+      return
+    icon_path, label, severity = display
+    img = self._egpu_imgs[icon_path]
+
+    # sits in the gap between the network type text (y=247) and the first metric (y=338)
+    icon_pos = rl.Vector2(rect.x + 40, rect.y + 290)
+    tint = Colors.WHITE
+    if severity == "loading":
+      alpha = 0.35 + 0.65 * (0.5 - 0.5 * math.cos(rl.get_time() * 6.0))
+      tint = rl.Color(255, 255, 255, int(255 * alpha))
+    rl.draw_texture_ex(img, icon_pos, 0.0, 1.0, tint)
+
+    color = {"good": Colors.GOOD, "loading": Colors.WHITE,
+             "warning": Colors.WARNING, "danger": Colors.DANGER}[severity]
+    text = tr(label)  # icon already says eGPU; "eGPU UNBUILT" would overflow the 300px sidebar
+    text_pos = rl.Vector2(rect.x + 40 + 68 + 14, rect.y + 290 + (40 - FONT_SIZE) / 2)
+    rl.draw_text_ex(self._font_bold, text, text_pos, FONT_SIZE, 0, color)
 
   def _draw_metrics(self, rect: rl.Rectangle):
     metrics = [(self._temp_status, 338), (self._panda_status, 496)]

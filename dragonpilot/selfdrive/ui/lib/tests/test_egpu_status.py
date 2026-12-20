@@ -1,6 +1,6 @@
 import unittest
 
-from dragonpilot.selfdrive.ui.lib.egpu_status import EgpuStatus, egpu_status
+from dragonpilot.selfdrive.ui.lib.egpu_status import EgpuStatus, chestnut_display, egpu_status
 
 
 def status(**kw):
@@ -57,6 +57,29 @@ class TestEgpuStatus(unittest.TestCase):
     # a never-built model is the more actionable message
     self.assertEqual(status(usbgpu_compiled=False, usbgpu_active=False),
                      EgpuStatus.NOT_COMPILED)
+
+
+class TestChestnutDisplay(unittest.TestCase):
+  def test_disconnected_draws_nothing(self):
+    self.assertIsNone(chestnut_display("disconnected"))
+    self.assertIsNone(chestnut_display("bogus"))
+
+  def test_ready_and_active_are_green(self):
+    for state, label in (("ready", "READY"), ("active", "ACTIVE")):
+      icon, got_label, severity = chestnut_display(state)
+      self.assertEqual(icon, "icons_mici/chestnut_green.png")
+      self.assertEqual(got_label, label)
+      self.assertEqual(severity, "good")
+
+  def test_loading_pulses_white(self):
+    self.assertEqual(chestnut_display("loading"),
+                     ("icons_mici/chestnut.png", "LOADING", "loading"))
+
+  def test_uncompiled_and_failed_are_orange(self):
+    self.assertEqual(chestnut_display("uncompiled"),
+                     ("icons_mici/chestnut_orange.png", "UNBUILT", "warning"))
+    self.assertEqual(chestnut_display("failed"),
+                     ("icons_mici/chestnut_orange.png", "FAILED", "danger"))
 
 
 if __name__ == "__main__":
