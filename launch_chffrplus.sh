@@ -3,7 +3,7 @@
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null && pwd )"
 
 source "$DIR/launch_env.sh"
-export Lite=1
+export LITE=1
 # dp - feature launch hooks.
 #
 # A feature ships ONE file, dragonpilot/launch/NN_<name>.sh, containing its
