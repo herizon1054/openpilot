@@ -5,15 +5,12 @@ import time
 
 import raylib_nb as rl
 from dataclasses import dataclass
-from openpilot.cereal import log
 from openpilot.common.constants import CV
-from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.selfdrive.ui.ui_state import ui_state, UIStatus, ChestnutState
 from openpilot.system.ui.lib.application import gui_app, FontWeight
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.widgets import Widget
-from dragonpilot.selfdrive.ui.lib.egpu_status import chestnut_hud_label  # dp
 
 # Constants
 SET_SPEED_NA = 255
@@ -21,16 +18,15 @@ KM_TO_MILE = 0.621371
 CRUISE_DISABLED_CHAR = '–'
 
 # dp - perf info bar (ported from dplcc, replaces torque bar on tici)
-PERF_FONT_SIZE = 44
+PERF_FONT_SIZE = 50
 PERF_PADDING = 14
 PERF_MARGIN_BOTTOM = 0
 PERF_BG_COLOR = rl.Color(0, 0, 0, 160)
 
-# dp - eGPU (chestnut) HUD icon, same logic as the mici HUD _draw_model_source
-# (cf. Candy0707 update / moumou758 XL-devtest): green while the big model is
-# active, pulsing white while loading, orange when unbuilt/failed; loading
-# stays up, other states fade out after EGPU_ICON_PERSISTENCE seconds.
-EGPU_ICON_PERSISTENCE = 2.5  # seconds, matches mici SET_SPEED_PERSISTENCE
+# dp - eGPU (chestnut) HUD icon, bottom-left. Color carries the state, same
+# as the sidebar home-button icon (Candy0707 sunnypilot): green ready/active,
+# pulsing white loading, orange uncompiled/failed, hidden when disconnected.
+# Always visible while attached - no fade-out.
 EGPU_ICON_HEIGHT = 54        # mici HUD is 36px on the small screen; tici/tizi scale up
 
 
@@ -97,14 +93,11 @@ class HudRenderer(Widget):
     # dp - eGPU (chestnut) icon textures, mici HUD proportions scaled to tici/tizi
     self._egpu_imgs = {
       ChestnutState.LOADING: gui_app.texture("icons_mici/chestnut.png", 72, EGPU_ICON_HEIGHT),
+      ChestnutState.READY: gui_app.texture("icons_mici/chestnut_green.png", 72, EGPU_ICON_HEIGHT),
       ChestnutState.ACTIVE: gui_app.texture("icons_mici/chestnut_green.png", 72, EGPU_ICON_HEIGHT),
       ChestnutState.UNCOMPILED: gui_app.texture("icons_mici/chestnut_orange.png", 92, EGPU_ICON_HEIGHT),
       ChestnutState.FAILED: gui_app.texture("icons_mici/chestnut_orange.png", 92, EGPU_ICON_HEIGHT),
     }
-    self._egpu_icon_state: ChestnutState | None = None
-    self._egpu_fade_time: float = 0
-    self._egpu_alpha_filter = FirstOrderFilter(0.0, 0.1, 1 / gui_app.target_fps)
-    self._egpu_engaged = False
 
   def _update_state(self) -> None:
     """Update HUD state based on car state and controls state."""
@@ -162,35 +155,15 @@ class HudRenderer(Widget):
     self._draw_egpu_icon(rect)
 
   def _draw_egpu_icon(self, rect: rl.Rectangle) -> None:
-    # dp - mirror mici HUD _draw_model_source: only loading/active/unbuilt/failed
-    # draw anything; READY and DISCONNECTED stay hidden onroad (the border
-    # corners and the offroad sidebar already carry those).
+    # dp - color = state, same mapping as the sidebar home-button icon
     state = ui_state.chestnut_state
-    engaged = ui_state.status == UIStatus.ENGAGED
-    if engaged != self._egpu_engaged:
-      self._egpu_fade_time = rl.get_time() if engaged else 0
-    self._egpu_engaged = engaged
-
     img = self._egpu_imgs.get(state)
-    if img is None:
-      self._egpu_icon_state = None
-      self._egpu_alpha_filter.update(False)
+    if img is None:  # disconnected
       return
-
-    if state != self._egpu_icon_state:
-      self._egpu_fade_time = rl.get_time()
-      self._egpu_icon_state = state
-
-    loading = state == ChestnutState.LOADING
-    visible = loading or rl.get_time() - self._egpu_fade_time < EGPU_ICON_PERSISTENCE
-    alpha = self._egpu_alpha_filter.update(visible)
-    if alpha < 1e-2:
-      return
-
-    opacity = 0.35 + 0.65 * (0.5 - 0.5 * math.cos(rl.get_time() * 6.0)) if loading else 1.0
+    opacity = 0.35 + 0.65 * (0.5 - 0.5 * math.cos(rl.get_time() * 6.0)) if state == ChestnutState.LOADING else 1.0
     perf_bar_height = PERF_FONT_SIZE + 2 * PERF_PADDING
     pos = rl.Vector2(rect.x + 24, rect.y + rect.height - perf_bar_height - 14 - img.height)
-    rl.draw_texture_ex(img, pos, 0.0, 1.0, rl.Color(255, 255, 255, int(255 * opacity * alpha)))
+    rl.draw_texture_ex(img, pos, 0.0, 1.0, rl.Color(255, 255, 255, int(255 * opacity)))
 
   def _draw_set_speed(self, rect: rl.Rectangle) -> None:
     """Draw the MAX speed indicator box."""
@@ -247,33 +220,18 @@ class HudRenderer(Widget):
     unit_pos = rl.Vector2(rect.x + rect.width / 2 - unit_text_size.x / 2, 290 - unit_text_size.y / 2)
     rl.draw_text_ex(self._font_medium, unit_text, unit_pos, FONT_SIZES.speed_unit, 0, COLORS.WHITE_TRANSLUCENT)
 
-  def _egpu_perf_parts(self) -> list[tuple[str, rl.Color]]:
-    # dp - moumou758 XL-devtest developer_ui EgpuElement, adapted: personality
-    # dot + eGPU status label, colored by state. Their model-bundle name and
-    # chestnutGpuState telemetry (temp/usage/power/fan) have no dp equivalent.
-    label, severity = chestnut_hud_label(ui_state.chestnut_state.value)
-    severity_color = {"good": rl.Color(0, 255, 0, 200), "warning": rl.Color(255, 188, 0, 200),
-                      "danger": rl.RED, "muted": rl.Color(166, 166, 166, 255)}[severity]
-    personality_color = {log.LongitudinalPersonality.aggressive: rl.Color(206, 120, 236, 255),
-                         log.LongitudinalPersonality.standard: rl.WHITE,
-                         log.LongitudinalPersonality.relaxed: rl.Color(0, 255, 0, 200)}.get(ui_state.personality, rl.WHITE)
-    return [("● ", personality_color), ("eGPU ", rl.WHITE), (label, severity_color)]
-
   def _draw_performance_info(self, rect: rl.Rectangle) -> None:
     if rect.width <= 0 or rect.height <= 0:
       return
     stats = self._get_perf_stats()
-    lead_color = rl.Color(255, 188, 0, 200) if self.lead_dist != "-" and self.lead_dist_raw < 15.0 else rl.WHITE
-    # each item is a list of (text, color) parts, drawn left to right
-    items: list[list[tuple[str, rl.Color]]] = [
-      self._egpu_perf_parts(),
-      [(f"{tr('Lead Dist')} {self.lead_dist}", lead_color)],
-      [(f"{tr('CPU Temp')} {stats.get('cpu_temp', '-')}", rl.WHITE)],
-      [(f"{tr('Memory')} {stats.get('mem_usage', '-')}", rl.WHITE)],
-      [(f"{tr('Disk Free')} {stats.get('disk_free', '-')}", rl.WHITE)],
-      [(f"{tr('Steering Angle')} {self.steering_angle_deg:.0f}°", rl.WHITE)],
+    items = [
+      f"{tr('Lead Dist')} {self.lead_dist}",
+      f"{tr('CPU Temp')} {stats.get('cpu_temp', '-')}",
+      f"{tr('Memory')} {stats.get('mem_usage', '-')}",
+      f"{tr('Disk Free')} {stats.get('disk_free', '-')}",
+      f"{tr('Steering Angle')} {self.steering_angle_deg:.0f}°",
     ]
-    widths = [sum(measure_text_cached(self._perf_font, text, PERF_FONT_SIZE).x for text, _ in parts) for parts in items]
+    measurements = [measure_text_cached(self._perf_font, text, PERF_FONT_SIZE) for text in items]
     bar_width = max(rect.width - 20, 0)
     bar_height = PERF_FONT_SIZE + 2 * PERF_PADDING
     bar_x = rect.x + (rect.width - bar_width) / 2
@@ -283,11 +241,10 @@ class HudRenderer(Widget):
     rl.draw_rectangle_rounded(rl.Rectangle(bar_x, bar_y, bar_width, bar_height), 0.2, 8, PERF_BG_COLOR)
     slot_width = bar_width / len(items)
     text_y = bar_y + PERF_PADDING
-    for i, (parts, width) in enumerate(zip(items, widths)):
-      cursor_x = bar_x + (i * slot_width) + (slot_width - width) / 2
-      for text, color in parts:
-        rl.draw_text_ex(self._perf_font, text, rl.Vector2(cursor_x, text_y), PERF_FONT_SIZE, 0, color)
-        cursor_x += measure_text_cached(self._perf_font, text, PERF_FONT_SIZE).x
+    for i, (text, measurement) in enumerate(zip(items, measurements)):
+      cursor_x = bar_x + (i * slot_width) + (slot_width - measurement.x) / 2
+      text_color = rl.Color(255, 188, 0, 200) if i == 0 and self.lead_dist != "-" and self.lead_dist_raw < 15.0 else rl.WHITE
+      rl.draw_text_ex(self._perf_font, text, rl.Vector2(cursor_x, text_y), PERF_FONT_SIZE, 0, text_color)
 
   def _get_perf_stats(self) -> dict[str, str]:
     with self._perf_lock:

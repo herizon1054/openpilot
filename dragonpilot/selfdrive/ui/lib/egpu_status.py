@@ -54,19 +54,3 @@ def egpu_status(usbgpu: bool, usbgpu_compiled: bool, usbgpu_active: bool | None,
 
 
 
-# Onroad HUD text, mirroring moumou758 XL-devtest developer_ui EgpuElement
-# (model source + status label, colored). dp has no model-bundle names or
-# chestnutGpuState telemetry service, so the label is the status only.
-_CHESTNUT_HUD_LABEL = {
-  "disconnected": ("未接", "muted"),
-  "uncompiled":   ("未編譯", "danger"),
-  "ready":        ("就緒", "warning"),
-  "loading":      ("載入中", "warning"),
-  "active":       ("運行", "good"),
-  "failed":       ("異常", "danger"),
-}
-
-
-def chestnut_hud_label(state_value: str) -> tuple[str, str]:
-  """(zh-TW status label, severity) for the onroad HUD eGPU text."""
-  return _CHESTNUT_HUD_LABEL.get(state_value, ("未知", "muted"))

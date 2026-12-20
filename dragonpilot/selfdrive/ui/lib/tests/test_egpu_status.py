@@ -1,6 +1,6 @@
 import unittest
 
-from dragonpilot.selfdrive.ui.lib.egpu_status import EgpuStatus, chestnut_hud_label, egpu_status
+from dragonpilot.selfdrive.ui.lib.egpu_status import EgpuStatus, egpu_status
 
 
 def status(**kw):
@@ -57,17 +57,6 @@ class TestEgpuStatus(unittest.TestCase):
     # a never-built model is the more actionable message
     self.assertEqual(status(usbgpu_compiled=False, usbgpu_active=False),
                      EgpuStatus.NOT_COMPILED)
-
-
-class TestChestnutHudLabel(unittest.TestCase):
-  def test_all_states(self):
-    self.assertEqual(chestnut_hud_label("active"), ("運行", "good"))
-    self.assertEqual(chestnut_hud_label("loading"), ("載入中", "warning"))
-    self.assertEqual(chestnut_hud_label("ready"), ("就緒", "warning"))
-    self.assertEqual(chestnut_hud_label("uncompiled"), ("未編譯", "danger"))
-    self.assertEqual(chestnut_hud_label("failed"), ("異常", "danger"))
-    self.assertEqual(chestnut_hud_label("disconnected"), ("未接", "muted"))
-    self.assertEqual(chestnut_hud_label("bogus"), ("未知", "muted"))
 
 
 if __name__ == "__main__":
