@@ -7,8 +7,8 @@ ITEMS = [
     "type": "toggle_item",
     "title": lambda: tr("Lane Centering Assist (LCA)"),
     "description": lambda: tr("Experimentally bias the model's desired curvature toward the detected lane "
-                              "center. Requires two confident lane lines and stays subject to the normal "
-                              "curvature and jerk limits. Ported from StarPilot."),
+                              "center above 30 km/h. Uses multi-point fitting, single-line continuity, and "
+                              "speed-scaled lateral jerk limits inspired by sunnypilot Blendful."),
     "flags": "PERSISTENT",
     "param_type": "BOOL",
     "default": "0",
@@ -18,12 +18,11 @@ ITEMS = [
     "key": "dp_lane_centering_e2e_authority",
     "type": "spin_button_item",
     "title": lambda: tr("Lane Centering E2E Override"),
-    "description": lambda: tr("A ceiling on how much a confident end-to-end model path can override lane "
-                              "centering. The actual amount also scales continuously with the model path's "
-                              "confidence, vehicle speed, and how far it departs the lane center, so all "
-                              "three need to be favorable to reach this ceiling. 100% = model can fully "
-                              "override once those conditions are met; 0% = override is always disabled "
-                              "regardless of the other conditions."),
+    "description": lambda: tr("Controls both everyday cruising centering firmness and how much a confident "
+                              "E2E model path can override lane centering when swerving or cutting curves "
+                              "(ramps toward 100% below 60 km/h). 0% = strongest lane centering with no E2E "
+                              "override; 100% = lightest cruising assist (30%) and full E2E override when "
+                              "avoiding obstacles."),
     "flags": "PERSISTENT",
     "param_type": "INT",
     "default": "80",

@@ -683,14 +683,14 @@ msgstr "設定車道轉彎意圖的最高車速（預設 20 km/h）。"
 msgid "Lane Centering Assist (LCA)"
 msgstr "車道線置中輔助(LCA)"
 
-msgid "Experimentally bias the model's desired curvature toward the detected lane center. Requires two confident lane lines and stays subject to the normal curvature and jerk limits. Ported from StarPilot."
-msgstr "實驗性功能：讓模型的目標曲率向偵測到的車道中心偏移。需要兩側車道線都達到一定的信心程度，且仍受一般曲率與加加速度（jerk）限制約束。移植自 StarPilot。"
+msgid "Experimentally bias the model's desired curvature toward the detected lane center above 30 km/h. Uses multi-point fitting, single-line continuity, and speed-scaled lateral jerk limits inspired by sunnypilot Blendful."
+msgstr "實驗性功能（30 km/h 以上啟用）：參考 sunnypilot Blendful 演算法，透過多點車道擬合、單線延續與隨車速縮放的橫向加加速度限制，平順地將目標曲率拉向車道中心，抑制高速左右晃動。"
 
 msgid "Lane Centering E2E Override"
 msgstr "車道線置中輔助 E2E 覆蓋程度"
 
-msgid "A ceiling on how much a confident end-to-end model path can override lane centering. The actual amount also scales continuously with the model path's confidence, vehicle speed, and how far it departs the lane center, so all three need to be favorable to reach this ceiling. 100% = model can fully override once those conditions are met; 0% = override is always disabled regardless of the other conditions."
-msgstr "這是模型路徑可以覆蓋車道置中的「上限」，實際生效程度還會依模型路徑的信心程度、車速、偏移幅度連續調整，三者都達到最佳時才會用滿這個上限。100% 代表這些條件都達標時由模型完全主導；0% 代表無論其他條件為何，覆蓋機制永遠停用。"
+msgid "Controls both everyday cruising centering firmness and how much a confident E2E model path can override lane centering when swerving or cutting curves (ramps toward 100% below 60 km/h). 0% = strongest lane centering with no E2E override; 100% = lightest cruising assist (30%) and full E2E override when avoiding obstacles."
+msgstr "同時控制平常巡航的置中力道，以及模型主動避讓或彎道內切時可覆蓋車道置中的上限（60 km/h 以下自動偏向信任模型）。0% = 最強置中且不讓出；100% = 最溫和巡航輔助（30% 力道），避讓時完全交給 E2E 模型主導。"
 
 msgid "Pause Lane Centering on Turn Signal"
 msgstr "打方向燈時暫停車道線置中輔助"

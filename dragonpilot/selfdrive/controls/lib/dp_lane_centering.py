@@ -1,8 +1,8 @@
 """
 dplcc 專屬的車道置中 (Lane Centering) 功能 glue 層。
 
-核心演算法完全來自 StarPilot 的移植版本（見
-openpilot.selfdrive.controls.lib.lane_centering.LaneCenteringController），
+核心演算法位於 openpilot.selfdrive.controls.lib.lane_centering.LaneCenteringController
+（原移植自 StarPilot，現已參考 sunnypilot Blendful 重構優化高速穩定性），
 本檔案只負責：
   1. 依照本 fork 既有的 dp_ 慣例，定期（PARAM_REFRESH_SEC）從 Params 讀取
      使用者在設定頁（dragonpilot/settings/min-feat.lat.lane_centering.py）
@@ -25,14 +25,9 @@ openpilot.selfdrive.controls.lib.lane_centering.LaneCenteringController），
 
 【修正紀錄】原本 `dp_lane_centering` 開關被關閉時，`update()` 直接
 `return model_curvature`，完全不會呼叫 `self._controller.reset()`，
-導致核心控制器的內部狀態（`_correction`／`_raw_correction_ema`）停留在
-停用前的舊值。下次重新啟用的第一幀會沿用這些舊狀態，可能產生跟停用
-期間路況無關的過渡修正量、誤判成避讓而錯誤壓低修正量。現在用
-`_was_enabled` 旗標偵測「啟用→停用」下降緣，只在真正切換的那一幀呼叫
-一次 `self._controller.reset()`，讓重新啟用永遠走乾淨的狀態路徑。
-（這個修法當初提出時，`lane_centering.py` 還有「重新啟用觀察期」這個
-機制，`_distance_since_reactivation` 也是受影響的狀態之一；該機制後續
-已經整個移除，這裡的說明同步更新，不再提及已經不存在的狀態變數。）
+導致核心控制器的內部濾波狀態停留在停用前的舊值。現在用 `_was_enabled`
+旗標偵測「啟用→停用」下降緣，只在真正切換的那一幀呼叫一次
+`self._controller.reset()`，讓重新啟用永遠走乾淨的狀態路徑。
 """
 import time
 

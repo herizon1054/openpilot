@@ -1,191 +1,137 @@
-# 移植自 StarPilot (firestar5683/StarPilot) 的車道置中 (Lane Centering) 控制器。
-#
-# 來源比對基準：
-#   - StarPilot: selfdrive/controls/lib/lane_centering.py
-#   - 參考 PR（sunnypilot 分支上的等價移植）：
-#       dsa302010/openpilot@96bc5a77dfbbe5df7bb05f34ac11557c86a3d0b8
-#       "controls: port confidence-gated lane centering from StarPilot"
-#
 # =====================================================================
-# 【與 cp 的刻意分歧，請注意】
-# 本檔案原本是逐行忠實移植、不做任何邏輯修改的「純演算法」層。以下五處
-# 是後續依實際路測回饋（方向盤在車道置中/模型路徑混合的邊界附近會有
-# 「一直修正、忽左忽右」的抖動）刻意修改過的地方，之後若要跟 StarPilot
-# 上游重新比對/移植，請特別注意這幾處已經不是逐字一致：
+# openpilot 車道置中輔助 (Lane Centering Assist) 核心演算法
+# =====================================================================
+# 本檔案原移植自 StarPilot，現參考 sunnypilot 的 Blendful 核心演算法
+# （sunnypilot/modeld_v2/blendful.py）進行重構優化，以解決高速巡航與
+# 彎道時方向盤左右晃動（hunting / oscillation）的問題。
 #
-#   1. `_MIN_V_EGO`：從 StarPilot 原本的 5.0 m/s（18 km/h）改為 15 km/h
-#      （約 4.17 m/s）。
-#   2. e2e 路徑信心度的混合方式：原本是硬門檻（`path_std` 只要沒超過
-#      `_E2E_MAX_PATH_STD` 就 100% 套用 e2e 折抵，超過就完全不折抵），
-#      因為 `path_std` 本身逐幀會有雜訊、常常在門檻附近抖動，導致修正量
-#      忽有忽無。現在改成 `_E2E_CONFIDENCE_RAMP_START` ~
-#      `_E2E_MAX_PATH_STD` 之間的連續斜坡權重，不再有斷崖。
-#   3. 新增車速平滑加權，且低速端刻意信任模型較多：`dp_lane_centering_e2e_authority`
-#      這個 UI 上的數值代表**高速（60 km/h 以上）時**模型可以覆蓋車道置中的
-#      上限；車速從 0 km/h 到 60 km/h 之間，這個「上限」會用線性內插從
-#      100%（低速端，車道線在低速下常常反而不如模型可靠，市區路況也更需要
-#      模型判斷）平滑過渡到 UI 設定值（高速端）。這跟一般直覺「低速更該信任
-#      車道置中」是反過來的，是刻意的設計決策，不是筆誤：
-#          effective_authority(v) = 100% * (1-r) + e2e_authority * r
-#          r = clip((v - 0) / (60km/h - 0), 0, 1)
-#      注意這兩個端點目前刻意選得很近（UI 預設 75% 時只有 100%~75% 的
-#      25 個百分點振幅），所以車速對覆蓋程度的影響本來就不會很大，這是端點
-#      選擇的必然結果，不是線性內插算錯。
-#   4. 新增「突發偏移＝模型正在避讓」判斷：追蹤修正量的慢速基準值
-#      （`_AVOIDANCE_EMA_TAU` 秒的一階低通），如果當下修正量跟基準值差距
-#      超過 `_AVOIDANCE_JUMP_SPAN`，視為模型路徑「突然」偏移（例如避讓其他
-#      車輛），車道置中會平滑地讓出（不硬拉回車道中心）；如果這個偏移持續
-#      存在夠久，基準值會逐漸追上，車道置中才會恢復正常介入（代表這其實是
-#      需要修正的長期偏移，而不是短暫避讓）。跟第 2、3 點一樣是連續權重，
-#      不是「偵測到就整個關掉幾秒」的開關式判斷。
-#      【已撤銷的實驗，留紀錄】曾經加過第二層判斷，額外參考
-#      `model_curvature` 有沒有明顯變化來排除「這其實是真轉彎，不是避讓」
-#      （新增過 `_TURN_CURVATURE_JUMP_SPAN` 常數）。實測發現彎道時（即使是
-#      很輕微的彎道）幾乎必然觸發「曲率也在動」，導致這個排除機制在彎道
-#      全程幾乎永遠成立，等於彎道時避讓機制原本該有的雜訊抑制完全失效——
-#      車道線/模型路徑的橫向估計雜訊在彎道會被 lookahead 平方放大（見演算法
-#      概述），原本被避讓機制濾掉的雜訊在彎道時直接透出，變成方向盤持續
-#      小幅擺動（實測回報：直線輕微，彎道像喝醉）。已確認拿掉這個排除機制
-#      後只留 model_curvature 無關的單純避讓判斷；如果之後真的需要恢復
-#      「真轉彎不該被避讓機制誤傷」這個功能，要用不同的判斷方式（不能只看
-#      「曲率有沒有變化」，因為彎道中曲率本來就會持續變化）。
-#   5. `_CENTER_ERROR_DEADBAND`：從 0.08 逐步加大到 **0.15**（中間試過
-#      0.10，實測仍不夠、方向盤還會輕微左右搖擺，最後定案 0.15 才真正
-#      穩定）。實測驗證：拿掉第 4 點的 model_curvature 排除機制後，彎道
-#      的「像喝醉」現象大幅改善，但還沒完全消失，加大死區之後方向盤在
-#      彎道不再左右拉扯——代表「已知限制」章節提到的根因 A（車道線/模型
-#      路徑橫向估計雜訊在彎道被 lookahead 平方放大）確實存在，死區加大
-#      是直接針對它的濾波。
-#      【後續用真實 log 驗證，並回退 _SMOOTH_TAU】拿實際行車 log 分析發現，
-#      「車道正中央」跟「模型自己選擇的路徑」之間的橫向誤差，中位數落在
-#      0.09~0.18m 之間，且大部分是緩慢漂移（1 秒內滾動平均可變化 ±0.3m
-#      以上），不是逐幀雜訊（逐幀抖動標準差只有約 0.01m）——這代表死區
-#      加大到 0.15，效果是讓車道置中不再糾正「模型自己系統性選擇的
-#      路線」，只處理明顯更大的偏移，這正是解決搖擺問題所需要的取捨，
-#      跟實際路測「0.10 不夠、0.15 才穩定」的回饋一致。用同一份 log 做
-#      A/B 比較（原始 StarPilot 邏輯 vs 修改版，e2e_authority 固定同一個
-#      值排除干擾）並逐項拆解常數後確認：**拉扯問題幾乎全部是死區這一項
-#      造成**（單獨把死區退回 0.08、其餘不動，就能還原掉平均修正量九成
-#      以上的差距）；`_SMOOTH_TAU` 從 0.4 加大到 0.6 這件事，對抗晃動的
-#      實際貢獻小到可以忽略。同時，`_SMOOTH_TAU` 加大有明確代價：它會讓
-#      「持續、穩定介入」時修正量從目前值爬升到目標值的速度變慢，在
-#      變換車道剛結束、車子確實需要修正的情境下，容易讓人感覺「置中變
-#      遲鈍、好像消失了」（見「已知限制」章節「重新啟用瞬間方向盤自行
-#      偏移」的討論）。**權衡「晃動抑制的貢獻幾乎為零」跟「拖慢真正需要
-#      出力時的反應速度」這兩點後，已把 `_SMOOTH_TAU` 退回原值 0.4**，
-#      死區維持在 0.15（死區才是真正解決晃動問題的關鍵）。
-#      **【已修正的錯誤診斷】**：曾經以為時速 80 過彎「反應變慢」是死區／
-#      `_SMOOTH_TAU` 加大的副作用，後來確認那次測試其實是
-#      `dp_lane_centering_e2e_authority` 還設 75%、模型混合比例較高造成的，
-#      跟死區／`_SMOOTH_TAU` 無關（詳見移植文件第 8 節的更正說明）。
-#   6. **【已移除】重新啟用觀察期**：起因是兩次實際回報——(a) 手動開啟
-#      LCA 開始巡航後方向盤自己偏出車道線；(b) 直線切入左側車道、變換
-#      車道剛結束（`laneChangeState` 從非 off 變回 off）後車輛偏向左側，
-#      像失去置中。判斷根因是「LCA 剛從暫停/重置狀態變回啟用」的那一
-#      瞬間，重新啟用第一幀的冷啟動保護（見第 4 點）會直接把當下算出來
-#      的修正量當成基準值、不做任何驗證，車道線關聯很可能還沒穩定下來，
-#      等於把還沒穩定的錯誤值直接當成事實去修正方向盤。
-#      曾經加過的修法：重新啟用後要求先累積一段行駛距離（10 公尺，依據
-#      台灣《道路交通標誌標線號誌設置規則》第 181 條車道虛線的線段+間距
-#      循環長度）才真正讓修正量生效。**依需求已經移除**，理由：這組數值
-#      從頭到尾都是邏輯推導、沒有真實案例驗證過有效，而且門檻是用行駛
-#      距離（不是時間）算的，車輛完全靜止時累積距離永遠是 0，觀察期永遠
-#      無法通過——代表車輛完全靜止不動時 LCA 會永遠卡在觀察期、不會出力，
-#      一定要開始移動才會走完觀察期，這個副作用不符合預期。
-#      **移除後，(a)(b) 兩個原始症狀的風險又回來了，沒有其他機制頂替**，
-#      如果之後重新回報類似「剛啟用/剛變換車道結束方向盤自己偏移」的
-#      情況，這裡是第一個要重新檢討的地方；`_distance_since_reactivation`
-#      這個狀態變數已經從 `__init__`／`reset()` 移除。
+# 主要改進（對照原 StarPilot 單點誤差版）：
+#   1. 多點加權最小平方法曲率擬合（[0.5L, 1.5L]，L = max(1.5 * v_ego, 10m)）：
+#      - 取代原本單點 lookahead（1.0s 且上限 35m），高速前視距離更長，
+#        相位餘裕更大，並以反變異數權重平均整段視窗，抑制單點雜訊。
+#      - 參考軌跡改為混合「model_curvature 拋物線 (70%~50%) + model plan (30%~50%)」，
+#        避免 100% 拿 plan_y 跟車道中心相減造成與實際執行的 model_curvature
+#        相位打架。
+#   2. 速度正規化非對稱橫向加加速度（lateral jerk）限制 + 直線額外平滑：
+#      - 原本固定時間常數平滑在高速時因 a_lat = k * v² 放大，左右反轉容易
+#        產生明顯方向盤擺動。
+#      - 現比照 Blendful：建立修正量限制在 0.5 m/s³（隨 1/v² 自動縮放），
+#        回零釋放為 2.0 m/s³（防過衝），且跨零反轉時強制切回 0.5 m/s³，
+#        徹底消除左右乒乓拉扯。
+#      - 直線（|k|*v² <= 0.18 m/s²）疊加 0.5s 低通平滑；彎道（>= 0.53 m/s²）
+#        平滑降到 0.20s（因 dp1.0_crazy 在 100Hz controlsd 執行且
+#        LAT_SMOOTH_SECONDS = 0.0，保留 0.20s 下限可消除 20Hz modelV2 步階尖峰，
+#        同時維持俐落過彎反應）。
+#   3. 連續車道線信心濾波與單線延續：
+#      - 取代原本 prob < 0.6 / std > 0.3 的二元斷崖開關，使用快慢濾波機率、
+#        連續 std 權重與動態車道寬度估計（10s 低通），高速虛線閃爍或單線暫失時
+#        不再反覆開關抖動；信任度下降時鎖住 dk 不得放大，回升時以 1.5s 緩慢恢復。
+#   4. 以公尺為單位的避讓偵測（usual_offset / swerve / away / going_around）與
+#      彎道內切判斷（inside_curve），取代原本高速失效的曲率跳動門檻與非單調
+#      e2e_authority 折抵曲線：
+#      - 學習模型在車道內的慣用偏移（10s 低通，避讓中放慢至 20s）；僅當模型
+#        主動規劃「比目前車身更偏離慣用位置」時才判定為避讓並讓出，不再於正常
+#        高速巡航時因 0.15m 死區與 path_std 雜訊造成 5 倍增益跳動。
+#      - dp_lane_centering_e2e_authority（UI 0~100%，預設 80%）同時控制兩件事：
+#        (a) 平常巡航時的置中力道縮放：0% = 100% 完整 Blendful 力道，隨百分比
+#            線性放柔至 100% = 30% 輕度輔助（僅依使用者設定與車速斜坡決定，不吃
+#            逐幀 path_std 雜訊，避免增益跳動晃動）；
+#        (b) 模型主動避讓／彎道內切時的覆蓋上限：搭配濾波後的模型路徑信心度，
+#            100% 可完全讓給 E2E 模型，0% 則完全不讓出。
 #
-# 除了以上五處，其餘邏輯（車道線信心門檻、方向燈/變換車道暫停等）仍與
-# StarPilot 原始碼一致，未做修改。
-# 【已撤銷的實驗，留紀錄】曾經短暫加過「取消車速下限、改成啟動增益爬升」
-# （車速從 0 km/h 就能啟用 LCA，0 km/h 時整體修正量只有 20%，車速爬到
-# 15 km/h 時爬滿 100%，取代原本的 `_MIN_V_EGO` 硬門檻）。**依需求已經
-# 撤銷，`_MIN_V_EGO = 15 km/h` 這個硬門檻已經恢復。**撤銷理由：這個改動
-# 會讓 LCA 開始在車速趨近 0（尤其緊跟前車停等紅綠燈）這個區間介入，而這
-# 個區間已經確認有另一個獨立問題——base `LatControlTorque` 的低速增益表
-# （車速 1 m/s 時 KP=250，30 m/s 時只有 0.8）會把任何雜訊放大好幾百倍，
-# 實測已觀察過停等時方向盤本身就會晃（見 `dplcc-stop-steering-wobble`
-# 相關診斷）。撤銷後 LCA 車速門檻恢復到 15 km/h，不會在那個已知會晃的
-# 低速區間額外介入。
-# 【已移除的實驗，留紀錄】曾經加過第 7 點「高速修正量補償」（車速超過
-# 60 km/h 時用 `(lookahead/參考值) ** _SPEED_COMP_EXPONENT` 補償放大
-# `raw_correction`，起因是實際回報「車速 60 以上遇到連續轉彎，車道置中
-# 感覺來不及反應」），依需求已經拿掉，恢復成單純的 `2*error/lookahead²`。
-# 這個補償從頭到尾都沒有連續轉彎的真實 log 驗證過是否真的有效，拿掉後
-# 「連續轉彎反應可能跟不上」這個症狀依然是已知限制、尚未解決（見已知
-# 限制章節；懷疑主要根因其實是避讓機制的 `_AVOIDANCE_EMA_TAU` 跟連續
-# 轉彎節奏對不上，不是這裡的車速-修正量反比關係，該方向也還沒動手）。
 # dplcc 專屬的 dp_ 參數讀取、啟用條件等 glue 邏輯，請見：
 #   dragonpilot/selfdrive/controls/lib/dp_lane_centering.py
 # =====================================================================
-#
-# 演算法概述：
-#   利用 modelV2 的左右車道線 (laneLines[1], laneLines[2]) 與模型路徑
-#   (position)，在依車速決定的前視距離 (lookahead) 上，計算「車道中心」與
-#   「模型路徑」的橫向誤差，轉換成一個曲率修正量，疊加到原本的
-#   model_curvature 上。修正量會：
-#     - 要求兩側車道線機率/標準差達到信心門檻，否則直接回退為 0（不介入）
-#     - 進入/離開時以一階低通 (smooth_value) 平滑，避免方向盤突兀跳動
-#     - 可設定車道內的置中偏移量 (offset)，並依車道寬度自動限縮到安全範圍
-#     - 可依「端到端 (e2e) 模型路徑」的信心程度與目前車速，平滑地讓模型
-#       路徑逐漸取得主導權（e2e_authority 越高、模型路徑標準差越小、車速
-#       越快，車道置中修正量會被壓得越低；三者都是連續加權，不是門檻切換）
-#     - 偵測到修正量「突然」大幅變化時（相對於自己的慢速基準值），視為
-#       模型正在避讓車輛，平滑讓出、不與模型拉扯；如果偏移持續存在夠久，
-#       才會被視為需要修正的長期偏移，車道置中會逐漸恢復介入
-#     - 變換車道 (laneChangeState != off) 或方向燈閃爍時可暫停/淡出介入
 from openpilot.cereal import log
 import numpy as np
 
+from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.realtime import DT_CTRL
-from openpilot.selfdrive.controls.lib.drive_helpers import smooth_value
 
 
 _KPH_TO_MS = 1.0 / 3.6
 
-_MIN_V_EGO = 30.0 * _KPH_TO_MS  # 30 km/h（原 StarPilot 為 5.0 m/s ≈ 18 km/h，見檔頭說明）
-_MIN_LANE_PROB = 0.6
-_MAX_LANE_STD = 0.3
-_MIN_LANE_WIDTH = 2.6
-_MAX_LANE_WIDTH = 4.8
+_MIN_V_EGO = 30.0 * _KPH_TO_MS  # 30 km/h（避開低速 LatControlTorque 高 KP 區間）
+
+# Blendful 幾何與車道寬度參數
+_LANE_WIDTH_DEFAULT = 3.6  # m
+_LANE_WIDTH_CLIP = (2.6, 4.5)  # m（相容台灣窄車道 2.6m 起）
+_LANE_WIDTH_TRUST_MIN = (2.2, 2.6)  # m，低於 2.6m 平滑降權至 2.2m 歸零
+_LANE_WIDTH_TRUST_MAX = (4.8, 5.5)  # m，高於 4.8m（匝道分流/寬口）平滑降權至 5.5m 歸零
+_LOOKAHEAD_TIME = 1.5  # s
+_MIN_LOOKAHEAD = 10.0  # m
+_LINE_STD = (0.2, 0.6)  # m，線性降權區間
+_POINT_STD = 0.1  # m
+_YIELD = (0.2, 0.45)  # m，模型主動偏離慣用位置時的讓出區間
+
+# 偏移量安全限縮（由 dp_lane_centering._LANE_CENTER_OFFSET 傳入）
 _MAX_OFFSET = 0.3
 _MIN_CENTER_TO_LINE = 1.1
-_MAX_RAW_CORRECTION = 0.004
-_MAX_GAIN = 0.30
 _VISUAL_CORRECTION_EPSILON = 1e-6
-_SMOOTH_TAU = 0.4  # 退回原值：用真實 log 做 A/B/拆解分析後確認，拉扯問題幾乎全部是死區造成的，_SMOOTH_TAU 加大對抗晃動的貢獻可忽略不計，但會拖慢「該出力時」的反應速度（見檔頭第 5 點）
-_SIGNAL_RELEASE_TAU = 0.20
-_CONFIDENCE_RELEASE_TAU = 0.20
-_CENTER_ERROR_DEADBAND = 0.15  # 實測調整：0.08 會殘留左右拉扯，0.10 仍不夠，加大到 0.15 才真正穩定（見檔頭第 5 點）
 
+# 濾波與速度正規化加加速度限制（對應 100Hz controlsd）
+_SMOOTH_LAT_ACCEL_BP = (0.18, 0.53)  # m/s^2
+_SMOOTH_TAU_RANGE = (0.5, 0.20)  # s（直線 0.5s 強濾波，彎道保底 0.20s 抑 20Hz 步階雜訊）
+_BUILD_JERK = 0.5  # m/s^3，建立修正量與跨零反轉時的橫向加加速度上限
+_RELEASE_JERK = 2.0  # m/s^3，回零釋放時的橫向加加速度上限（4 倍快釋放防過衝）
+_FADE_RELEASE_JERK = 0.5  # m/s^3，淡出（方向燈/低速/資料失效）時的釋放上限
+_TRUST_RECOVERY_TAU = 1.5  # s，信任度回升時間常數
+
+# E2E 路徑信心度、低速覆蓋斜坡與巡航置中力道縮放（對應 UI dp_lane_centering_e2e_authority）
+_E2E_CONFIDENCE_RAMP_START = 0.25
 _E2E_MAX_PATH_STD = 0.35
-_E2E_CONFIDENCE_RAMP_START = 0.25  # path_std 在這之下，信心權重視為滿分 1.0
-_E2E_BREAK_IN_START = 0.15
-_E2E_BREAK_IN_FULL = 0.50
-_E2E_SPEED_RAMP_START_MS = 0.0 * _KPH_TO_MS   # 0 km/h：覆蓋上限視為 100%（低速端刻意信任模型）
-_E2E_SPEED_RAMP_END_MS = 60.0 * _KPH_TO_MS    # 60 km/h：覆蓋上限視為 UI 設定值（e2e_authority）
-
-# 「突發偏移＝模型正在避讓」判斷用的常數。
-# _AVOIDANCE_EMA_TAU：修正量慢速基準值的一階低通時間常數，用來區分「突然」
-# 跟「長期」偏移；偏移若在這個時間尺度內持續存在，基準值會逐漸追上，
-# 車道置中才會恢復正常介入。
-# _AVOIDANCE_JUMP_SPAN：修正量跟基準值的差距達到這個量級時，視為完全是
-# 突發避讓；中間平滑爬升，不是門檻式開關。單位跟 _MAX_RAW_CORRECTION 一樣
-# 是曲率，量級刻意抓得跟 _MAX_RAW_CORRECTION 接近。
-_AVOIDANCE_EMA_TAU = 0.5
-_AVOIDANCE_JUMP_SPAN = 0.003
+_E2E_PATH_STD_TAU = 0.3
+_E2E_SPEED_RAMP_START_MS = 0.0 * _KPH_TO_MS
+_E2E_SPEED_RAMP_END_MS = 60.0 * _KPH_TO_MS
+_CRUISE_AUTHORITY_MAX_REDUCTION = 0.70  # e2e_authority=100% 時巡航置中力道縮至 30%，0% 時為 100%
 
 
 class LaneCenteringController:
   def __init__(self) -> None:
-    self._correction = 0.0
-    self._raw_correction_ema = None    # None 代表「還沒有基準值」，下一幀會直接拿當下值當基準，不會被誤判為突發
+    self.reset()
 
   def reset(self) -> None:
+    self._lane_width = FirstOrderFilter(_LANE_WIDTH_DEFAULT, 10.0, DT_CTRL, initialized=False)
+    self._line_gone = FirstOrderFilter(np.zeros(2), 2.0, DT_CTRL)
+    self._line_probs_slow = FirstOrderFilter(np.zeros(2), 3.0, DT_CTRL)
+    self._line_probs = FirstOrderFilter(np.zeros(2), 0.5, DT_CTRL)
+    self._usual_offset = FirstOrderFilter(0.0, 10.0, DT_CTRL, initialized=False)
+    self._path_std = FirstOrderFilter(0.0, _E2E_PATH_STD_TAU, DT_CTRL, initialized=False)
+    self._going_around = False
+    self._since_turning = 0.0
+    self._trust = 0.0
+    self._line_trust = 0.0
+    self._dk = 0.0
+    self._l_prob = 0.0
+    self._r_prob = 0.0
+    self._smooth = 0.0
     self._correction = 0.0
-    self._raw_correction_ema = None
+
+  @property
+  def trust(self) -> float:
+    return float(self._trust)
+
+  @property
+  def going_around(self) -> bool:
+    return bool(self._going_around)
+
+  @property
+  def correction(self) -> float:
+    return float(self._correction)
+
+  @property
+  def lane_width(self) -> float:
+    return float(self._lane_width.x)
+
+  def _clear_tracking_state(self) -> None:
+    self._trust = 0.0
+    self._line_trust = 0.0
+    self._l_prob = 0.0
+    self._r_prob = 0.0
+    self._usual_offset.initialized = False
+    self._lane_width.initialized = False
+    self._path_std.initialized = False
+    self._going_around = False
 
   def update(self, model_curvature, model_v2, v_ego, enabled, offset, e2e_authority, lat_active, model_valid,
              pause_on_signal=False, turn_signal_active=False, driver_override=False) -> float:
@@ -199,21 +145,13 @@ class LaneCenteringController:
       self.reset()
       return model_curvature
 
-    if not np.isfinite([v_ego, offset, e2e_authority]).all():
+    if not np.isfinite([model_curvature, v_ego, offset, e2e_authority]).all():
       self.reset()
       return model_curvature
 
-    if not model_valid or not enabled or not lat_active or v_ego < _MIN_V_EGO:
+    if not model_valid or not enabled or not lat_active or driver_override:
       self.reset()
       return model_curvature
-
-    if driver_override:
-      self.reset()
-      return model_curvature
-
-    if pause_on_signal and turn_signal_active:
-      self._correction = float(smooth_value(0.0, self._correction, _SIGNAL_RELEASE_TAU, dt=DT_CTRL))
-      return model_curvature + self._correction
 
     try:
       if model_v2.meta.laneChangeState != log.LaneChangeState.off:
@@ -223,142 +161,284 @@ class LaneCenteringController:
       self.reset()
       return model_curvature
 
-    valid, raw_correction = self._raw_correction(
-      model_v2,
-      v_ego,
-      float(np.clip(offset, -_MAX_OFFSET, _MAX_OFFSET)),
-      float(np.clip(e2e_authority, 0.0, 1.0)),
-    )
-    if not valid:
-      self._correction = float(smooth_value(0.0, self._correction, _CONFIDENCE_RELEASE_TAU, dt=DT_CTRL))
-      return model_curvature + self._correction
+    fading = (v_ego < _MIN_V_EGO) or (pause_on_signal and turn_signal_active)
+    if fading:
+      self._clear_tracking_state()
+      target = 0.0
+    else:
+      valid, target = self._compute_target(
+        model_v2,
+        v_ego,
+        model_curvature,
+        float(np.clip(offset, -_MAX_OFFSET, _MAX_OFFSET)),
+        float(np.clip(e2e_authority, 0.0, 1.0)),
+      )
+      if not valid:
+        fading = True
+        self._clear_tracking_state()
+        target = 0.0
 
-    # 避讓偵測：把這一幀的修正量拿去跟自己的慢速基準值比較，差距越大代表
-    # 「越突然」，車道置中就越讓出。基準值用 smooth_value 慢慢追上目前值，
-    # 所以只要偏移撐得夠久（久到基準值追上來），權重就會回到 1.0，恢復正常
-    # 介入。第一次呼叫（reset 之後）直接把基準值設成當下值，避免從 0 開始
-    # 的冷啟動被誤判成「突然」。
-    #
-    # 這裡刻意不再額外參考 model_curvature 來排除「真轉彎」（見檔頭第 4 點
-    # 的完整說明）：實測發現彎道時只要一有曲率變化，這個排除機制幾乎永遠
-    # 判定成立，等於彎道全程都失去避讓機制原本該提供的雜訊抑制，反而讓
-    # 彎道時的車道線/模型路徑估計雜訊（在彎道會被 lookahead 平方放大）
-    # 直接透出，造成方向盤持續小幅擺動。移除後彎道時修正量會比較保守（
-    # 更容易被判定成短暫偏移而壓低），這是刻意接受的取捨。
-    if self._raw_correction_ema is None:
-      self._raw_correction_ema = raw_correction
-    deviation = raw_correction - self._raw_correction_ema
-    avoidance_weight = float(np.clip(1.0 - abs(deviation) / _AVOIDANCE_JUMP_SPAN, 0.0, 1.0))
-    self._raw_correction_ema = float(smooth_value(raw_correction, self._raw_correction_ema, _AVOIDANCE_EMA_TAU, dt=DT_CTRL))
-    raw_correction *= avoidance_weight
+    # 直線段（低橫向加速度）加強平滑，彎道保留 0.20s 下限以過濾 20Hz 步階雜訊
+    lat_accel = abs(model_curvature) * v_ego ** 2
+    smooth_tau = float(np.interp(lat_accel, _SMOOTH_LAT_ACCEL_BP, _SMOOTH_TAU_RANGE))
+    self._smooth = self._smooth + (target - self._smooth) * DT_CTRL / (DT_CTRL + smooth_tau)
 
-    target = float(np.clip(raw_correction, -_MAX_RAW_CORRECTION, _MAX_RAW_CORRECTION)) * _MAX_GAIN
-    self._correction = float(smooth_value(target, self._correction, _SMOOTH_TAU, dt=DT_CTRL))
+    # 速度正規化非對稱加加速度限制：建立與跨零反轉限 0.5 m/s³，回零釋放 2.0 m/s³
+    v_sq = max(v_ego, 1.0) ** 2
+    build = (_BUILD_JERK / v_sq) * DT_CTRL
+    release = ((_FADE_RELEASE_JERK if fading else _RELEASE_JERK) / v_sq) * DT_CTRL
+    k = self._correction
+    low = max(k - release, -build) if k > 0.0 else k - build
+    high = min(k + release, build) if k < 0.0 else k + build
+    self._correction = float(np.clip(self._smooth, low, high))
     return model_curvature + self._correction
 
   @staticmethod
-  def _valid_path(x, y) -> bool:
-    return x.size >= 2 and x.size == y.size and np.isfinite(x).all() and np.isfinite(y).all() and np.all(np.diff(x) > 0)
+  def _valid_path(x: np.ndarray, y: np.ndarray) -> bool:
+    return x.size >= 3 and x.size == y.size and bool(np.isfinite(x).all()) and bool(np.isfinite(y).all()) and bool(np.all(np.diff(x) > 0))
 
   @staticmethod
-  def _covers(x, distance: float) -> bool:
-    return bool(x[0] <= distance <= x[-1])
+  def _extract_inputs(model_v2, v_ego: float):
+    lane_lines = model_v2.laneLines
+    raw_probs = np.asarray(model_v2.laneLineProbs, dtype=float)
+    raw_stds = np.asarray(model_v2.laneLineStds, dtype=float)
+    if len(lane_lines) < 3 or raw_probs.size < 3 or raw_stds.size < 3:
+      return None
+    probs_lr = raw_probs[[1, 2]]
+    stds_lr = raw_stds[[1, 2]]
+    if not np.isfinite(probs_lr).all() or not np.isfinite(stds_lr).all():
+      return None
+    if np.any(probs_lr < 0.0) or np.any(probs_lr > 1.0) or np.any(stds_lr < 0.0):
+      return None
 
-  @staticmethod
-  def _raw_correction(model_v2, v_ego: float, offset: float, e2e_authority: float) -> tuple[bool, float]:
+    left_x = np.asarray(lane_lines[1].x, dtype=float)
+    left_y = np.asarray(lane_lines[1].y, dtype=float)
+    right_x = np.asarray(lane_lines[2].x, dtype=float)
+    right_y = np.asarray(lane_lines[2].y, dtype=float)
+    pos_x = np.asarray(model_v2.position.x, dtype=float)
+    pos_y = np.asarray(model_v2.position.y, dtype=float)
+    if not (LaneCenteringController._valid_path(left_x, left_y) and
+            LaneCenteringController._valid_path(right_x, right_y) and
+            LaneCenteringController._valid_path(pos_x, pos_y)):
+      return None
+
+    lookahead = max(v_ego * _LOOKAHEAD_TIME, _MIN_LOOKAHEAD)
+    min_x = 0.5 * lookahead
+    max_avail_x = min(float(left_x[-1]), float(right_x[-1]), float(pos_x[-1]))
+    if float(left_x[0]) > min_x or float(right_x[0]) > min_x or float(pos_x[0]) > min_x:
+      return None
+    if max_avail_x < lookahead:
+      return None
+
+    win = (left_x >= min_x) & (left_x <= min(1.5 * lookahead, max_avail_x))
+    if int(np.count_nonzero(win)) < 3:
+      return None
+
+    return probs_lr, stds_lr, left_x, left_y, right_x, right_y, pos_x, pos_y, lookahead, win
+
+  def _compute_target(self, model_v2, v_ego: float, model_curvature: float,
+                      offset: float, e2e_authority: float) -> tuple[bool, float]:
     try:
-      lane_lines = model_v2.laneLines
-      probs = np.asarray(model_v2.laneLineProbs, dtype=float)
-      stds = np.asarray(model_v2.laneLineStds, dtype=float)
-      if len(lane_lines) < 3 or probs.size < 3 or stds.size < 3:
-        return False, 0.0
-      if not np.isfinite(probs[[1, 2]]).all() or not np.isfinite(stds[[1, 2]]).all():
-        return False, 0.0
-      if np.any(probs[[1, 2]] < _MIN_LANE_PROB) or np.any(probs[[1, 2]] > 1.0):
-        return False, 0.0
-      if np.any(stds[[1, 2]] < 0.0) or np.any(stds[[1, 2]] > _MAX_LANE_STD):
-        return False, 0.0
-
-      left_x = np.asarray(lane_lines[1].x, dtype=float)
-      left_y = np.asarray(lane_lines[1].y, dtype=float)
-      right_x = np.asarray(lane_lines[2].x, dtype=float)
-      right_y = np.asarray(lane_lines[2].y, dtype=float)
-      pos_x = np.asarray(model_v2.position.x, dtype=float)
-      pos_y = np.asarray(model_v2.position.y, dtype=float)
-      if not (LaneCenteringController._valid_path(left_x, left_y) and
-              LaneCenteringController._valid_path(right_x, right_y) and
-              LaneCenteringController._valid_path(pos_x, pos_y)):
-        return False, 0.0
-
-      lookahead = float(np.clip(v_ego, 8.0, 35.0))
-      if not all(LaneCenteringController._covers(x, lookahead) for x in (left_x, right_x, pos_x)):
-        return False, 0.0
-
-      left = float(np.interp(lookahead, left_x, left_y))
-      right = float(np.interp(lookahead, right_x, right_y))
-      width = right - left
-      if not _MIN_LANE_WIDTH <= width <= _MAX_LANE_WIDTH:
-        return False, 0.0
-
-      max_safe_offset = min(_MAX_OFFSET, max(0.0, width * 0.5 - _MIN_CENTER_TO_LINE))
-      target_y = 0.5 * (left + right) + float(np.clip(offset, -max_safe_offset, max_safe_offset))
-      model_y = float(np.interp(lookahead, pos_x, pos_y))
-      error = target_y - model_y
-      error_abs = abs(error)
-      if error_abs <= _CENTER_ERROR_DEADBAND:
-        error = 0.0
-      else:
-        error = np.copysign(error_abs - _CENTER_ERROR_DEADBAND, error)
-
-      try:
-        pos_y_std = np.asarray(model_v2.position.yStd, dtype=float)
-        if LaneCenteringController._valid_path(pos_x, pos_y_std):
-          path_std = float(np.interp(lookahead, pos_x, pos_y_std))
-          if path_std >= 0.0:
-            # 信心權重：path_std 在 _E2E_CONFIDENCE_RAMP_START 以下視為滿分 1.0，
-            # 到 _E2E_MAX_PATH_STD 平滑降到 0，取代原本「超過門檻就整個關閉」的斷崖
-            confidence_weight = 1.0 - float(np.clip(
-              (path_std - _E2E_CONFIDENCE_RAMP_START) / (_E2E_MAX_PATH_STD - _E2E_CONFIDENCE_RAMP_START),
-              0.0,
-              1.0,
-            ))
-            # 車速覆蓋上限：0 km/h 時上限視為 100%（低速信任模型），
-            # 60 km/h 時上限視為 e2e_authority（UI 設定值），中間線性內插；
-            # 這是刻意選擇「低速端更信任模型」，跟一般直覺相反，見檔頭說明
-            speed_ratio = float(np.clip(
-              (v_ego - _E2E_SPEED_RAMP_START_MS) / (_E2E_SPEED_RAMP_END_MS - _E2E_SPEED_RAMP_START_MS),
-              0.0,
-              1.0,
-            ))
-            effective_authority = 1.0 * (1.0 - speed_ratio) + e2e_authority * speed_ratio
-            break_in = np.clip(
-              (error_abs - _E2E_BREAK_IN_START) / (_E2E_BREAK_IN_FULL - _E2E_BREAK_IN_START),
-              0.0,
-              1.0,
-            )
-            error *= 1.0 - effective_authority * float(break_in) * confidence_weight
-      except (AttributeError, TypeError, ValueError):
-        pass
-
-      return True, float(2.0 * error / lookahead ** 2)
+      extracted = self._extract_inputs(model_v2, v_ego)
     except (AttributeError, IndexError, TypeError, ValueError):
       return False, 0.0
+    if extracted is None:
+      return False, 0.0
+
+    raw_probs, stds, left_x, left_y, right_x, right_y, pos_x, pos_y, lookahead, win = extracted
+
+    # 1. 連續車道線信心估計與單線延續（對照 sunnypilot Blendful）
+    lone_weight = float(np.interp(abs(model_curvature) * v_ego ** 2, _SMOOTH_LAT_ACCEL_BP, [0.5, 1.0]))
+    probs = self._line_probs.update(raw_probs)
+    absent = (probs < 0.3) & (lone_weight > 0.5)
+    gone = self._line_gone.update((raw_probs < 0.3).astype(float))
+    missing = np.where(absent, 1.0, gone)
+    dropping = bool(np.any((probs < 0.6 * self._line_probs_slow.update(raw_probs)) & ~absent))
+
+    l_prob = float(probs[0] * np.interp(stds[0], _LINE_STD, [1.0, 0.0]))
+    r_prob = float(probs[1] * np.interp(stds[1], _LINE_STD, [1.0, 0.0]))
+    self._l_prob, self._r_prob = l_prob, r_prob
+
+    if missing[1] > 0.8 and l_prob > 0.5:
+      lane_trust = l_prob * lone_weight
+    elif missing[0] > 0.8 and r_prob > 0.5:
+      lane_trust = r_prob * lone_weight
+    elif dropping:
+      lane_trust = min(l_prob, r_prob)
+    else:
+      lane_trust = l_prob + r_prob - l_prob * r_prob
+
+    if lone_weight > 0.5 and lane_trust < self._line_trust:
+      lane_trust = self._line_trust + (lane_trust - self._line_trust) * DT_CTRL / (lone_weight - 0.5 + DT_CTRL)
+    self._line_trust = lane_trust
+
+    effective_authority = self._effective_authority(v_ego, e2e_authority)
+    cruise_scale = 1.0 - _CRUISE_AUTHORITY_MAX_REDUCTION * effective_authority
+
+    if lane_trust <= 0.0:
+      self._trust = 0.0
+      return True, 0.0
+    if l_prob + r_prob <= 0.0:
+      # 信任度正在淡出但兩線暫無有效值：沿用上一次 dk 並隨 lane_trust 收斂至 0
+      self._trust = min(self._trust, lane_trust)
+      return True, float(cruise_scale * self._trust * self._dk)
+
+    # 2. 反變異數加權車道中心與 [0.5L, 1.5L] 視窗最小平方法曲率擬合
+    x = left_x[win]
+    l_win = left_y[win]
+    r_win = right_y[win] if np.array_equal(left_x, right_x) else np.interp(x, right_x, right_y)
+
+    half_width = self._lane_width.x / 2.0
+    width_trust = 1.0
+    if l_prob * r_prob > 0.5:
+      width_at_lookahead = float(np.interp(lookahead, right_x, right_y) - np.interp(lookahead, left_x, left_y))
+      width_trust = float(
+        np.interp(width_at_lookahead, _LANE_WIDTH_TRUST_MIN, [0.0, 1.0]) *
+        np.interp(width_at_lookahead, _LANE_WIDTH_TRUST_MAX, [1.0, 0.0])
+      )
+      if width_trust > 0.0:
+        self._lane_width.update(float(np.clip(width_at_lookahead, *_LANE_WIDTH_CLIP)))
+      half_width = np.clip(r_win - l_win, *_LANE_WIDTH_CLIP) / 2.0
+    lane_trust *= width_trust
+
+    l_var = max(float(stds[0]), 1e-3) ** 2 / max(l_prob, 1e-4)
+    r_var = max(float(stds[1]), 1e-3) ** 2 / max(r_prob, 1e-4)
+    center = (r_var * (l_win + half_width) + l_var * (r_win - half_width)) / (l_var + r_var)
+    weight = 1.0 / (l_var * r_var / (l_var + r_var) + _POINT_STD ** 2)
+
+    median_hw = float(np.median(half_width))
+    max_safe_offset = min(_MAX_OFFSET, max(0.0, median_hw - _MIN_CENTER_TO_LINE))
+    target_center = center + float(np.clip(offset, -max_safe_offset, max_safe_offset))
+
+    plan_x = np.interp(x, pos_x, pos_y)
+    plan_share = float(np.interp(abs(model_curvature) * lookahead ** 2 / 2.0, [0.5, 2.0], [0.3, 0.5]))
+    ref_y = (1.0 - plan_share) * model_curvature * x ** 2 / 2.0 + plan_share * plan_x
+    error = np.clip(target_center - ref_y, -1.0, 1.0)
+    dk = float(2.0 * np.sum(weight * error * x ** 2) / np.sum(weight * x ** 4))
+
+    # 3. 模型主動避讓（going_around）與彎道內切（inside_curve）判斷
+    left_now = float(left_y[0])
+    right_now = float(right_y[0])
+    hw_now = float(np.clip(right_now - left_now, *_LANE_WIDTH_CLIP) / 2.0) if l_prob * r_prob > 0.5 else self._lane_width.x / 2.0
+    center_now = (l_prob * (left_now + hw_now) + r_prob * (right_now - hw_now)) / (l_prob + r_prob)
+    plan_y = float(np.interp(lookahead, pos_x, pos_y))
+    model_offset = plan_y - float(np.interp(lookahead, x, center))
+
+    if min(gone) > 0.5:
+      self._usual_offset.initialized = False
+    usual = self._usual_offset.x if self._usual_offset.initialized else model_offset
+    swerve = abs(model_offset - usual) - 0.25 * abs(model_curvature) * lookahead ** 2 / 2.0
+    away = swerve - abs(-center_now - usual)
+    lane_curvature = float(2.0 * np.polyfit(x, center, 2)[0])
+    inside_curve = abs(lane_curvature) * lookahead ** 2 / 2.0 > 0.1 and (model_offset - usual) * lane_curvature > 0.0
+    self._since_turning = 0.0 if abs(model_curvature) * lookahead ** 2 / 2.0 > 0.5 else self._since_turning + DT_CTRL
+    if inside_curve:
+      self._going_around = False
+    elif away > _YIELD[0] and self._since_turning > 2.0:
+      self._going_around = True
+    elif swerve < _YIELD[0] / 2.0:
+      self._going_around = False
+    self._usual_offset.update_alpha(20.0 if self._going_around else 10.0)
+    self._usual_offset.update(model_offset)
+
+    if inside_curve:
+      model_yield = float(np.interp(
+        abs(model_offset) - abs(center_now) - 0.25 * abs(model_curvature) * lookahead ** 2 / 2.0,
+        (0.5, 1.0),
+        [1.0, 0.0],
+      ))
+    elif self._going_around:
+      model_yield = float(np.interp(swerve, (_YIELD[0] / 2.0, _YIELD[0]), [1.0, 0.0]))
+    else:
+      model_yield = float(np.interp(away, _YIELD, [1.0, 0.0]))
+
+    # 4. 整合 UI e2e_authority、濾波後的模型路徑信心度與低速覆蓋斜坡
+    confidence_weight = 1.0
+    try:
+      pos_y_std = np.asarray(model_v2.position.yStd, dtype=float)
+      if self._valid_path(pos_x, pos_y_std):
+        path_std = float(np.interp(lookahead, pos_x, pos_y_std))
+        if path_std >= 0.0:
+          filtered_std = float(self._path_std.update(path_std))
+          confidence_weight = 1.0 - float(np.clip(
+            (filtered_std - _E2E_CONFIDENCE_RAMP_START) / (_E2E_MAX_PATH_STD - _E2E_CONFIDENCE_RAMP_START),
+            0.0,
+            1.0,
+          ))
+    except (AttributeError, TypeError, ValueError):
+      pass
+
+    lane_trust *= 1.0 - effective_authority * confidence_weight * (1.0 - model_yield)
+
+    # 5. 非對稱信任度更新：下降立即生效且鎖住 dk 不得放大；回升以 1.5s 緩慢恢復
+    if lane_trust < self._trust:
+      dk = float(np.clip(dk, min(self._dk, 0.0), max(self._dk, 0.0)))
+    if lane_trust < self._trust:
+      self._trust = lane_trust
+    else:
+      self._trust = self._trust + (lane_trust - self._trust) * DT_CTRL / (_TRUST_RECOVERY_TAU + DT_CTRL)
+    self._dk = dk
+    return True, float(cruise_scale * self._trust * dk)
+
+  @staticmethod
+  def _effective_authority(v_ego: float, e2e_authority: float) -> float:
+    e2e_authority = float(np.clip(e2e_authority, 0.0, 1.0))
+    if e2e_authority <= 0.0:
+      return 0.0
+    speed_ratio = float(np.clip(
+      (v_ego - _E2E_SPEED_RAMP_START_MS) / (_E2E_SPEED_RAMP_END_MS - _E2E_SPEED_RAMP_START_MS),
+      0.0,
+      1.0,
+    ))
+    return 1.0 * (1.0 - speed_ratio) + e2e_authority * speed_ratio
 
 
 def get_raw_lane_centering_correction(model_v2, v_ego: float, offset: float,
-                                      e2e_authority: float) -> tuple[bool, float]:
-  """回傳未經 LaneCenteringController 濾波的瞬時車道置中修正量。"""
-  return LaneCenteringController._raw_correction(model_v2, v_ego, offset, e2e_authority)
+                                      e2e_authority: float, model_curvature: float = 0.0) -> tuple[bool, float]:
+  """回傳無狀態單幀車道置中曲率估計（供視覺化或診斷使用）。"""
+  try:
+    v_ego = float(v_ego)
+    offset = float(offset)
+    e2e_authority = float(e2e_authority)
+    model_curvature = float(model_curvature)
+    if not np.isfinite([v_ego, offset, e2e_authority, model_curvature]).all():
+      return False, 0.0
+    extracted = LaneCenteringController._extract_inputs(model_v2, v_ego)
+    if extracted is None:
+      return False, 0.0
+    raw_probs, stds, left_x, left_y, right_x, right_y, pos_x, pos_y, lookahead, win = extracted
+    l_prob = float(raw_probs[0] * np.interp(stds[0], _LINE_STD, [1.0, 0.0]))
+    r_prob = float(raw_probs[1] * np.interp(stds[1], _LINE_STD, [1.0, 0.0]))
+    if l_prob + r_prob <= 0.0:
+      return False, 0.0
+    x = left_x[win]
+    l_win = left_y[win]
+    r_win = right_y[win] if np.array_equal(left_x, right_x) else np.interp(x, right_x, right_y)
+    half_width = np.clip(r_win - l_win, *_LANE_WIDTH_CLIP) / 2.0 if l_prob * r_prob > 0.5 else _LANE_WIDTH_DEFAULT / 2.0
+    l_var = max(float(stds[0]), 1e-3) ** 2 / max(l_prob, 1e-4)
+    r_var = max(float(stds[1]), 1e-3) ** 2 / max(r_prob, 1e-4)
+    center = (r_var * (l_win + half_width) + l_var * (r_win - half_width)) / (l_var + r_var)
+    weight = 1.0 / (l_var * r_var / (l_var + r_var) + _POINT_STD ** 2)
+    max_safe_offset = min(_MAX_OFFSET, max(0.0, float(np.median(half_width)) - _MIN_CENTER_TO_LINE))
+    target_center = center + float(np.clip(offset, -max_safe_offset, max_safe_offset))
+    plan_x = np.interp(x, pos_x, pos_y)
+    plan_share = float(np.interp(abs(model_curvature) * lookahead ** 2 / 2.0, [0.5, 2.0], [0.3, 0.5]))
+    ref_y = (1.0 - plan_share) * model_curvature * x ** 2 / 2.0 + plan_share * plan_x
+    error = np.clip(target_center - ref_y, -1.0, 1.0)
+    dk = float(2.0 * np.sum(weight * error * x ** 2) / np.sum(weight * x ** 4))
+    trust = l_prob + r_prob - l_prob * r_prob
+    effective_authority = LaneCenteringController._effective_authority(v_ego, e2e_authority)
+    cruise_scale = 1.0 - _CRUISE_AUTHORITY_MAX_REDUCTION * effective_authority
+    return True, float(cruise_scale * trust * dk)
+  except (AttributeError, IndexError, TypeError, ValueError):
+    return False, 0.0
 
 
 def get_lane_centering_visual_direction(model_v2, v_ego: float, offset: float, e2e_authority: float,
                                         enabled: bool, lat_active: bool, pause_on_signal: bool = False,
                                         turn_signal_active: bool = False,
                                         applied_correction: float | None = None) -> int:
-  """回傳 1 表示向右修正、-1 表示向左修正、0 表示目前沒有修正在作用中。
-
-  目前 openpilot-dplcc 尚未接上任何畫面渲染（車道線高亮）邏輯使用這個函式，
-  純粹隨核心演算法一併移植過來，供未來若要做路面視覺化時使用。"""
+  """回傳 1 表示向右修正、-1 表示向左修正、0 表示目前沒有修正在作用中。"""
   if not enabled or not lat_active or (pause_on_signal and turn_signal_active):
     return 0
 
