@@ -28,7 +28,9 @@ class LBM:
   def get_blend(self, v_ego, a_target_cruise, a_target_e2e):
     return float((1 - self.blend_ratio) * a_target_cruise + self.blend_ratio * a_target_e2e)
 
-  def update(self, sm):
+  def update(self, sm, force_e2e=False):
+    """force_e2e: opview 動態E2E模式-OSM判定要求 E2E (路口 / 號誌 / 測速照相 / 彎道前) -> 目標比例 1,
+    和 hardBrakePredicted 一樣經過 0.5 s 濾波, 不會一下子跳到純 e2e。"""
     meta = sm['modelV2'].meta
     brake_probs = meta.disengagePredictions.brakeDisengageProbs
     if len(brake_probs):
@@ -37,7 +39,7 @@ class LBM:
       ratio = 0.0
     if meta.hardBrakePredicted:
       ratio = 1.0
-    if sm['carState'].vEgo < LOW_SPEED_VALUE:
+    if sm['carState'].vEgo < LOW_SPEED_VALUE or force_e2e:
       ratio = 1.0
     self.ratio_filter.update(ratio)
     self.blend_ratio = float(self.ratio_filter.x)

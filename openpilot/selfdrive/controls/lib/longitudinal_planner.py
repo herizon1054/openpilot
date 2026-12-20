@@ -23,6 +23,7 @@ from dragonpilot.selfdrive.controls.lib.dp_lon_params import DP_LON
 from dragonpilot.selfdrive.controls.lib.accel_personality import AccelPersonalityController
 from dragonpilot.selfdrive.controls.lib.accel_logger import AccelLogger
 from dragonpilot.selfdrive.controls.lib.dtsc import DTSC
+from openpilot.system.opview.common import ExpCommandReader  # opview 動態E2E模式-OSM判定
 
 J_CRUISE_VALS = [1.6, 1.2, 0.8, 0.6]
 J_CRUISE_BP = [0., 10.0, 25., 40.]
@@ -80,6 +81,9 @@ class LongitudinalPlanner:
     self.accel_personality = AccelPersonalityController()
     self.accel_logger = AccelLogger(CP)
     self.dtsc = DTSC()  # dp - dynamic turn speed control
+    # opview 動態E2E模式-OSM判定: 手機經 serverd :5088 /api/opview/exp_command 寫 /dev/shm, 有效時間內 'blended' = 要 E2E
+    self.opview_exp = ExpCommandReader()
+    self.opview_mode = None
 
   def update(self, sm):
     has_cc = _sm_has(sm, 'carControl')
@@ -174,8 +178,11 @@ class LongitudinalPlanner:
     # v1.0 always blends e2e; dp LBM (when enabled) replaces the e2e candidate
     # with a cruise/e2e blend ratio from brake-disengage predictions.
     # No 'blend' LongitudinalPlanSource in cereal, so the candidate is tagged e2e.
+    # opview: 'blended' -> LBM 目標比例 1 (純 e2e); 'acc' / None -> 不介入 (和 sunnypilot 版一樣不處理 'acc')。
+    # LBM 關閉時 v1.0 本來就一直有 e2e 候選, 手機指令沒有影響。
+    self.opview_mode = self.opview_exp.mode()
     if DP_LON["dp_lon_lbm"]:
-      self.lbm.update(sm)
+      self.lbm.update(sm, force_e2e=self.opview_mode == 'blended')
       blend_accel = self.lbm.get_blend(v_ego, min(output_a_target_mpc, self.a_cruise), output_a_target_e2e)
       candidates.append((blend_accel, LongitudinalPlanSource.e2e, output_should_stop_e2e))
     else:

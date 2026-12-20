@@ -40,7 +40,7 @@ from .cache import AppCache
 from .config import DEFAULT_DIR, DP_LOG_DIR, WEB_DIST_PATH, logger
 from .http import HTTPError, api_handler, get_safe_path, json_response, route_regex, text_response
 from .i18n import _build_i18n_map, _sync_language, base_multilang
-from openpilot.system.opview.common import auto_hold_status, handle_auto_hold
+from openpilot.system.opview.common import auto_hold_status, handle_auto_hold, handle_exp_command
 from .params_util import _PARAM_SETTINGS, _get_param_value, _get_setting_value, _param_allowed, _save_param, eval_condition, resolve_value
 
 
@@ -437,6 +437,22 @@ def set_auto_hold_api(request):
   return json_response(body, status=status)
 
 
+# opview 動態E2E模式-OSM判定 (e2e-osm): 手機每 0.5 秒送一次指令
+# POST /api/opview/exp_command {"seq", "mode": "blended" | "acc" | null, "ttl_ms", "reason", "sig_m", ...}
+# 只驗證並原子寫入 /dev/shm/opview_exp_cmd.json (共用 handle_exp_command, 記 comma 收到的 time.monotonic);
+# 規劃器 (longitudinal_planner.py) 用 ExpCommandReader 讀, 有效時間 (ttl_ms, 預設 1.5 s) 內照做。
+@api_handler
+def set_opview_exp_command_api(request):
+  try:
+    payload = request.json()
+  except ValueError:
+    return json_response({'error': 'invalid json'}, status=400)
+  status, body = handle_exp_command(payload)
+  if status != 200:
+    logger.info(f"opview: exp_command refused ({status}): {body.get('error')}")
+  return json_response(body, status=status)
+
+
 # --- Route table ---
 def build_routes():
   """(method, compiled route, handler) list. Patterns are mutually exclusive;
@@ -454,6 +470,7 @@ def build_routes():
     ('POST', '/api/models/select', save_model_selection_api),
     ('GET', '/api/auto_hold', get_auto_hold_api),
     ('POST', '/api/auto_hold', set_auto_hold_api),
+    ('POST', '/api/opview/exp_command', set_opview_exp_command_api),  # opview 動態E2E模式-OSM判定
     ('POST', '/api/action/{name}', run_action_api),
   ]
   return [(m, route_regex(p), fn) for m, p, fn in spec]
