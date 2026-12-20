@@ -106,7 +106,10 @@ def fix_panda_usb_permissions() -> None:
     return
   cloudlog.warning(f"panda USB node(s) not accessible, fixing permissions: {nodes}")
   try:
-    subprocess.run(["sudo", "chmod", "666", *nodes], check=False, timeout=5)
+    ret = subprocess.run(["sudo", "chmod", "666", *nodes], check=False, timeout=5)
+    if ret.returncode != 0:
+      # don't fail silently: a broken sudo looks exactly like "no panda" in the UI
+      cloudlog.error(f"pandad.fix_usb_permissions_failed rc={ret.returncode} nodes={nodes}")
   except Exception:
     cloudlog.exception("pandad.fix_usb_permissions_failed")
 
@@ -166,7 +169,14 @@ def main() -> None:
         if no_internal_panda_count >= 3:
           cloudlog.info("No pandas found, putting internal panda into DFU")
           HARDWARE.recover_internal_panda()
-          time.sleep(3)  # wait to come back up
+          # the DFU device re-enumerates as a new root-only node (0483:df11) too;
+          # poll with the permission fix instead of a fixed sleep, or PandaDFU
+          # below can't open it and the recover never happens
+          for _ in range(16):
+            fix_panda_usb_permissions()
+            if len(PandaDFU.list()) > 0:
+              break
+            time.sleep(0.5)
         else:
           cloudlog.info("No pandas found, resetting internal panda")
           HARDWARE.reset_internal_panda()
@@ -184,7 +194,8 @@ def main() -> None:
         for serial in dfu_serials:
           cloudlog.info(f"Panda in DFU mode found, flashing recovery {serial}")
           PandaDFU(serial).recover()
-        time.sleep(1)
+        # recovered panda re-enumerates as a new root-only node; wait with the fix
+        wait_for_internal_panda_boot()
 
       panda_serials = Panda.list()
       if len(panda_serials) == 0:
@@ -225,10 +236,20 @@ def main() -> None:
         if health["som_reset_triggered"]:
           cloudlog.event("panda.som_reset_triggered", health=health, serial=panda.get_usb_serial())
 
-        if first_run:
-          # reset panda to ensure we're in a good state
+      if first_run:
+        # reset panda to ensure we're in a good state. NOT reconnect=True: the
+        # library's reconnect loop can't chmod, and on AGNOS 20.8 the panda
+        # re-enumerates as a new root-only USB node, so reconnect would fail
+        # for 15 s, throw, and this loop would reset it again forever
+        # (UI: no panda, even though the panda was found and flashed fine).
+        # Reset without reconnecting, then wait with the permission fix; the
+        # C++ pandad below is what actually needs to open it.
+        for panda in pandas:
           cloudlog.info(f"Resetting panda {panda.get_usb_serial()}")
-          panda.reset(reconnect=True)
+          panda.reset(reconnect=False)
+        if not wait_for_internal_panda_boot():
+          cloudlog.error("Panda did not come back after first-run reset, trying again")
+          continue
 
       for p in pandas:
         p.close()
@@ -245,6 +266,9 @@ def main() -> None:
       continue
 
     first_run = False
+
+    # last chance before the C++ pandad opens the node as the comma user
+    fix_panda_usb_permissions()
 
     # run pandad with all connected serials as arguments
     os.environ['MANAGER_DAEMON'] = 'pandad'

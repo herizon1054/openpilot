@@ -12,9 +12,15 @@ set_tici_hw() {
   grep -q "tici" /sys/firmware/devicetree/base/model 2>/dev/null || return 0
   export TICI_HW=1
 
+  install_panda_udev_rule
+
   local cache="/persist/dp_dev_panda_mcu_type"
   local attempts=15 confirm=3         # give up after N reads; trust after M in a row
   local mcu="" count=0 last="" cur cached
+
+  # dp - chmod the panda node even on the cached fast path: skipping detection
+  # must not skip the permission fix, or pandad is the only thing left to do it
+  fix_panda_usb_perms
 
   # --- fast path: trust a valid (F4/H7) cached value, no panda query or sleep ---
   cached=$(cat "$cache" 2>/dev/null)
@@ -81,6 +87,43 @@ set_tici_hw() {
     export TICI_TRES=1
   fi
 }
+# dp - install a udev rule for the panda's USB IDs at every boot, the way
+# StarPilot stable does for C3 (launch_chffrplus.sh agnos_init). chmod-ing the
+# node that exists right now (fix_panda_usb_perms) is not enough: every panda
+# reset/flash re-enumerates as a NEW root-only node, and pandad's first-run
+# reset happens after all our chmods. A rule makes udev chmod every future
+# enumeration too. If this AGNOS really has no udev, this fails harmlessly
+# and the chmod fallbacks in pandad.py still apply. Timeout-guarded so a
+# blocked udev coldplug can never stall boot.
+install_panda_udev_rule() {
+  command -v udevadm >/dev/null 2>&1 || return 0
+  if ! sudo timeout -k 1s 5s sh -ec '
+    mkdir -p /run/udev/rules.d
+    cat > /run/udev/rules.d/99-dragonpilot-panda.rules <<EOF
+SUBSYSTEM=="usb", ATTRS{idVendor}=="bbaa", ATTRS{idProduct}=="ddcc", MODE="0666"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="bbaa", ATTRS{idProduct}=="ddee", MODE="0666"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="3801", ATTRS{idProduct}=="ddcc", MODE="0666"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="3801", ATTRS{idProduct}=="ddee", MODE="0666"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="df11", MODE="0666"
+EOF
+    # Batch AGNOS GPIO permissions so coldplug does not block Panda USB events
+    # (same trick as StarPilot: one chmod for all GPIOs instead of one per device).
+    if [ -f /etc/udev/rules.d/99-gpio.rules ] && ! mountpoint -q /etc/udev/rules.d/99-gpio.rules; then
+      sed "s/{} \\\\;/{} +/g" /etc/udev/rules.d/99-gpio.rules > /run/udev/rules.d/99-gpio.rules
+      mount --bind /run/udev/rules.d/99-gpio.rules /etc/udev/rules.d/99-gpio.rules
+    fi
+    udevadm control --reload-rules
+    for vid in bbaa 3801; do
+      for pid in ddcc ddee; do
+        udevadm trigger --subsystem-match=usb --attr-match=idVendor="$vid" --attr-match=idProduct="$pid"
+      done
+    done
+    udevadm trigger --subsystem-match=usb --attr-match=idVendor=0483 --attr-match=idProduct=df11
+  '; then
+    echo "install_panda_udev_rule failed; continuing with chmod fallbacks"
+  fi
+  return 0
+}
 # dp - AGNOS 20.4+ removed udev and its 98-panda.rules (MODE 0666 for the panda's USB IDs).
 # New USB nodes are root-only (0600) until uevent-helper.service runs, and that only starts
 # After=multi-user.target, while comma.service (this script) starts right after boot.service.
@@ -97,7 +140,7 @@ fix_panda_usb_perms() {
     esac
     node=$(printf '/dev/bus/usb/%03d/%03d' "$(cat "$d/busnum")" "$(cat "$d/devnum")") || continue
     if [ -e "$node" ] && { [ ! -r "$node" ] || [ ! -w "$node" ]; }; then
-      sudo chmod 666 "$node" 2>/dev/null
+      sudo chmod 666 "$node" || echo "fix_panda_usb_perms: chmod $node failed"
     fi
   done
   return 0
@@ -118,6 +161,7 @@ set_aux_panda() {
   echo host | sudo tee "$mode" >/dev/null 2>&1
   for _ in $(seq 1 6); do          # ~3s budget; aux enumerated in ~1-2s in testing
     sleep 0.5
+    fix_panda_usb_perms
     if [ "$(lsusb 2>/dev/null | grep -c 'comma.ai panda')" -ge 2 ]; then
       echo "aux panda detected (USB host mode kept)"
       return 0

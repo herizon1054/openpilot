@@ -108,7 +108,16 @@ def load_pandad(world: FakeWorld, source: str):
       return {"heartbeat_lost": False, "som_reset_triggered": False}
 
     def reset(self, reconnect=True):
-      pass
+      # a USB reset re-enumerates: new node, root-only until the sweep (or pandad's fix).
+      # The library reconnect loop cannot chmod, so it only succeeds if the node is
+      # already accessible once the panda is back up.
+      world.up_at = world.t + world.boot_delay
+      world.node_ok = world.t >= world.sweep_at
+      if reconnect:
+        world.sleep(world.boot_delay)
+        world.tick()
+        if not world.node_ok:
+          raise Exception("reconnect failed: USB node not accessible")
 
     def close(self):
       pass
@@ -210,7 +219,7 @@ def test_root_only_node_before_uevent_sweep(sweep_at, boot_delay):
   mod = load_pandad(w, new_source())
   t = run_until_connected(mod, w)
   assert t is not None
-  assert w.fixed_by_pandad and t < sweep_at  # fixed by pandad itself, not by waiting for the sweep
+  assert w.fixed_by_pandad and t < sweep_at + boot_delay  # fixed by pandad itself, not by waiting for the sweep (+ first-run reset boot)
   assert w.resets == 0 and w.recovers == 0  # found on the first look, no reset at all
 
 
@@ -250,3 +259,15 @@ def test_inaccessible_panda_usb_nodes(tmp_path, monkeypatch):
   monkeypatch.setattr(mod.os, "access", lambda p, m: (os.stat(p).st_mode & 0o006) == 0o006)
   got = mod.inaccessible_panda_usb_nodes(str(sysfs / "*"), str(dev))
   assert got == [f4, boot, dfu]
+
+
+def test_first_run_reset_reenumeration_never_swept():
+  # uevent-helper never chmods nodes created after its sweep (sweep_at=inf):
+  # the panda is found fine, but the first-run reset creates a new root-only
+  # node. reconnect=True inside the library can never open it, so pandad must
+  # reset without reconnecting and wait with its own permission fix instead.
+  w = FakeWorld(boot_delay=2.0, sweep_at=float("inf"), perm_ok_at_start=True)
+  mod = load_pandad(w, new_source())
+  t = run_until_connected(mod, w)
+  assert t is not None, "never connected: first-run reset loop"
+  assert w.fixed_by_pandad
