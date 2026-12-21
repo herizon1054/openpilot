@@ -680,11 +680,11 @@ msgstr "調整轉彎觸發車速"
 msgid "Set the maximum speed for lane turn desires (Default is 20 km/h)."
 msgstr "設定車道轉彎意圖的最高車速（預設 20 km/h）。"
 
-msgid "Lane Centering Assist (Blendful)"
-msgstr "車道線置中輔助（Blendful）"
+msgid "Blendful (sunnypilot)"
+msgstr "Blendful（sunnypilot）"
 
-msgid "Adds a gentle nudge toward lane center on top of the model's own steering, stronger when lane lines are clear. Yields around obstacles. Ported from sunnypilot Blendful."
-msgstr "在模型原本的轉向之上，輕微往車道中央修正，車道線越清楚修正越明顯；遇到障礙物會讓出。移植自 sunnypilot Blendful。"
+msgid "Adds a gentle nudge toward lane center on top of the model's own steering, stronger when lane lines are clear. Yields around obstacles. This project uses software from Haibin Wen and SUNNYPILOT LLC and is licensed under a custom license requiring permission for use."
+msgstr "在模型原本的轉向之上，輕微往車道中央修正，車道線越清楚修正越明顯；遇到障礙物會讓出。This project uses software from Haibin Wen and SUNNYPILOT LLC and is licensed under a custom license requiring permission for use."
 
 msgid "Auto Brake Hold (TSS2, Hybrid Only) Beta"
 msgstr "自動煞車維持（TSS2，僅限油電）Beta"

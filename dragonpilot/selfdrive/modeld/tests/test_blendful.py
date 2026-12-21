@@ -3,6 +3,9 @@ Copyright (c) 2021-, Haibin Wen, sunnypilot, and a number of other contributors.
 
 This file is part of sunnypilot and is licensed under the MIT License.
 See the LICENSE.md file in the root directory for more details.
+
+dp: license bundled as dragonpilot/selfdrive/modeld/LICENSE.sunnypilot.md
+This software is licensed under a custom license requiring permission for use.
 """
 # dp: copied from sunnypilot master (fa0c401) test_blendful.py; only import paths changed.
 import numpy as np
