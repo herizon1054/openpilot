@@ -1575,7 +1575,7 @@ msgid "Reverse"
 msgstr "倒车档"
 
 msgid "Reverse\nGear"
-msgstr "倒车\n档"
+msgstr "倒车档"
 
 msgid "Reverse Gear"
 msgstr "倒车档"
