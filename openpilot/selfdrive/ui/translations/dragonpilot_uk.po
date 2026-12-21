@@ -778,22 +778,10 @@ msgstr ""
 msgid "sec"
 msgstr ""
 
-msgid "Lane Centering Assist (LCA)"
+msgid "Lane Centering Assist (Blendful)"
 msgstr ""
 
-msgid "Experimentally bias the model's desired curvature toward the detected lane center above 30 km/h. Uses multi-point fitting, single-line continuity, and speed-scaled lateral jerk limits inspired by sunnypilot Blendful."
-msgstr ""
-
-msgid "Lane Centering E2E Override"
-msgstr ""
-
-msgid "Controls both everyday cruising centering firmness and how much a confident E2E model path can override lane centering when swerving or cutting curves (ramps toward 100% below 60 km/h). 0% = strongest lane centering with no E2E override; 100% = lightest cruising assist (30%) and full E2E override when avoiding obstacles."
-msgstr ""
-
-msgid "Pause Lane Centering on Turn Signal"
-msgstr ""
-
-msgid "Fade the lane-centering correction out while a turn signal is active so it does not fight a lane change or turn."
+msgid "Adds a gentle nudge toward lane center on top of the model's own steering, stronger when lane lines are clear. Yields around obstacles. Ported from sunnypilot Blendful."
 msgstr ""
 
 msgid "Auto Brake Hold (TSS2, Hybrid Only) Beta"

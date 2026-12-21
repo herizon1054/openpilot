@@ -680,23 +680,11 @@ msgstr "調整轉彎觸發車速"
 msgid "Set the maximum speed for lane turn desires (Default is 20 km/h)."
 msgstr "設定車道轉彎意圖的最高車速（預設 20 km/h）。"
 
-msgid "Lane Centering Assist (LCA)"
-msgstr "車道線置中輔助(LCA)"
+msgid "Lane Centering Assist (Blendful)"
+msgstr "車道線置中輔助（Blendful）"
 
-msgid "Experimentally bias the model's desired curvature toward the detected lane center above 30 km/h. Uses multi-point fitting, single-line continuity, and speed-scaled lateral jerk limits inspired by sunnypilot Blendful."
-msgstr "實驗性功能（30 km/h 以上啟用）：參考 sunnypilot Blendful 演算法，透過多點車道擬合、單線延續與隨車速縮放的橫向加加速度限制，平順地將目標曲率拉向車道中心，抑制高速左右晃動。"
-
-msgid "Lane Centering E2E Override"
-msgstr "車道線置中輔助 E2E 覆蓋程度"
-
-msgid "Controls both everyday cruising centering firmness and how much a confident E2E model path can override lane centering when swerving or cutting curves (ramps toward 100% below 60 km/h). 0% = strongest lane centering with no E2E override; 100% = lightest cruising assist (30%) and full E2E override when avoiding obstacles."
-msgstr "同時控制平常巡航的置中力道，以及模型主動避讓或彎道內切時可覆蓋車道置中的上限（60 km/h 以下自動偏向信任模型）。0% = 最強置中且不讓出；100% = 最溫和巡航輔助（30% 力道），避讓時完全交給 E2E 模型主導。"
-
-msgid "Pause Lane Centering on Turn Signal"
-msgstr "打方向燈時暫停車道線置中輔助"
-
-msgid "Fade the lane-centering correction out while a turn signal is active so it does not fight a lane change or turn."
-msgstr "方向燈作動時淡出車道置中修正，避免與變換車道或轉彎動作互相干擾。"
+msgid "Adds a gentle nudge toward lane center on top of the model's own steering, stronger when lane lines are clear. Yields around obstacles. Ported from sunnypilot Blendful."
+msgstr "在模型原本的轉向之上，輕微往車道中央修正，車道線越清楚修正越明顯；遇到障礙物會讓出。移植自 sunnypilot Blendful。"
 
 msgid "Auto Brake Hold (TSS2, Hybrid Only) Beta"
 msgstr "自動煞車維持（TSS2，僅限油電）Beta"

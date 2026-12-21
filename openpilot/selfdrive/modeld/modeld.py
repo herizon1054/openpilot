@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, cast
 import base64
 import ctypes
 import gc
-from functools import cached_property
+from functools import cached_property, partial
 import os
 os.environ['GMMU'] = '0' # for chestnut fast loading, noop for qcom
 os.environ.setdefault('AM_POWER_LIMIT', '100')
@@ -46,6 +46,7 @@ from openpilot.selfdrive.modeld.constants import ModelConstants, Plan
 from openpilot.selfdrive.modeld.helpers import MODELS_DIR, chestnut_present, chestnut_compiled, modeld_pkl_path, load_oob, wait_for_chestnut
 from dragonpilot.selfdrive.modeld.probe_desire import probe_desire_override
 from dragonpilot.selfdrive.controls.lib.lat_road_edge import RoadEdgeDetector
+from dragonpilot.selfdrive.modeld.blendful import Blendful
 
 SEND_RAW_PRED = os.getenv('SEND_RAW_PRED')
 
@@ -55,9 +56,11 @@ MIN_LAT_CONTROL_SPEED = 0.3
 BIG_MODEL_TIMEOUT = 60
 
 LITE = os.getenv("LITE") is not None
+BLENDFUL_KEYS = ('lane_lines', 'lane_lines_stds', 'lane_lines_prob', 'plan')
 
 def get_action_from_model(model_output: dict[str, np.ndarray], prev_action: log.ModelDataV2.Action,
-                          lat_action_t: float, long_action_t: float, v_ego: float) -> log.ModelDataV2.Action:
+                          lat_action_t: float, long_action_t: float, v_ego: float,
+                          blendful: Callable[[float], float] | None = None) -> log.ModelDataV2.Action:
   if 'action' not in model_output:
     plan = model_output['plan'][0]
     desired_accel = get_accel_from_plan(plan[:,Plan.VELOCITY][:,0],
@@ -72,6 +75,9 @@ def get_action_from_model(model_output: dict[str, np.ndarray], prev_action: log.
   else:
     desired_accel = model_output['action'][0,1]
     desired_curvature = model_output['action'][0,0] / (max(2.5, v_ego))**2
+  # dp - LCA: sunnypilot Blendful lane-center nudge, added before curvature smoothing (same as sunnypilot modeld_v2)
+  if blendful is not None:
+    desired_curvature += blendful(desired_curvature)
   stop = should_stop(v_ego, desired_accel)
   desired_accel = smooth_value(desired_accel, prev_action.desiredAcceleration, LONG_SMOOTH_SECONDS)
   if v_ego > MIN_LAT_CONTROL_SPEED:
@@ -356,6 +362,9 @@ def main(demo=False):
   dp_lat_lca_auto_sec = float(params.get("dp_lat_lca_auto_sec"))
   DH = DesireHelper(dp_lat_lca_speed=dp_lat_lca_speed, dp_lat_lca_auto_sec=dp_lat_lca_auto_sec)
   RED = RoadEdgeDetector(params.get_bool("dp_lat_road_edge_detection"))
+  # dp - LCA: sunnypilot Blendful (dp_lane_centering toggle), refreshed every 60 frames like sunnypilot
+  blendful = Blendful()
+  blendful_enabled = params.get_bool("dp_lane_centering")
 
   dp_dev_is_rhd = params.get_bool("dp_dev_is_rhd")
 
@@ -398,6 +407,8 @@ def main(demo=False):
     frame_id = sm["narrowRoadCameraState"].frameId
     desire = probe_desire_override(desire, frame_id)
     v_ego = max(sm["carState"].vEgo, 0.)
+    if sm.frame % 60 == 0:
+      blendful_enabled = params.get_bool("dp_lane_centering")
     lat_delay = sm["lateralDelay"].lateralDelay + LAT_SMOOTH_SECONDS
     if sm.updated["extrinsicsCalibration"] and sm.seen['narrowRoadCameraState'] and sm.seen['deviceState']:
       device_from_calib_euler = np.array(sm["extrinsicsCalibration"].rpyCalib, dtype=np.float32)
@@ -466,7 +477,12 @@ def main(demo=False):
 
       if not sm['carControl'].latActive:
         prev_action.desiredCurvature = sm['controlsState'].curvature
-      action = get_action_from_model(model_output, prev_action, lat_action_t, long_action_t, v_ego)
+      blendful_active = desire == log.Desire.none and DH.lane_change_state == log.LaneChangeState.off
+      # dp: call-site guard (not in sunnypilot) - skip Blendful if this model's output lacks the keys it reads,
+      # so an unexpected model variant cannot crash modeld with a KeyError
+      blendful_fn = partial(blendful.update, model_output, v_ego, blendful_active, enabled=blendful_enabled) \
+        if all(k in model_output for k in BLENDFUL_KEYS) else None
+      action = get_action_from_model(model_output, prev_action, lat_action_t, long_action_t, v_ego, blendful_fn)
       prev_action = action
       fill_model_msg(modelv2_send, model_output, action,
                      publish_state, meta_main.frame_id, meta_extra.frame_id, frame_id,

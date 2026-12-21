@@ -15,7 +15,6 @@ from opendbc.car.vehicle_model import VehicleModel
 from openpilot.selfdrive.controls.lib.drive_helpers import clip_curvature
 from dragonpilot.selfdrive.controls.lib.lat_alka import Alka
 from dragonpilot.selfdrive.controls.lib.lat_htd import HumanTurnDetection, HTDState
-from dragonpilot.selfdrive.controls.lib.lat_lane_centering import DpLaneCentering
 from openpilot.selfdrive.controls.lib.latcontrol import LatControl
 from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
@@ -70,8 +69,6 @@ class Controls:
     # dp - HTD: human turn detection (pauses lateral on large manual steering at low speed)
     self.htd = HumanTurnDetection()
     self.htd_state = HTDState.INACTIVE
-    # dp - LCA: lane centering assist (default off, dp_lane_centering param)
-    self.dp_lane_centering = DpLaneCentering()
 
   def update(self):
     self.sm.update(15)
@@ -133,7 +130,6 @@ class Controls:
 
     if not CC.latActive:
       self.LaC.reset()
-      self.dp_lane_centering.reset()
     if not CC.longActive:
       self.LoC.reset()
 
@@ -147,13 +143,7 @@ class Controls:
       new_desired_curvature = self.sm['lateralManeuverPlan'].desiredCurvature if CC.latActive else self.curvature
     else:
       new_desired_curvature = model_v2.action.desiredCurvature if CC.latActive else self.curvature
-    # dp - LCA: bias desired curvature toward lane center before clip_curvature,
-    # so the correction stays subject to the normal curvature/jerk limits
-    new_desired_curvature = self.dp_lane_centering.update(
-      new_desired_curvature, model_v2, CS.vEgo, CC.latActive,
-      bool(self.sm.all_checks(['modelV2'])),
-      bool(CS.leftBlinker or CS.rightBlinker),
-      bool(CS.steeringPressed))
+    # dp - LCA: lane centering now runs in modeld (sunnypilot Blendful), already in model_v2.action.desiredCurvature
     self.desired_curvature, curvature_limited = clip_curvature(CS.vEgo, self.desired_curvature, new_desired_curvature, lp.roll)
     lat_delay = self.sm["lateralDelay"].lateralDelay + LAT_SMOOTH_SECONDS
 
