@@ -279,6 +279,20 @@ class RadarD:
 DP_RADARD_EXT_BRANDS = ("toyota",)
 
 
+def dp_use_radard_ext(CP) -> bool:
+  """dp: radard_ext 是否啟用。
+  RADAR_ACC 的 Toyota（RAV4 2022+、C-HR TSS2、Yaris）的雷達點來自 ARS510（opendbc toyota/ars510.py），
+  每個雷達週期只有一個點（ARS510 自家 ACC 的目標）、約 16.7 Hz，和 radard_ext 驗證用的 TSS2 雷達
+  （多點、20 Hz）語意不同，切入預測／靜止救援／多點大型車都沒有依據，因此這類車一律用原廠 get_lead / Track。"""
+  if CP.brand not in DP_RADARD_EXT_BRANDS:
+    return False
+  if CP.brand == "toyota":
+    from opendbc.car.toyota.values import ToyotaFlags
+    if CP.flags & ToyotaFlags.RADAR_ACC:
+      return False
+  return True
+
+
 # fuses camera and radar data for best lead detection
 def main() -> None:
   config_realtime_process(6, Priority.CTRL_LOW)
@@ -293,13 +307,13 @@ def main() -> None:
   pm = messaging.PubMaster(['radarState'])
 
   # dp: 啟用品牌使用 radard_ext 的 RadarDExt（Track / get_lead 已由 radard_ext 替換），其他品牌用原廠 RadarD
-  if CP.brand in DP_RADARD_EXT_BRANDS:
+  if dp_use_radard_ext(CP):
     from dragonpilot.selfdrive.controls.radard_ext import RadarDExt
     RD = RadarDExt(CP.radarDelay)
     cloudlog.info(f"radard: radard_ext enabled (brand={CP.brand})")
   else:
     RD = RadarD(CP.radarDelay)
-    cloudlog.info(f"radard: radard_ext disabled, using stock lead selection (brand={CP.brand})")
+    cloudlog.info(f"radard: radard_ext disabled, using stock lead selection (brand={CP.brand}, flags={CP.flags})")
 
   while 1:
     sm.update()

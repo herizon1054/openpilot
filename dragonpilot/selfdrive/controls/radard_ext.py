@@ -14,6 +14,7 @@ dragonpilot radard 擴充（radard_ext）：在原廠 radard 的前車選擇上�
 
 以 monkey patch 取代 radard.Track 與 radard.get_lead，RadarDExt 由 radard.main() 建立。
 只在 radard.DP_RADARD_EXT_BRANDS（Toyota）載入；其他品牌不 import 本模組，維持原廠前車選擇。
+RADAR_ACC 的 Toyota（雷達點來自 ARS510，單點、約 16.7 Hz）也不載入，見 radard.dp_use_radard_ext()。
 
 移植紀錄（dp1.0_crazy）：由 dplcc 分支移植並適配 v1.0 版面（LeadData status→present、
 移除 fcw、radarTracks 服務名保留 crazy 寫法）。依 Lin 指示，radard.py 入口把所有雷達

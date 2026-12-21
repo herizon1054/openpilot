@@ -30,6 +30,9 @@
 Merlin 指示追加移植（12-21 16:46）：
 - `brand/toyota/ars510`：雷達 ACC 的 Toyota（RAV4 2022+、C-HR TSS2、Yaris）從 ARS510 的 ACC 目標取得雷達前車（b1f2a85＋ae3e26b）。opendbc Toyota 測試 30 個全過（含 ars510 的 10 個）。之後這個分支的更新照一般規則追蹤：修正自動移植，大改動回報。
 
+crazy 自有調整（和官方刻意分歧）：
+- ARS510 的車（RADAR_ACC：C-HR TSS2、RAV4 2022/2023、Yaris）不載入 radard_ext（雷達備援），改用原廠前車選擇。ARS510 每個週期只有一個點（自家 ACC 目標），radard_ext 的切入預測、靜止救援、多點大型車都沒有依據，門檻也只用 Corolla TSS2 驗證過（`radard.dp_use_radard_ext()`）。官方沒有 radard_ext，這是 crazy 自己的閘門。
+
 確認 crazy 已正確、不需移植：
 - ALKA 提示音 key 已在 -101/-102，不和 v1.0 的 CRITICAL_MAX/DM_CRITICAL_MAX 衝突
 - border-indicator 已改用 `chestnut_*`
