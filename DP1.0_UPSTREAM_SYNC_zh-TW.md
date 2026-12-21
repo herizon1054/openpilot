@@ -7,7 +7,7 @@
 
 - **移植**：官方修正的問題 crazy 也有，而且能乾淨套用（bug 修正、v1.0 API 改名的適配）。
 - **只回報、不自動推**：新功能（crazy 沒有的功能）、會改變行為但官方標註「未實車」的大改動、碰到 safety（opendbc/safety、panda 韌體）的改動、和 crazy 自有修改衝突的改動。
-- **永久排除（Merlin 指定，不移植、不回報）**：`min-feat/lon/accel-eq`（加速等化）、AEM（任何 aem 相關分支或 commit）。官方之後就算有更新也一律跳過，只更新 sync-heads 的 head。
+- **永久排除（Merlin 指定，不移植、不回報）**：`min-feat/lon/accel-eq`（加速等化）、AEM（任何 aem 相關分支或 commit）、`min-feat/dev/go-alert`（前車起步提示）。官方之後就算有更新也一律跳過，只更新 sync-heads 的 head。
 - **略過**：crazy 已經有、或 crazy 用不同做法刻意分歧的項目（例如 C3 DOS 用 legacy safety、dashy 舊版架構、`lat_*`/`lon_*` 檔名）。
 - 官方的分支結構：`1.0/core` → `core-feat/hooks` → `core-feat/panel` → `core-feat/hooks-safety`；每個 `min-feat/*` 是 hooks-safety＋單一功能；`1.0/content` 是全部 min-feat 的合併版；`brand/*` 疊在 content 上。比對功能時，用「分支自己的 commit」或「相對 hooks-safety 的差異」，不要用相對 v1.0 的整包差異。
 
@@ -25,9 +25,10 @@
 - ACM：開關從 2025-11 重寫後就一直沒作用（`enabled` 永遠 False），改成限制巡航減速為車輛自然滑行減速（官方 a018d81，官方註明 1.0 未實車）
 
 只回報、未移植（crazy 沒有的新功能）：
-（accel-eq 已依 Merlin 指示永久排除）
-- `min-feat/dev/go-alert`：停車時前車可能起步的提示音＋畫面變綠（12-21 新功能）
-- `brand/toyota/ars510`：ARS510 雷達（crazy 未收錄；另有 dp24rav4 的移植）
+（accel-eq、go-alert 已依 Merlin 指示永久排除）
+
+Merlin 指示追加移植（12-21 16:46）：
+- `brand/toyota/ars510`：雷達 ACC 的 Toyota（RAV4 2022+、C-HR TSS2、Yaris）從 ARS510 的 ACC 目標取得雷達前車（b1f2a85＋ae3e26b）。opendbc Toyota 測試 30 個全過（含 ars510 的 10 個）。之後這個分支的更新照一般規則追蹤：修正自動移植，大改動回報。
 
 確認 crazy 已正確、不需移植：
 - ALKA 提示音 key 已在 -101/-102，不和 v1.0 的 CRITICAL_MAX/DM_CRITICAL_MAX 衝突
