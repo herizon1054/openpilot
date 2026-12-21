@@ -51,6 +51,9 @@ RADAR_ACC 的 Toyota（雷達點來自 ARS510，單點、約 16.7 Hz）也不載
   v9.6.12 正前方靜止車救援的進入車速上限 80 → 130 km/h（距離上限不變，70 km/h 以上 120m）。80 km/h 以上
          120m 不足以停住，目的是降低撞擊速度。新增「視覺前車是移動車」排除：雷達在視覺前車距離附近、
          本車路徑上有移動目標時，視覺描述的是那台移動車，靜止點（門架／天橋）不得借用它當佐證。
+  v9.6.13 橫向閘門彎道修正：「與視覺前車橫向不一致」改比較雷達點與視覺前車各自相對本車路徑的偏移
+         （原本比較原始 yRel）。彎道上旁車道較近的慢車與本車道較遠的前車原始 y 相近，舊判定會放行旁車道
+         慢車成為前車，造成過彎異常減速。直線、同距離或路徑無效時結果不變。
 
 與原廠（cp）的刻意分歧：
   - 低速覆寫：現有雷達前車與最近目標為同一物體時不替換（原廠只要更近就替換，重複點會每幀互換）。
@@ -491,14 +494,15 @@ class TrackDP(Track):
 
   # ---------- 提早鎖定 / 橫向閘門 ----------
   def process_track_logic(self, lead_idx: int, lead_msg: capnp._DynamicStructReader, v_ego: float, lead_prob: float,
-                          is_turning: bool = False, path_y: float = 0.0):
+                          is_turning: bool = False, path_y: float = 0.0, vision_path_y: float = 0.0):
     offset_vision_dist = lead_msg.x[0] - RADAR_TO_CAMERA
     vision_y = -lead_msg.y[0]
     vision_v = lead_msg.v[0]
 
     # 轉彎時要求真實量測（避免旁側車道外推點誤判切入本車道）；直行時放行，避免漏拍拖慢反應。
-    is_out = self._update_lane_gate(lead_idx, vision_y, vision_v, v_ego, path_y)
-    is_lateral_far = abs(self.yRel - vision_y) > (LANE_WIDTH_FALLBACK + LANE_HYSTERESIS_MARGIN)
+    is_out = self._update_lane_gate(lead_idx, vision_y, vision_v, v_ego, path_y, vision_path_y)
+    # v9.6.13：橫向差改以「相對本車路徑的偏移」比較（見 _update_lane_gate 說明）
+    is_lateral_far = abs((self.yRel - path_y) - (vision_y - vision_path_y)) > (LANE_WIDTH_FALLBACK + LANE_HYSTERESIS_MARGIN)
     is_invalid = (is_turning and not self.measured) or is_lateral_far or is_out
 
     fuzzy_score = 0.0
@@ -518,13 +522,19 @@ class TrackDP(Track):
     new_ema = alpha * fuzzy_score + (1 - alpha) * self.ema_confidence[lead_idx]
     self.ema_confidence[lead_idx] = self._apply_slow_protection(v_ego, lead_prob, new_ema)
 
-  def _update_lane_gate(self, lead_idx: int, vision_y: float, vision_v: float, v_ego: float, path_y: float) -> bool:
+  def _update_lane_gate(self, lead_idx: int, vision_y: float, vision_v: float, v_ego: float, path_y: float,
+                        vision_path_y: float = 0.0) -> bool:
+    # v9.6.13 彎道修正：「與視覺前車橫向不一致」改比較兩者各自相對本車路徑的偏移，
+    # 不再直接比較原始 yRel。雷達點與視覺前車距離不同時（例：旁車道慢車 93m、本車道前車 120m），
+    # 彎道上兩者的原始 y 會因路徑彎曲而接近，舊判定會讓旁車道慢車通過閘門並被配對成前車（dp1.0_crazy
+    # 2026-12-21 log：右彎 107 km/h，旁車道 73 km/h 的 track 14503 被當前車，煞到 -1.5 m/s²）。
+    # 直線或兩者同距離時 path_y == vision_path_y，結果與舊版相同；路徑無效時兩者皆為 0，退回舊行為。
     last_path_y = self.gate_last_path_y[lead_idx]
     self.gate_last_path_y[lead_idx] = path_y
     path_unstable = last_path_y is not None and abs(path_y - last_path_y) > GATE_PATH_JUMP_LIMIT
     corridor_half = LANE_CORRIDOR_HALF_WIDTH + float(np.interp(self.dRel, LANE_CORRIDOR_NEAR_BP, LANE_CORRIDOR_NEAR_EXTRA))
     outside_corridor = abs(self.yRel - path_y) > corridor_half
-    lateral_mismatch = abs(self.yRel - vision_y) > (LANE_WIDTH_FALLBACK + LANE_HYSTERESIS_MARGIN)
+    lateral_mismatch = abs((self.yRel - path_y) - (vision_y - vision_path_y)) > (LANE_WIDTH_FALLBACK + LANE_HYSTERESIS_MARGIN)
     speed_mismatch = abs((self.vRel + v_ego) - vision_v) > max(LANE_GATE_DV_MIN, LANE_GATE_DV_PCT * abs(vision_v))
     raw_out = (not path_unstable) and outside_corridor and (lateral_mismatch or speed_mismatch)
 
@@ -1015,8 +1025,10 @@ def get_lead_ext(
 
   # 1. 提早鎖定：更新每個雷達目標的 EMA 信心度與橫向閘門，決定視覺機率門檻
   if ready:
+    vision_path_y = path.y_at(float(lead_msg.x[0]) - RADAR_TO_CAMERA) if len(lead_msg.x) > 0 else 0.0
     for track in tracks.values():
-      track.process_track_logic(lead_idx, lead_msg, v_ego, lead_prob, is_turning, path_y=path.y_at(track.dRel))
+      track.process_track_logic(lead_idx, lead_msg, v_ego, lead_prob, is_turning, path_y=path.y_at(track.dRel),
+                                vision_path_y=vision_path_y)
   valid_tracks = {k: v for k, v in tracks.items() if not v.is_out_of_lane[lead_idx] and v.ema_confidence[lead_idx] > 0.0}
   max_ema_confidence = max((t.ema_confidence[lead_idx] for t in valid_tracks.values()), default=0.0)
   normal_thres = float(np.interp(max_ema_confidence, EMA_VAL_RANGE, PROB_THRES_RANGE))
