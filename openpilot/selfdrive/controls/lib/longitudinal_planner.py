@@ -144,10 +144,6 @@ class LongitudinalPlanner:
     # ACM - Adaptive Coasting Module
     if has_cc:
       self.acm.log_coast(sm)   # collect-only coast/drag samples, regardless of ACM being enabled
-    if DP_LON["dp_lon_acm"] and has_cc:
-      user_control = long_control_off if self.CP.openpilotLongitudinalControl else not sm['selfdriveState'].enabled
-      self.acm.update_states(sm['carControl'], sm['radarState'], user_control, v_ego, v_cruise)
-      self.a_desired_trajectory = self.acm.update_a_desired_trajectory(self.a_desired_trajectory)
     self.j_desired_trajectory = np.interp(CONTROL_N_T_IDX, T_IDXS_MPC[:-1], self.mpc.j_solution)
 
     # TODO counter is only needed because radar is glitchy, remove once radar is gone
@@ -168,6 +164,13 @@ class LongitudinalPlanner:
 
     self.a_cruise = get_cruise_accel(v_cruise, self.v_desired_filter.x, self.a_cruise, self.output_a_target, self.dt, a_cruise_min,
                                      max_accel_override=self.accel_personality.get_max_accel(v_ego) if self.accel_personality.is_enabled() else None)  # dp - accel personality
+    # dp - acm (port of dragonpilot/dev a018d81): over the set speed with no lead near, the cruise accel coasts
+    # instead of braking back down. Only cruise changes: min() below still takes whatever the lead MPC or the
+    # model ask for, and writing a_cruise itself lets upstream's jerk limit ramp the braking back in when ACM
+    # lets go. Force decel counts as user control: it sets v_cruise to 0, which would otherwise look like overspeed.
+    if DP_LON["dp_lon_acm"] and has_cc:
+      self.acm.update_states(sm['carControl'], sm['radarState'], reset_state or sm['controlsState'].forceDecel, v_ego, v_cruise)
+      self.a_cruise = self.acm.coast(self.a_cruise)
     cruise_should_stop = should_stop(v_ego, self.a_cruise)
 
     output_a_target_e2e = self.accel_boost.update(sm, output_a_target_e2e, curve_offset)

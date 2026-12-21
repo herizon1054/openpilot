@@ -27,7 +27,7 @@ and longitudinal_planner reads it by the same key string the settings file uses:
 
     from dragonpilot.selfdrive.controls.lib.dp_lon_params import DP_LON
     if DP_LON["dp_lon_acm"]:
-      self.a_desired_trajectory = self.acm.update_a_desired_trajectory(...)
+      self.a_cruise = self.acm.coast(self.a_cruise)
 
 This replaces a `class DPFlags` bitmask plus a `dp_flags` argument threaded from
 plannerd into LongitudinalPlanner.update(). Both are gone, so plannerd.py keeps a

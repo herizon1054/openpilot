@@ -13,7 +13,12 @@ for non-commercial purposes only, subject to the following conditions:
   generate revenue) is prohibited without explicit written permission from
   the copyright holder.
 
-THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 """
 
 import atexit
@@ -31,7 +36,6 @@ TTC_THRESHOLD = 3.0  # seconds - disable ACM when lead is within this time
 # Emergency thresholds - IMMEDIATELY disable ACM
 EMERGENCY_TTC = 2.0  # seconds - emergency situation
 EMERGENCY_RELATIVE_SPEED = 10.0  # m/s (~36 km/h closing speed - only for rapid closing)
-EMERGENCY_DECEL_THRESHOLD = -1.5  # m/s² - if MPC wants this much braking, emergency disable
 
 # Safety cooldown after lead detection
 LEAD_COOLDOWN_TIME = 0.5  # seconds - brief cooldown to handle sensor glitches
@@ -39,6 +43,11 @@ LEAD_COOLDOWN_TIME = 0.5  # seconds - brief cooldown to handle sensor glitches
 # Speed-based distance scaling - more practical for real traffic
 SPEED_BP = [0., 10., 20., 30.]  # m/s (0, 36, 72, 108 km/h)
 MIN_DIST_V = [15., 20., 25., 30.]  # meters - closer to original 25m baseline
+
+# What the car does with neither pedal, by road pitch: the fit openpilot shipped with allow_throttle and the one
+# this feature was road-tested on. Asking for exactly this is what makes the car coast rather than hold speed.
+COAST_PITCH_GAIN = -5.65  # m/s² per sin(pitch)
+COAST_FLAT = -0.3  # m/s²
 
 
 # --- Coast/drag data logger (collect-only) ---------------------------------
@@ -116,7 +125,6 @@ class CoastLogger:
 
 class ACM:
   def __init__(self):
-    self.enabled = False
     self._is_speed_over_cruise = False
     self._has_lead = False
     self._active_prev = False
@@ -124,6 +132,7 @@ class ACM:
 
     self.active = False
     self.just_disabled = False
+    self.accel_coast = 0.0
 
     self._coast_logger = CoastLogger()
 
@@ -185,10 +194,11 @@ class ACM:
 
   def update_states(self, cc, rs, user_ctrl_lon, v_ego, v_cruise):
     """Update ACM state with multiple safety checks."""
-    # Basic validation
-    if not self.enabled or len(cc.orientationNED) != 3:
+    # No pitch, no coast accel
+    if len(cc.orientationNED) != 3:
       self.active = False
       return
+    self.accel_coast = float(np.sin(cc.orientationNED[1])) * COAST_PITCH_GAIN + COAST_FLAT
 
     current_time = time.monotonic()
     lead = rs.leadOne
@@ -217,28 +227,6 @@ class ACM:
 
     self._active_prev = self.active
 
-  def update_a_desired_trajectory(self, a_desired_trajectory):
-    """
-    Modify acceleration trajectory to allow coasting.
-    SAFETY: Check for any strong braking request and abort.
-    """
-    if not self.active:
-      return a_desired_trajectory
-
-    # SAFETY CHECK: If MPC wants significant braking, DON'T suppress it
-    min_accel = np.min(a_desired_trajectory)
-    if min_accel < EMERGENCY_DECEL_THRESHOLD:
-      cloudlog.warning(f"ACM aborting: MPC requested {min_accel:.2f} m/s² braking")
-      self.active = False  # Immediately deactivate
-      return a_desired_trajectory  # Return unmodified trajectory
-
-    # Only suppress very mild braking (> -1.0 m/s²)
-    # This allows coasting but preserves any meaningful braking
-    modified_trajectory = np.copy(a_desired_trajectory)
-    for i in range(len(modified_trajectory)):
-      if -1.0 < modified_trajectory[i] < 0:
-        # Only suppress very gentle braking for cruise control
-        modified_trajectory[i] = 0.0
-      # Any braking stronger than -1.0 m/s² is preserved!
-
-    return modified_trajectory
+  def coast(self, a_cruise):
+    """The cruise accel while active: never below what the car does on its own."""
+    return max(a_cruise, self.accel_coast) if self.active else a_cruise
