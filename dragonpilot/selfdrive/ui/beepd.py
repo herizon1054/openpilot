@@ -105,7 +105,8 @@ class Beepd:
         self.dispatch_beep(self.disengage)
       if new_alert == AudibleAlert.prompt:
         self.dispatch_beep(self.prompt)
-      if new_alert == AudibleAlert.warningImmediate:
+      # dp - v1.0 split warningImmediate into System/User; both map to the warning beep (dragonpilot/dev c76d6a1)
+      if new_alert in (AudibleAlert.warningImmediateSystem, AudibleAlert.warningImmediateUser):
         self.dispatch_beep(self.warning_immediate)
 
   def get_audible_alert(self, sm):
@@ -126,7 +127,7 @@ class Beepd:
       if frame == 60:
         cs.selfdriveState.alertSound = AudibleAlert.prompt
       if frame == 80:
-        cs.selfdriveState.alertSound = AudibleAlert.warningImmediate
+        cs.selfdriveState.alertSound = AudibleAlert.warningImmediateSystem
 
       pm.send("selfdriveState", cs)
       frame += 1
