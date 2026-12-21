@@ -90,6 +90,8 @@ class Request:
     length = int(self._handler.headers.get('Content-Length', 0) or 0)
     if length <= 0:
       return {}
+    if length > MAX_BODY_BYTES:
+      raise HTTPError(413, 'Request body too large')
     raw = self._handler.rfile.read(length)
     return json.loads(raw.decode('utf-8'))
 
@@ -129,6 +131,8 @@ def route_regex(path):
 
 
 _NO_CACHE_SUFFIXES = ('.html', '.js', '.css')
+MAX_BODY_BYTES = 1 << 20  # dp - settings bodies are bytes, not megabytes; bounds rfile.read()
+SSE_WRITE_TIMEOUT_S = 10  # dp - a phone that backgrounds mid-write must not pin its thread forever
 _STREAM_IDLE_PING = 750  # ~15s at the 20ms idle poll: comment ping keeps the SSE alive
 
 
@@ -148,6 +152,16 @@ class DashyRequestHandler(BaseHTTPRequestHandler):
   def do_POST(self):
     self._dispatch('POST')
 
+  def _same_origin_json(self):
+    ctype = (self.headers.get('Content-Type') or '').split(';', 1)[0].strip().lower()
+    if ctype != 'application/json':
+      return False
+    origin = self.headers.get('Origin')
+    if origin is None:
+      return True  # non-browser client (opview, curl, tests); a browser always sends it on POST
+    host = (self.headers.get('Host') or '').lower()
+    return urlparse(origin).netloc.lower() == host
+
   # --- dispatch ---
   def _dispatch(self, method):
     parsed = urlparse(self.path)
@@ -156,6 +170,17 @@ class DashyRequestHandler(BaseHTTPRequestHandler):
 
     if method == 'GET' and path == '/api/stream':
       self._serve_sse()
+      return
+
+    # dp - ported from dragonpilot/dev 1.0/min-feat/dev/dashy (7a3d1ae).
+    # The server is unauthenticated on the LAN, so a page open in the phone's
+    # browser could POST here cross-site. A text/plain body is a "simple" request
+    # that skips the CORS preflight; requiring JSON forces the preflight, which
+    # then fails because we never answer OPTIONS. The Origin check covers the
+    # same-scheme case and DNS rebinding (Origin names the attacker's host).
+    # opview (Dart http) sends application/json and no Origin, so it passes.
+    if method == 'POST' and not self._same_origin_json():
+      self._send_error(403, 'Cross-origin or non-JSON request')
       return
 
     for m, rx, fn in self.server.routes:
@@ -299,6 +324,7 @@ class DashyRequestHandler(BaseHTTPRequestHandler):
     self.send_header('X-Accel-Buffering', 'no')  # don't let a proxy buffer the stream
     self.send_header('Connection', 'keep-alive')
     self.end_headers()
+    self.request.settimeout(SSE_WRITE_TIMEOUT_S)  # dp - from dragonpilot/dev dashy
     logger.info("SSE client connected")
     last, idle = -1, 0
     try:
