@@ -863,7 +863,7 @@ msgstr ""
 #~ msgid "dashy HUD"
 #~ msgstr "dashy HUD"
 
-msgid "Blendful (sunnypilot)"
+msgid "Lane Centering (Blendful)"
 msgstr ""
 
 msgid "Adds a gentle nudge toward lane center on top of the model's own steering, stronger when lane lines are clear. Yields around obstacles. This project uses software from Haibin Wen and SUNNYPILOT LLC and is licensed under a custom license requiring permission for use."
