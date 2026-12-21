@@ -430,7 +430,7 @@ void pandad_run(std::vector<Panda *> &pandas) {
 
   Params params;
   RateKeeper rk("pandad", 100);
-  SubMaster sm({"selfdriveState"});
+  SubMaster sm({"selfdriveState", "deviceState"});
   PubMaster pm({"can", "pandaStates", "peripheralState"});
   PandaSafety panda_safety(pandas);
   Panda *peripheral_panda = pandas[0];
@@ -450,7 +450,13 @@ void pandad_run(std::vector<Panda *> &pandas) {
     if (rk.frame() % 10 == 0) {
       sm.update(0);
       engaged = sm.allAliveAndValid({"selfdriveState"}) && sm["selfdriveState"].getSelfdriveState().getEnabled();
-      is_onroad = params.getBool("IsOnroad");
+      // dp - IsOnroad 參數在 0.11.2 起已從 params_keys.h 移除，讀取永遠是 false，
+      // 導致 should_close_relay 恆為 true：panda 卡在 NO_OUTPUT、CarParams 的 safety
+      // 永遠套用不上，每次上路都 controlsMismatch。改與上游 pandad / dp 1.0 c3 相同，
+      // 從 deviceState.started 取得 onroad 狀態。
+      if (sm.updated("deviceState")) {
+        is_onroad = sm["deviceState"].getDeviceState().getStarted();
+      }
       process_panda_state(pandas, &pm, engaged, is_onroad, spoofing_started);
       panda_safety.configureSafetyMode(is_onroad);
     }
