@@ -362,9 +362,9 @@ def main(demo=False):
   dp_lat_lca_auto_sec = float(params.get("dp_lat_lca_auto_sec"))
   DH = DesireHelper(dp_lat_lca_speed=dp_lat_lca_speed, dp_lat_lca_auto_sec=dp_lat_lca_auto_sec)
   RED = RoadEdgeDetector(params.get_bool("dp_lat_road_edge_detection"))
-  # dp - LCA: sunnypilot Blendful (dp_lane_centering toggle), refreshed every 60 frames like sunnypilot
+  # dp - LCA: sunnypilot Blendful (dp_lat_blendful toggle), refreshed every 60 frames like sunnypilot
   blendful = Blendful()
-  blendful_enabled = params.get_bool("dp_lane_centering")
+  blendful_enabled = params.get_bool("dp_lat_blendful")
 
   dp_dev_is_rhd = params.get_bool("dp_dev_is_rhd")
 
@@ -408,7 +408,7 @@ def main(demo=False):
     desire = probe_desire_override(desire, frame_id)
     v_ego = max(sm["carState"].vEgo, 0.)
     if sm.frame % 60 == 0:
-      blendful_enabled = params.get_bool("dp_lane_centering")
+      blendful_enabled = params.get_bool("dp_lat_blendful")
     lat_delay = sm["lateralDelay"].lateralDelay + LAT_SMOOTH_SECONDS
     if sm.updated["extrinsicsCalibration"] and sm.seen['narrowRoadCameraState'] and sm.seen['deviceState']:
       device_from_calib_euler = np.array(sm["extrinsicsCalibration"].rpyCalib, dtype=np.float32)

@@ -175,7 +175,6 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"dp_lat_lca_speed", {PERSISTENT, INT, "20"}},
     {"dp_lat_lca_auto_sec", {PERSISTENT, FLOAT, "0.0"}},
     {"dp_lat_road_edge_detection", {PERSISTENT, BOOL, "0"}},
-    {"dp_lane_centering", {PERSISTENT, BOOL, "0"}},
     {"dp_lon_accel_personality", {PERSISTENT, INT, "1"}},
     {"dp_lon_accel_personality_enabled", {PERSISTENT, BOOL, "0"}},
     {"dp_lon_acm", {PERSISTENT, BOOL, "0"}},
@@ -187,4 +186,5 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"dp_ui_hide_hud_speed_kph", {PERSISTENT, INT, "0"}},
     {"dp_ui_lead", {PERSISTENT, INT, "0"}},
     {"dp_ui_rainbow", {PERSISTENT, BOOL, "0"}},
+    {"dp_lat_blendful", {PERSISTENT, BOOL, "0"}},
 };

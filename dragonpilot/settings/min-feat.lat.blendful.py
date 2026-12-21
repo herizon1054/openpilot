@@ -5,10 +5,11 @@ from dragonpilot.settings import tr
 # Title keeps sunnypilot's own feature name and the description carries the acknowledgment
 # sunnypilot's custom license requires to be visibly mentioned (clause 3). Blendful has no tuning knobs, so the former
 # dp_lane_centering_e2e_authority / dp_lane_centering_pause_on_signal settings were removed.
+# Param renamed dp_lane_centering -> dp_lat_blendful (2026-12-22): the toggle starts OFF again after update.
 ITEMS = [
   {
     "section": "Lateral",
-    "key": "dp_lane_centering",
+    "key": "dp_lat_blendful",
     "type": "toggle_item",
     "title": lambda: tr("Blendful (sunnypilot)"),
     "description": lambda: tr("Adds a gentle nudge toward lane center on top of the model's own steering, stronger "
