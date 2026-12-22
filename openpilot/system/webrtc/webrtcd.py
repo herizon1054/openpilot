@@ -211,14 +211,20 @@ class AsyncTaskRunner:
 class CerealOutgoingMessageProxy(AsyncTaskRunner):
   """主通道（label "data"）送出迴圈。
   sunnylink / athena：與上游相同，整筆 to_dict()。
+  raw（v1.0 的 system/webrtc/bridge.py：bridge services 以原始 capnp bytes 傳送）：與 v1.0 device/messaging.py 相同，
+  drain_sock_raw 後原樣送出（超過通道 max_message_size 的訊息略過）。opview session 一律走 JSON，不用 raw。
   opview：訊息內容由共用模組 OpviewOutgoing 組裝；這裡只負責 libdatachannel 的壅塞判斷——只看 send() 的回傳值
   （True = 立即送出，False = 進了緩衝佇列，之後暫停 OPVIEW_BACKOFF_S）。
   刻意「不」呼叫 buffered_amount()：實車 rlog 顯示呼叫後 webrtcd 事件迴圈卡死，約 12 秒後 SIGSEGV（見共用模組註解）。"""
 
-  def __init__(self, services: list[str], enabled: bool = True, opview: bool = False):
+  def __init__(self, services: list[str], enabled: bool = True, opview: bool = False, raw: bool = False):
     super().__init__()
     self.services = list(services)
-    self.sm = messaging.SubMaster(self.services)
+    self.raw = raw and not opview
+    if self.raw:
+      self.socks = [messaging.sub_sock(s) for s in self.services]
+    else:
+      self.sm = messaging.SubMaster(self.services)
     self.channels = []
     self._enabled = enabled
     self.skipped = 0
@@ -246,7 +252,18 @@ class CerealOutgoingMessageProxy(AsyncTaskRunner):
   def to_json(self, msg_content: Any):
     return opview_to_json(msg_content)
 
+  def update_raw(self):
+    for sock in self.socks:
+      for dat in messaging.drain_sock_raw(sock):
+        for channel in self.channels:
+          if channel.is_open() and len(dat) <= channel.max_message_size():
+            channel.send(dat)
+
   def update(self):
+    if self.raw:
+      self.update_raw()
+      return
+
     # this is blocking in async context...
     self.sm.update(0)
     if self.opview is not None:
@@ -446,6 +463,8 @@ class StreamSession:
     self.stream = builder.stream()
 
     self.is_body = "testJoystick" in body.bridge_services_in
+    # v1.0：raw = bridge services 以原始 capnp bytes 傳送（system/webrtc/bridge.py）。opview 不用 raw。
+    self.raw = bool(body.raw) and not is_opview
 
     self.incoming_bridge: CerealIncomingMessageProxy | None = None
     self.incoming_bridge_services = body.bridge_services_in
@@ -454,7 +473,7 @@ class StreamSession:
     if len(body.bridge_services_in) > 0:
       self.incoming_bridge = CerealIncomingMessageProxy(self.shared_pub_master)
     if len(body.bridge_services_out) > 0:
-      self.outgoing_bridge = CerealOutgoingMessageProxy(body.bridge_services_out, self.enabled, opview=is_opview)
+      self.outgoing_bridge = CerealOutgoingMessageProxy(body.bridge_services_out, self.enabled, opview=is_opview, raw=self.raw)
     self.bitrate_controller = LivestreamBitrateController(self.stream.get_receiver_report_stats, self.params, self.enabled)
     if self.outgoing_bridge is not None and self.outgoing_bridge.debug is not None:
       self._hook_opview_debug_channel(self.outgoing_bridge.debug)
@@ -464,8 +483,9 @@ class StreamSession:
     self._cleanup_done = False
     self.logger = logging.getLogger("webrtcd")
     cloudlog.warning(
-      "New stream session (%s), video cameras %s, video enabled %s, incoming services %s, outgoing services %s, opview %s",
-      self.identifier, [t.id for t in self.video_tracks], body.enabled, body.bridge_services_in, body.bridge_services_out, is_opview,
+      "New stream session (%s), video cameras %s, video enabled %s, incoming services %s, outgoing services %s, raw %s, opview %s",
+      self.identifier, [t.id for t in self.video_tracks], body.enabled, body.bridge_services_in, body.bridge_services_out, self.raw,
+      is_opview,
     )
 
   def _hook_opview_debug_channel(self, debug: OpviewDebugLinkLdc):
@@ -505,8 +525,14 @@ class StreamSession:
   async def get_answer(self):
     return await self.stream.start()
 
-  def message_handler(self, message: bytes):
+  def message_handler(self, message: bytes | str):
     try:
+      if self.raw and isinstance(message, bytes):
+        service = messaging.log_from_bytes(message).which()
+        if service in self.incoming_bridge_services:
+          self.shared_pub_master.send(service, message)
+        return
+
       payload = json.loads(message) if isinstance(message, (bytes, str)) else None
       if isinstance(payload, dict):
         msg_type = payload.get("type")
@@ -561,7 +587,8 @@ class StreamSession:
 
   async def run(self):
     try:
-      self.params.put("LivestreamRequestKeyframe", True)
+      if self.enabled:
+        self.params.put("LivestreamRequestKeyframe", True)
 
       # avoid datachannel race by adding messange_handler immediately
       self.stream.set_message_handler(self.message_handler)
@@ -579,8 +606,8 @@ class StreamSession:
 
       with cloudlog.ctx(session_id=self.identifier):
         cloudlog.warning("webrtcd.session.connected")
-      if self.is_body or self.is_opview:
-        # opview 是整趟行車都開著的儀表，不套用 300 秒 session 逾時（同 body）
+      if self.is_body or self.raw or self.is_opview:
+        # opview 是整趟行車都開著的儀表，不套用 300 秒 session 逾時（同 body、raw bridge）
         await self.run_body_session()
       else:
         await self.run_normal_session()
@@ -616,8 +643,7 @@ class ServerState:
     self.teardown: asyncio.TimerHandle | None = None
 
 
-# if nothing connects for 5 seconds, tear down livestreaming processes
-def schedule_teardown(state: ServerState):
+def schedule_teardown(state: ServerState, delay: float = 5.0):
   if state.teardown is not None:
     state.teardown.cancel()
 
@@ -625,7 +651,8 @@ def schedule_teardown(state: ServerState):
     if not state.streams:
       Params().put_bool("IsLiveStreaming", False)
 
-  state.teardown = asyncio.get_running_loop().call_later(5.0, clear)
+  # if nothing connects for a while, tear down livestreaming processes
+  state.teardown = asyncio.get_running_loop().call_later(delay, clear)
 
 
 def _json_response(obj: Any, status: int = 200) -> tuple[int, bytes, str]:
@@ -858,6 +885,10 @@ def webrtcd_thread(host: str, port: int, arenas_limited: bool | None = None):
   loop = asyncio.new_event_loop()
   asyncio.set_event_loop(loop)
   state = ServerState()
+  # athenad asks for a stream right after we're up, but the request can die with its athena session
+  # （v1.0 原有：athenad 離線時把 IsLiveStreaming 設成 True 再送請求；請求沒送到的話 30 秒後清掉，
+  #   否則 camerad / stream_encoderd / webrtcd 會在熄火狀態一直開著）
+  loop.call_soon(schedule_teardown, state, 30.0)
 
   server = WebrtcdHTTPServer((host, port), WebrtcdHandler)
   server.state = state
