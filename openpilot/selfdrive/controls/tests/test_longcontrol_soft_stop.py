@@ -99,3 +99,24 @@ def test_toyota_start_returns_to_pid():
   lc.update(True, _cs(0.0, 0.0, True), -0.05, True, LIMITS)
   assert lc.update(True, _cs(0.0, 0.0, True), 0.6, False, LIMITS) == 0.6
   assert lc.long_control_state == LongCtrlState.pid
+
+
+def test_toyota_standstill_flicker_keeps_hold():
+  # rlog 7397929a：停住後 standstill 因輪速雜訊短暫掉回 0，不可把保持力重設回 -0.20（車會蠕行往前溜）
+  lc = LongControl(_cp("toyota"))
+  lc.update(True, _cs(0.1, -0.3, False), -0.2, True, LIMITS)
+  held = [lc.update(True, _cs(0.0, 0.0, True), -0.2, True, LIMITS) for _ in range(20)]
+  flicker = [lc.update(True, _cs(0.05, 0.6, False), -0.14, True, LIMITS) for _ in range(30)]
+  assert flicker[0] < held[-1]                      # 繼續加深，不是跳回 -0.20
+  assert all(b <= a for a, b in zip(held + flicker, (held + flicker)[1:], strict=False))
+  assert min(flicker) < STOPPING_ROLL_MIN_DECEL - 0.5
+
+
+def test_toyota_hold_latch_clears_after_leaving_stopping():
+  lc = LongControl(_cp("toyota"))
+  lc.update(True, _cs(0.0, 0.0, True), -0.2, True, LIMITS)
+  assert lc.soft_stop_held
+  lc.update(True, _cs(0.0, 0.0, True), 0.6, False, LIMITS)    # 起步 -> pid
+  assert not lc.soft_stop_held
+  # 下一次停車：滑行段重新跟 a_target
+  assert lc.update(True, _cs(0.25, -0.5, False), -0.4, True, LIMITS) == -0.4
