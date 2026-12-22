@@ -184,13 +184,15 @@ def test_opview_record_dead_reckons_and_reads_jn():
 
 @pytest.mark.parametrize("kind", ["signal", "crossing", "junction", "rail"])
 def test_opview_gate_any_intersection_kind_matches(kind):
-  g, d = lts.opview_gate(50 / 3.6, 90.0, 0.3, [(kind, 100.0)])
+  g, d = lts.opview_gate(60 / 3.6, 90.0, 0.3, [(kind, 100.0)])
   assert g == lts.GATE_MATCH and d == 100.0
 
 
 def test_opview_gate_rules():
-  v = 50 / 3.6
-  assert lts.opview_gate(35 / 3.6, 90.0, 0.3, [])[0] == lts.GATE_OFF          # 40 km/h 以下不看
+  v = 60 / 3.6
+  assert lts.opview_gate(35 / 3.6, 90.0, 0.3, [])[0] == lts.GATE_OFF          # 50 km/h 以下不看
+  assert lts.opview_gate(45 / 3.6, 90.0, 0.3, [])[0] == lts.GATE_OFF
+  assert lts.opview_gate(50 / 3.6, 90.0, 0.3, [])[0] == lts.GATE_OFF          # 剛好 50 也不看
   assert lts.opview_gate(v, 90.0, None, [])[0] == lts.GATE_STALE              # 沒有 opview
   assert lts.opview_gate(v, 90.0, 3.0, [])[0] == lts.GATE_STALE               # 2 s 沒收到
   assert lts.opview_gate(v, 90.0, 0.3, [])[0] == lts.GATE_BLOCK               # 在線但前方沒路口
@@ -201,7 +203,7 @@ def test_opview_gate_rules():
   assert g == lts.GATE_MATCH and d == 110.0
 
 
-def _run_with_opview(opview_fn, v0=50 / 3.6, line=120.0, steps=200):
+def _run_with_opview(opview_fn, v0=60 / 3.6, line=120.0, steps=200):
   ts, v, pos, mono = lts.TrafficStop(), v0, 0.0, 0
   for i in range(steps):
     ts.update(enabled=True, model=make_model(line - pos, v), car_state=cs(), lead_one=NO_LEAD, v_ego=v, a_ego=0.0,
@@ -211,7 +213,7 @@ def _run_with_opview(opview_fn, v0=50 / 3.6, line=120.0, steps=200):
   return ts
 
 
-def test_opview_block_keeps_cruise_above_40():
+def test_opview_block_keeps_cruise_above_50():
   ts = _run_with_opview(lambda rem: (0.3, []), steps=60)
   assert ts.state == lts.CRUISE and ts.reason == "opview_no_junction" and ts.opview_gate == lts.GATE_BLOCK
 
@@ -226,8 +228,8 @@ def test_opview_stale_falls_back_to_model():
   assert ts.state == lts.STOPPING and ts.opview_gate == lts.GATE_STALE
 
 
-def test_opview_gate_ignored_below_40kph():
-  ts = _run_with_opview(lambda rem: (0.3, []), v0=30 / 3.6, line=60.0, steps=60)
+def test_opview_gate_ignored_below_50kph():
+  ts = _run_with_opview(lambda rem: (0.3, []), v0=45 / 3.6, line=80.0, steps=60)
   assert ts.state == lts.STOPPING and ts.opview_gate == lts.GATE_OFF
 
 

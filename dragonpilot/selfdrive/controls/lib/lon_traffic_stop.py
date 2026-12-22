@@ -20,7 +20,7 @@ self.obstacle_m（None = 不給），由 long_mpc.py 當第三欄障礙物（不
      B 需要的「沒有雷達前車但模型看到排隊車」狀況在 dp1.0 幾乎不存在（見文件 3.3）。
   D9 距離平滑改在地面座標、以秒為窗（見 _filter_x）。
   D10 必須煞車閘門改用 MPC 停車幾何（扣 STOP_DISTANCE 與 t_follow*v），見 must_brake()。
-  D11 opview 路口先驗（第三階段，A / B 都沒有）：> 40 km/h 進場時，若 opview 在線，要它說前方有路口
+  D11 opview 路口先驗（第三階段，A / B 都沒有）：> 50 km/h 進場時，若 opview 在線，要它說前方有路口
       （signal / crossing / rail / junction，或新欄位 jn_m）且距離和模型停止點對得上才進場；opview 不在線 → 只靠模型。
       只擋「新進場」，不取消已經在停的事件；擋下時 e2e 仍在 min() 裡，所以不會少煞車，只是不加 MPC 的煞車。
   D8 不移植 A 的 v_target 第二層（dp1.0 沒有 targets 字典）。cruise_v_limit 只算出來寫 log，
@@ -70,7 +70,7 @@ STOP_HOLD_SPEED_MS = 3.0             # D6：B 的 stop_hold 速度
 STOP_HOLD_TRACK_GAIN = 0.1           # D6：B 的 hold 期間追蹤增益（只追「模型仍在規劃停車」的幀）
 GATE_MPC_GEOMETRY = True            # D10：閘門扣掉 MPC 的 6 m 與 t_follow*v
 GATE_T_FOLLOW = 1.45                 # dp1.0 standard personality 的 T_FOLLOW
-OPVIEW_GATE_MIN_KPH = 40.0           # D11：這個車速以上才看 opview
+OPVIEW_GATE_MIN_KPH = 50.0           # D11：這個車速以上才看 opview（12-22 Merlin：40 -> 50）
 OPVIEW_FRESH_S = 2.0                 # D11：手機每 0.5 s 送一次，2 s 沒收到 = opview 不在線 -> 只靠模型
 OPVIEW_KINDS = ("signal", "crossing", "junction", "rail")  # D11：都算「路口」（rail = 平交道）
 OPVIEW_MAX_M = 300.0                 # D11：手機只找前方 300 m
