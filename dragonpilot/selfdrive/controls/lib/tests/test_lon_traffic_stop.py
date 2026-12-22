@@ -196,8 +196,9 @@ def test_opview_gate_rules():
   assert lts.opview_gate(v, 90.0, None, [])[0] == lts.GATE_STALE              # 沒有 opview
   assert lts.opview_gate(v, 90.0, 3.0, [])[0] == lts.GATE_STALE               # 2 s 沒收到
   assert lts.opview_gate(v, 90.0, 0.3, [])[0] == lts.GATE_BLOCK               # 在線但前方沒路口
-  assert lts.opview_gate(v, 90.0, 0.3, [("signal", 200.0)])[0] == lts.GATE_BLOCK   # 路口比停止點遠太多
-  assert lts.opview_gate(v, 90.0, 0.3, [("signal", 50.0)])[0] == lts.GATE_BLOCK    # 路口比停止點近太多
+  assert lts.opview_gate(v, 90.0, 0.3, [("signal", 200.0)])[0] == lts.GATE_MATCH   # 路口前有車陣
+  assert lts.opview_gate(v, 90.0, 0.3, [("signal", 260.0)])[0] == lts.GATE_BLOCK   # 路口比停止點遠太多
+  assert lts.opview_gate(v, 90.0, 0.3, [("signal", 30.0)])[0] == lts.GATE_MATCH    # 近的綠燈、下一個紅燈：手機只回報近的
   assert lts.opview_gate(v, 90.0, 0.3, [("spdcam", 95.0)])[0] == lts.GATE_BLOCK    # 不是路口的種類不算
   g, d = lts.opview_gate(v, 90.0, 0.3, [("signal", 300.0), ("junction", 110.0)])   # jn_m 補上沒標號誌的路口
   assert g == lts.GATE_MATCH and d == 110.0
@@ -241,3 +242,234 @@ def test_opview_never_cancels_running_stop():
     return (0.3, [("signal", rem)]) if calls["n"] < 40 else (0.3, [])
   ts = _run_with_opview(fn, steps=400)
   assert ts.state in (lts.STOPPING, lts.STOPPED)
+
+
+# ── D12：路口（opview）+ 停止線（模型）-> 收油滑行 ──────────────────
+def _coast_run(opview_fn, v0=50 / 3.6, line=180.0, steps=60, red_fn=lambda i: True, gas_fn=lambda i: False,
+               lead=NO_LEAD, grade=0.0):
+  ts, pos, hist = lts.TrafficStop(), 0.0, []
+  for i in range(steps):
+    ts.update(enabled=True, model=make_model(line - pos, v0, red=red_fn(i), grade=grade), car_state=cs(gas=gas_fn(i)),
+              lead_one=lead, v_ego=v0, a_ego=0.0, v_cruise=v0, mono_time=int(i * 0.05e9), opview=opview_fn(i, line - pos))
+    pos += v0 * 0.05
+    hist.append(ts.coast)
+  return ts, hist
+
+
+AT_LINE = lambda i, rem: (0.3, [("signal", rem + 5.0)])  # noqa: E731
+
+
+def test_coast_starts_before_brake_point():
+  ts, hist = _coast_run(AT_LINE)
+  first = hist.index(True)
+  assert 0.25 <= first * 0.05 <= 0.4           # 0.3 s 確認
+  assert ts.obstacle_m is None                 # 還沒到煞車點就已經在滑行
+
+
+@pytest.mark.parametrize("opview_fn", [
+  lambda i, rem: None,                                   # 先驗關閉
+  lambda i, rem: (None, []),                             # 沒收過 opview
+  lambda i, rem: (5.0, [("signal", rem)]),               # opview 斷線
+  lambda i, rem: (0.3, []),                              # 前方沒路口
+  lambda i, rem: (0.3, [("signal", 299.0)]) if rem < 110 else (0.3, []),   # 路口離停止線太遠
+  lambda i, rem: (0.3, [("spdcam", rem)]),               # 不是路口
+])
+def test_coast_needs_opview_junction(opview_fn):
+  assert not any(_coast_run(opview_fn)[1])
+
+
+def test_coast_needs_model_stop_line():
+  assert not any(_coast_run(AT_LINE, red_fn=lambda i: False)[1])   # 有路口但綠燈：不收油
+
+
+def test_coast_not_with_lead_or_low_speed_or_crest():
+  assert not any(_coast_run(AT_LINE, lead=NS(present=True, dRel=40.0, vLead=4.0))[1])
+  assert not any(_coast_run(AT_LINE, v0=18 / 3.6, line=60.0)[1])
+  assert not any(_coast_run(AT_LINE, grade=0.03)[1])
+
+
+def test_coast_released_by_green_and_opview_mismatch():
+  _, h = _coast_run(AT_LINE, steps=80, red_fn=lambda i: i < 30)
+  assert h[29] and not h[55] and not h[-1]    # 模型終點速度平均 0.5 s + 0.5 s 確認
+  _, h = _coast_run(lambda i, rem: AT_LINE(i, rem) if i < 30 else (0.3, []), steps=60)
+  assert h[29] and h[-1]                                          # 模型仍明確要停：路口資料消失也不放掉（號誌漏標）
+  _, h = _coast_run(lambda i, rem: AT_LINE(i, rem) if i < 30 else (5.0, []), steps=60)
+  assert all(h[29:])                                              # 斷線不影響已確認的滑行
+
+
+def test_gas_ends_coast_and_suppresses():
+  _, h = _coast_run(AT_LINE, line=300.0, v0=60 / 3.6, steps=20)
+  assert not any(h)                                               # 超過 200 m / 模型看不到停止點：不收油
+  _, h = _coast_run(AT_LINE, steps=100, gas_fn=lambda i: i == 30)
+  assert h[29] and not any(h[30:])
+
+
+def test_coast_accel_never_reduces_braking_and_is_jerk_limited():
+  a = 1.0
+  for _ in range(200):
+    n = lts.coast_cruise_accel(1.5, a, a, -0.3, 1.0, 0.05)
+    assert a - n <= 0.05 + 1e-9
+    a = n
+  assert a == pytest.approx(-0.3)
+  assert lts.coast_cruise_accel(-0.5, -0.5, -2.0, -0.3, 1.0, 0.05) == -0.5   # 巡航本來就在煞 -> 不變
+  assert lts.coast_cruise_accel(-1.2, -1.0, -1.0, -0.3, 1.0, 0.05) == -1.2
+
+
+# ── D12 輕煞 / D13 opview 停止線（數字來自 2026-12-22 兩段實車 log）────────
+def _far_model(v0, x_end, v_end):
+  """模型 10 s 視野內還在減速、沒有停下。"""
+  m = make_model(1.0, v0)
+  m.position.x = [x_end * (i / (N - 1)) for i in range(N)]
+  m.velocity.x = [v0 + (v_end - v0) * (i / (N - 1)) for i in range(N)]
+  return m
+
+
+def _far_run(v_kph, x_end, v_end_kph, node, steps=30):
+  ts, v = lts.TrafficStop(), v_kph / 3.6
+  for i in range(steps):
+    ts.update(enabled=True, model=_far_model(v, x_end, v_end_kph / 3.6), car_state=cs(), lead_one=NO_LEAD, v_ego=v, a_ego=0.0,
+              v_cruise=v, mono_time=int(i * 0.05e9), opview=(0.1, [("signal", node - v * 0.05 * i)]))
+  return ts
+
+
+def test_fast_light_brakes_slow_coasts_at_same_distance():
+  fast = _far_run(67, 165, 40, 240.0)
+  slow = _far_run(40, 140, 20, 160.0)
+  assert fast.coast and fast.light_brake == pytest.approx(-1.0, abs=0.15)
+  assert slow.coast and slow.light_brake is None
+
+
+def test_light_brake_needs_strong_model_evidence():
+  ts = _far_run(67, 180, 56, 240.0)           # 模型只規劃小幅減速（84%）：只滑行
+  assert ts.coast and ts.light_brake is None
+
+
+@pytest.mark.parametrize("kph,active", [(81, True), (90, True), (110, True), (129, True), (131, False)])
+def test_coast_speed_limit_130(kph, active):
+  ts = _far_run(kph, 180, 20, 200.0)          # D18：滑行 / 輕煞到 130
+  assert ts.coast is active and (ts.light_brake is not None) is active
+
+
+@pytest.mark.parametrize("kph,red", [(81, True), (83, False), (110, False)])
+def test_stop_line_speed_limit_stays_82(kph, red):
+  ts, v = lts.TrafficStop(), kph / 3.6
+  for i in range(20):
+    ts.update(enabled=True, model=_far_model(v, 140, 0.0), car_state=cs(), lead_one=NO_LEAD, v_ego=v, a_ego=0.0,
+              v_cruise=v, mono_time=int(i * 0.05e9), opview=(0.1, [("signal", 150.0)]))
+  assert (ts.traffic_state == lts.RED) is red
+  assert ts.stop_sure is red
+  if not red:
+    assert ts.state == lts.CRUISE and ts.obstacle_m is None and ts.coast   # 只減速，不給 MPC 停止線
+
+
+def test_light_brake_is_capped():
+  assert _far_run(67, 110, 20, 120.0).light_brake == -lts.LIGHT_MAX
+
+
+@pytest.mark.parametrize("node", [10.0, 60.0, 120.0, 180.0, 240.0])
+def test_stop_point_never_depends_on_opview_distance(node):
+  """台灣：近的綠燈、下一個紅燈 / 巷口密集 / 路口前有車陣。路口在哪裡都不能改變停止點與煞車力道。"""
+  def run_at(n):
+    ts, v = lts.TrafficStop(), 67 / 3.6
+    for i in range(30):
+      ts.update(enabled=True, model=_far_model(v, 100, 20 / 3.6), car_state=cs(), lead_one=NO_LEAD, v_ego=v, a_ego=0.0,
+                v_cruise=v, mono_time=int(i * 0.05e9), opview=(0.1, [("signal", n)]))
+    return ts
+  a, b = run_at(node), run_at(110.0)
+  assert a.coast and a._model_stop() == b._model_stop() and a.light_brake == b.light_brake
+  assert a.obstacle_m == b.obstacle_m
+  assert a._model_stop() <= a.x_rl + lts.MODEL_EXTEND_MAX_M
+
+
+def test_hold_speed_when_already_slow_and_far():
+  ts = _far_run(22, 100, 9, 120.0)
+  assert ts.coast and ts.hold_speed and ts.light_brake is None
+
+
+def test_queue_before_junction_still_enters_and_brakes():
+  ts = _run_with_opview(lambda rem: (0.3, [("signal", rem + 112.0)]), steps=60)   # 車陣排到線前 90 m
+  assert ts.state == lts.STOPPING and ts.opview_gate == lts.GATE_MATCH
+
+
+def test_light_brake_kept_when_lead_is_recognized():
+  ts = _far_run(67, 135, 20, 200.0)
+  assert ts.light_brake is not None
+  v = 67 / 3.6
+  for i in range(30, 60):
+    ts.update(enabled=True, model=_far_model(v, 110, 15 / 3.6), car_state=cs(), lead_one=NS(present=True, dRel=112.0), v_ego=v,
+              a_ego=0.0, v_cruise=v, mono_time=int(i * 0.05e9), opview=(0.1, [("signal", 200.0 - v * 0.05 * i)]))
+  assert ts.coast and ts.light_brake is not None
+
+
+def _lead_run(v_lead, d_rel=150.0):
+  ts, v = lts.TrafficStop(), 67 / 3.6
+  for i in range(30):
+    ts.update(enabled=True, model=_far_model(v, 165, 40 / 3.6), car_state=cs(), lead_one=NS(present=True, dRel=d_rel - v * 0.05 * i, vLead=v_lead),
+              v_ego=v, a_ego=0.0, v_cruise=v, mono_time=int(i * 0.05e9), opview=(0.1, [("signal", 240.0 - v * 0.05 * i)]))
+  return ts
+
+
+def test_stationary_queue_known_from_start_slows_early():
+  ts = _lead_run(0.0)
+  assert ts.coast and ts.light_brake is not None
+  assert ts.light_brake < _lead_run(0.0, d_rel=230.0).light_brake     # 以車尾為停止點上限：車越近煞越多
+  assert ts.state == lts.CRUISE and ts.obstacle_m is None             # MPC 停止線仍不進場，由前車 MPC 負責
+
+
+def test_moving_lead_is_left_to_mpc():
+  assert not _lead_run(8.0).coast
+
+
+# ── D14 彎道不作動（A / B 原本的規則）/ D16 前車闖紅燈 ─────────────────
+def test_curve_does_not_act():
+  ts, v = lts.TrafficStop(), 50 / 3.6
+  for i in range(30):
+    m = make_model(80.0, v)
+    m.position.y = [8.0 * k / (N - 1) for k in range(N)]          # 終點左右偏移 8 m
+    ts.update(enabled=True, model=m, car_state=cs(), lead_one=NO_LEAD, v_ego=v, a_ego=0.0, v_cruise=v,
+              mono_time=int(i * 0.05e9), opview=(0.1, [("signal", 100.0)]))
+  assert ts.state == lts.CRUISE and not ts.coast
+
+
+@pytest.mark.parametrize("d_lead", [30.0, 78.0, 110.0])
+def test_do_not_follow_running_lead_through_red(d_lead):
+  v = 50 / 3.6
+  def go(v_lead, red=True):
+    ts = lts.TrafficStop()
+    for i in range(30):
+      m = make_model(80.0, v) if red else _far_model(v, 125, 40 / 3.6)
+      ts.update(enabled=True, model=m, car_state=cs(), lead_one=NS(present=True, dRel=d_lead, vLead=v_lead), v_ego=v,
+                a_ego=0.0, v_cruise=v, mono_time=int(i * 0.05e9), opview=(0.1, [("signal", 100.0)]))
+    return ts
+  assert go(12.0).state == lts.STOPPING             # 前車照開、模型規劃停下：不跟
+  assert go(12.0, red=False).state == lts.CRUISE    # 一般跟車
+  assert go(3.0).state == lts.CRUISE                # 慢速前車：交給 MPC 跟車
+
+
+def test_sudden_shorter_stop_point_is_followed_quickly():
+  """log 06：停止點 132 m 突然變 58 m。"""
+  ts, v = lts.TrafficStop(), 54 / 3.6
+  for i in range(60):
+    m = _far_model(v, 132, 39 / 3.6) if i < 30 else make_model(75.0 - v * 0.05 * (i - 30), v)
+    ts.update(enabled=True, model=m, car_state=cs(), lead_one=NO_LEAD, v_ego=v, a_ego=0.0, v_cruise=v, mono_time=int(i * 0.05e9),
+              opview=(0.1, [("signal", 90.0)]))
+  assert ts.x_rl == pytest.approx(75.0 - v * 0.05 * 29, abs=6.0) and ts.obstacle_m is not None
+
+
+def test_no_junction_never_slows_above_50():
+  """opview 的用途：擋掉錯誤的停止線。"""
+  ts = _run_with_opview(lambda rem: (0.3, []), steps=60)
+  assert ts.state == lts.CRUISE and not ts.coast
+
+
+def test_alley_before_stop_point_is_not_evidence():
+  """log 053：巷口 65 m、模型停止點 104 m -> 不動作；同距離的號誌路口照樣算。"""
+  assert lts.opview_gate(55 / 3.6, 104.0, 0.1, [("junction", 65.0)])[0] == lts.GATE_BLOCK
+  assert lts.opview_gate(55 / 3.6, 104.0, 0.1, [("signal", 65.0)])[0] == lts.GATE_MATCH
+  assert lts.opview_gate(55 / 3.6, 104.0, 0.1, [("junction", 110.0)])[0] == lts.GATE_MATCH
+  for kind, act in (("junction", False), ("signal", True)):
+    ts, v = lts.TrafficStop(), 55 / 3.6
+    for i in range(30):
+      ts.update(enabled=True, model=_far_model(v, 104, 21 / 3.6), car_state=cs(), lead_one=NO_LEAD, v_ego=v, a_ego=0.0, v_cruise=v,
+                mono_time=int(i * 0.05e9), opview=(0.1, [(kind, 65.0)]))
+    assert ts.coast == act and (ts.state == lts.STOPPING) == act

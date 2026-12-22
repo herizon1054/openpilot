@@ -25,7 +25,7 @@ from dragonpilot.selfdrive.controls.lib.lon_accel_personality import AccelPerson
 from dragonpilot.selfdrive.controls.lib.lon_accel_logger import AccelLogger
 from dragonpilot.selfdrive.controls.lib.lon_dtsc import DTSC
 import time
-from dragonpilot.selfdrive.controls.lib.lon_traffic_stop import TrafficStop, opview_nodes_from_record  # dp - 紅綠燈停等
+from dragonpilot.selfdrive.controls.lib.lon_traffic_stop import TrafficStop, coast_cruise_accel, opview_nodes_from_record  # dp - 紅綠燈停等
 from openpilot.common.params import Params
 from openpilot.system.opview.common import ExpCommandReader  # opview 動態E2E模式-OSM判定
 
@@ -205,6 +205,7 @@ class LongitudinalPlanner:
     output_a_target_e2e = sm['modelV2'].action.desiredAcceleration + curve_offset
     output_should_stop_e2e = sm['modelV2'].action.shouldStop
 
+    a_cruise_prev = self.a_cruise  # dp - traffic stop 收油滑行的 jerk 限制用
     self.a_cruise = get_cruise_accel(v_cruise, self.v_desired_filter.x, self.a_cruise, self.output_a_target, self.dt, a_cruise_min,
                                      max_accel_override=self.accel_personality.get_max_accel(v_ego) if self.accel_personality.is_enabled() else None)  # dp - accel personality
     # dp - acm (port of dragonpilot/dev a018d81): over the set speed with no lead near, the cruise accel coasts
@@ -214,6 +215,16 @@ class LongitudinalPlanner:
     if DP_LON["dp_lon_acm"] and has_cc:
       self.acm.update_states(sm['carControl'], sm['radarState'], reset_state or sm['controlsState'].forceDecel, v_ego, v_cruise)
       self.a_cruise = self.acm.coast(self.a_cruise)
+    # dp - traffic stop D12：opview 說前方有路口且模型規劃減速 / 停車 -> 收油滑行（引擎煞車），滑行不夠時輕煞。
+    # 只壓低巡航候選（滑行加速度含坡度）；MPC / e2e 要煞更多時照樣由下面的 min() 決定。沒有 pitch 就不做（同 ACM）。
+    if self.traffic_stop.coast and grade_accel is not None:
+      approach_accel = COAST_FLAT_ACCEL + grade_accel
+      if self.traffic_stop.light_brake is not None:
+        approach_accel = min(approach_accel, self.traffic_stop.light_brake)
+      elif self.traffic_stop.hold_speed:
+        approach_accel = max(approach_accel, 0.0)  # 已經夠慢：維持車速，不加速
+      self.a_cruise = coast_cruise_accel(self.a_cruise, a_cruise_prev, a_prev, approach_accel,
+                                         np.interp(self.v_desired_filter.x, J_CRUISE_BP, J_CRUISE_VALS), self.dt)
     cruise_should_stop = should_stop(v_ego, self.a_cruise)
 
     output_a_target_e2e = self.accel_boost.update(sm, output_a_target_e2e, curve_offset)
@@ -251,12 +262,14 @@ class LongitudinalPlanner:
 
   def _log_traffic_stop(self, v_ego):
     ts = self.traffic_stop
-    key = (ts.state, ts.reason, ts.obstacle_m is not None)
+    key = (ts.state, ts.reason, ts.obstacle_m is not None, ts.coast, ts.light_brake is not None)
     if key != self._ts_log_state:
       self._ts_log_state = key
       cloudlog.event("traffic_stop", state=int(ts.state), reason=ts.reason, obstacle_m=ts.obstacle_m,
                      stop_dist_m=ts.stop_dist_m, x_raw=round(ts.x_raw, 2), v_ego=round(v_ego, 2),
-                     grade=round(ts.ahead_grade, 4), opview_gate=int(ts.opview_gate), opview_node_m=ts.opview_node_m)
+                     grade=round(ts.ahead_grade, 4), opview_gate=int(ts.opview_gate), opview_node_m=ts.opview_node_m,
+                     coast=ts.coast, coast_node_m=ts.coast_node_m, light_brake=ts.light_brake,
+                     hold_speed=ts.hold_speed, model_v=round(ts.model_v, 2))
 
   def publish(self, sm, pm):
     plan_send = messaging.new_message('longitudinalPlan')
@@ -292,7 +305,8 @@ class LongitudinalPlanner:
     ext.trafficLight = ('off', 'red', 'green')[int(ts.traffic_state)]
     ext.obstacleM = float(ts.obstacle_m) if ts.obstacle_m is not None else -1.0
     ext.stopDistM = float(ts.stop_dist_m) if ts.stop_dist_m is not None else -1.0
-    ext.reason = str(ts.reason)
+    # +coast = 滑行中、+light = 輕煞中、+hold = 維持車速（不改 capnp）
+    ext.reason = str(ts.reason) + ("+light" if ts.light_brake is not None else "+hold" if ts.hold_speed and ts.coast else "+coast" if ts.coast else "")
     ext.modelBig = bool(getattr(sm['modelV2'], 'big', False))
     ext.aheadGrade = float(ts.ahead_grade)
     ext.enabled = bool(self.traffic_stop_enabled)

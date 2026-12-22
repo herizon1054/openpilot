@@ -7,7 +7,7 @@ ITEMS = [
     "needs_restart": True,
     "type": "toggle_item",
     "title": lambda: tr("Traffic Stop (Beta)"),
-    "description": lambda: tr("Uses the driving model's own planned trajectory to place a virtual stop line for red lights and stop signs, so the MPC brakes smoothly to it. Works with both the small and the big (chestnut) model. Above 50 km/h with opview connected, it only stops where opview's map shows an intersection ahead. Ported from dplcc / carrot."),
+    "description": lambda: tr("Uses the driving model's own planned trajectory to place a virtual stop line for red lights and stop signs, so the MPC brakes smoothly to it. Works with both the small and the big (chestnut) model. Above 50 km/h with opview connected, it only stops where opview's map shows an intersection ahead. With an intersection ahead (from opview) or a stationary lead, it also coasts or brakes lightly before the stop line, up to 130 km/h. The stop line itself works up to 82 km/h; above that it only slows down and will not stop the car. Ported from dplcc / carrot."),
     "flags": "PERSISTENT",
     "param_type": "BOOL",
     "default": "0",
