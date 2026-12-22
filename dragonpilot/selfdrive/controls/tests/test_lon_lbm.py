@@ -51,19 +51,30 @@ def test_missing_probs_defaults_cruise():
 
 
 def test_opview_force_e2e():
-  # opview 動態E2E模式-OSM判定要 E2E: 低煞車機率也要到純 e2e (經 0.5 s 濾波)
+  # opview 動態E2E模式-OSM判定要 E2E: 低煞車機率也要純 e2e
   lbm = LBM()
   for _ in range(200):
     lbm.update(sm(brake_prob=0.0), force_e2e=True)
-  assert lbm.blend_ratio > 0.99
+  assert lbm.blend_ratio == 1.0
   # 交回後回到原本的比例
   for _ in range(200):
     lbm.update(sm(brake_prob=0.0), force_e2e=False)
   assert lbm.blend_ratio < 0.01
 
 
-def test_opview_force_e2e_is_filtered():
-  # 不是一下子跳到 1: 0.5 s 濾波, 第一幀遠小於 1
-  lbm = LBM()
+def test_opview_force_e2e_not_diluted():
+  # 和 Candy0707 一樣不稀釋: 第一幀就是純 e2e
+  lbm = lbm_after(brake_prob=0.0)
+  assert lbm.blend_ratio < 0.01
   lbm.update(sm(brake_prob=0.0), force_e2e=True)
-  assert 0.0 < lbm.blend_ratio < 0.2
+  assert lbm.blend_ratio == 1.0
+  assert lbm.get_blend(20.0, 0.0, -1.5) == -1.5
+
+
+def test_opview_release_is_filtered():
+  # 刻意分歧: 指令結束後經 0.5 s 濾波降回, 不是當幀跳回
+  lbm = LBM()
+  for _ in range(5):
+    lbm.update(sm(brake_prob=0.0), force_e2e=True)
+  lbm.update(sm(brake_prob=0.0), force_e2e=False)
+  assert 0.8 < lbm.blend_ratio < 1.0
