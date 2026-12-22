@@ -7,7 +7,7 @@ ITEMS = [
     "needs_restart": True,
     "type": "toggle_item",
     "title": lambda: tr("Traffic Stop (Beta)"),
-    "description": lambda: tr("Uses the driving model's own planned trajectory to place a virtual stop line for red lights and stop signs, so the MPC brakes smoothly to it. Works with both the small and the big (chestnut) model. Ported from dplcc / carrot."),
+    "description": lambda: tr("Uses the driving model's own planned trajectory to place a virtual stop line for red lights and stop signs, so the MPC brakes smoothly to it. Works with both the small and the big (chestnut) model. Above 40 km/h with opview connected, it only stops where opview's map shows an intersection ahead. Ported from dplcc / carrot."),
     "flags": "PERSISTENT",
     "param_type": "BOOL",
     "default": "0",
@@ -28,17 +28,5 @@ ITEMS = [
     "flags": "PERSISTENT",
     "param_type": "INT",
   },
-  {
-    "section": "Longitudinal",
-    "key": "dp_lon_traffic_stop_opview",
-    "needs_restart": True,
-    "type": "toggle_item",
-    "title": lambda: tr("+ Require Intersection from opview"),
-    "description": lambda: tr("Above 40 km/h, only start a traffic stop when opview reports an intersection ahead that matches the model's stop point. Without opview, the model alone decides."),
-    "default": "1",
-    "depends_on": "dp_lon_traffic_stop == 1",
-    "flags": "PERSISTENT",
-    "param_type": "BOOL",
-    "lon_param": True,
-  },
+
 ]

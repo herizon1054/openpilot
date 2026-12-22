@@ -144,9 +144,9 @@ class LongitudinalPlanner:
     ts_enabled = bool(DP_LON.get("dp_lon_traffic_stop")) and self.CP.openpilotLongitudinalControl and not reset_state
     self.traffic_stop_enabled = ts_enabled
     self._update_traffic_stop_params()
-    # dp - traffic stop 第三階段：opview 路口先驗（開關關閉 -> None；opview 不在線時模組自己退回只靠模型）
+    # dp - traffic stop 第三階段：opview 路口先驗（固定開啟；opview 不在線時模組自己退回只靠模型）
     ts_opview = None
-    if ts_enabled and DP_LON.get("dp_lon_traffic_stop_opview"):
+    if ts_enabled:
       self.opview_exp.mode()  # 刷新 .last（最多每 0.1 s 讀一次檔）
       ts_opview = opview_nodes_from_record(self.opview_exp.last, time.monotonic(), v_ego)
     self.traffic_stop.update(enabled=ts_enabled, model=sm['modelV2'], car_state=sm['carState'],

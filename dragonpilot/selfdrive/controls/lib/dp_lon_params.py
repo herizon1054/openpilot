@@ -46,7 +46,6 @@ DP_LON_PARAMS_KEYS: tuple[str, ...] = (
   "dp_lon_apm",
   "dp_lon_lbm",
   "dp_lon_traffic_stop",
-  "dp_lon_traffic_stop_opview",
 )
 # DP_LON_PARAMS_END
 

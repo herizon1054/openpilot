@@ -71,8 +71,8 @@ msgid "Traffic Stop (Beta)"
 msgstr "紅綠燈／停止標誌自動停車 (Beta)"
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
-msgid "Uses the driving model's own planned trajectory to place a virtual stop line for red lights and stop signs, so the MPC brakes smoothly to it. Works with both the small and the big (chestnut) model. Ported from dplcc / carrot."
-msgstr "用駕駛模型自己預測的行駛軌跡，在紅燈或停止標誌前放一條虛擬停止線，讓 MPC 平順煞停。小模型與大模型（chestnut）都能用。移植自 dplcc / carrot。"
+msgid "Uses the driving model's own planned trajectory to place a virtual stop line for red lights and stop signs, so the MPC brakes smoothly to it. Works with both the small and the big (chestnut) model. Above 40 km/h with opview connected, it only stops where opview's map shows an intersection ahead. Ported from dplcc / carrot."
+msgstr "用駕駛模型自己預測的行駛軌跡，在紅燈或停止標誌前放一條虛擬停止線，讓 MPC 平順煞停。小模型與大模型（chestnut）都能用。車速 40 km/h 以上且 opview 有連線時，只在 opview 地圖顯示前方是路口的地方停車。移植自 dplcc / carrot。"
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
 msgid "+ Stop Position Offset"
@@ -81,14 +81,6 @@ msgstr "+ 停車位置微調"
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
 msgid "Positive = stop further back, negative = stop closer. Applied live."
 msgstr "正值停更後面，負值停更前面。即時生效。"
-
-#: dragonpilot/settings/min-feat.lon.traffic-stop.py
-msgid "+ Require Intersection from opview"
-msgstr "+ 需要 opview 確認前方路口"
-
-#: dragonpilot/settings/min-feat.lon.traffic-stop.py
-msgid "Above 40 km/h, only start a traffic stop when opview reports an intersection ahead that matches the model's stop point. Without opview, the model alone decides."
-msgstr "車速 40 km/h 以上時，要 opview 說前方有路口、而且位置和模型停止點對得上，才會開始紅燈停車。沒有開 opview 時只靠模型判斷。"
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
 msgid "m"

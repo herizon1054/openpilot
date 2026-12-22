@@ -238,7 +238,7 @@ msgid "Traffic Stop (Beta)"
 msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
-msgid "Uses the driving model's own planned trajectory to place a virtual stop line for red lights and stop signs, so the MPC brakes smoothly to it. Works with both the small and the big (chestnut) model. Ported from dplcc / carrot."
+msgid "Uses the driving model's own planned trajectory to place a virtual stop line for red lights and stop signs, so the MPC brakes smoothly to it. Works with both the small and the big (chestnut) model. Above 40 km/h with opview connected, it only stops where opview's map shows an intersection ahead. Ported from dplcc / carrot."
 msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
@@ -247,14 +247,6 @@ msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
 msgid "Positive = stop further back, negative = stop closer. Applied live."
-msgstr ""
-
-#: dragonpilot/settings/min-feat.lon.traffic-stop.py
-msgid "+ Require Intersection from opview"
-msgstr ""
-
-#: dragonpilot/settings/min-feat.lon.traffic-stop.py
-msgid "Above 40 km/h, only start a traffic stop when opview reports an intersection ahead that matches the model's stop point. Without opview, the model alone decides."
 msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
