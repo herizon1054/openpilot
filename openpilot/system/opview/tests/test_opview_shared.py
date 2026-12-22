@@ -304,7 +304,7 @@ def test_parse_exp_command():
                                           "road": "中山路", "src": "road", "reason": "enter", "center_m": True})
   assert status == 200
   assert rec == {"mode": "blended", "ttl_s": common.EXP_CMD_TTL_MAX_S, "seq": 7, "reason": "enter", "sig_m": 80.0,
-                 "center_m": None, "kind": "signal", "road": "中山路", "src": "road"}
+                 "center_m": None, "kind": "signal", "jn_m": None, "road": "中山路", "src": "road"}
   assert "t" not in rec  # 收到時間由各分支自己記（dp：寫檔；sp：cereal logMonoTime）
   assert common.parse_exp_command({"mode": None})[1]["ttl_s"] == common.EXP_CMD_TTL_DEFAULT_S
 

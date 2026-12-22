@@ -69,7 +69,38 @@ struct LiveGPS @0x80ae746ee2596b11 {
   livePoseOk @11 :Bool;                # livePose valid and providing orientation/velocity
 }
 
-struct CustomReserved5 @0xa5cd762cd951a455 {
+struct LongitudinalPlanExt @0xa5cd762cd951a455 {
+  # dp - traffic stop（紅綠燈 / 停止標誌虛擬停止線），plannerd 每個 modelV2 發一次
+  trafficStopState @0 :TrafficStopState;
+  trafficStopBraking @1 :Bool;     # 停止線已交給 MPC（第三欄）
+  trafficLight @2 :TrafficLight;   # 本幀模型軌跡判定（不是號誌辨識）
+  obstacleM @3 :Float32;           # 給 MPC 的障礙物距離，-1 = 沒給
+  stopDistM @4 :Float32;           # 不受閘門影響的停止線距離，-1 = 無
+  reason @5 :Text;                 # 最近一次狀態變化原因（enter / green / gas / lead / entry_too_late ...）
+  modelBig @6 :Bool;               # 本幀 modelV2.big
+  aheadGrade @7 :Float32;          # 坡頂防護用的前方坡度
+  enabled @8 :Bool;                # 功能開關且 op 縱向接合中
+  opviewGate @9 :OpviewGate;       # 第三階段：最近一次進場判斷時 opview 路口先驗的結果
+  opviewNodeM @10 :Float32;        # 對上的路口距離，-1 = 無
+
+  enum OpviewGate {
+    off @0;      # 開關關閉或車速 <= 40 km/h
+    stale @1;    # opview 不在線（2 s 沒收到）-> 只靠模型
+    match @2;    # opview 說前方有路口，距離對得上 -> 允許進場
+    block @3;    # opview 在線但前方沒有對得上的路口 -> 不進場
+  }
+
+  enum TrafficStopState {
+    cruise @0;
+    stopping @1;
+    stopped @2;
+  }
+
+  enum TrafficLight {
+    off @0;
+    red @1;
+    green @2;
+  }
 }
 
 struct CustomReserved6 @0xf98d843bfd7004a3 {

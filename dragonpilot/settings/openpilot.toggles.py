@@ -87,6 +87,8 @@ ITEMS = [
     "description": lambda: tr(_TOGGLES_DESC["LongitudinalPersonality"]),
     "options": [lambda: tr("Aggressive"), lambda: tr("Standard"), lambda: tr("Relaxed")],
     "default": "1",  # Standard
-    # dp - no DASHY gate: also selectable on the tici dp settings page
+    # dp - 2026-12-22 恢復 DASHY gate：9329a37 拿掉後，tici（C3/C3X）的 dp 頁和「切換」頁各有一個駕駛風格，重複出現。
+    # 裝置上照原廠在「切換」頁（tici）/ 駕駛設定（mici）選；dashy 網頁仍可選。
+    "condition": _DASHY,
   },
 ]

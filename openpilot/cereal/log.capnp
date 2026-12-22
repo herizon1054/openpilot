@@ -105,6 +105,8 @@ struct OnroadEvent @0xc4fa6047f024e718 {
     sleepWarning @106;
     roadEdgeBlocked @107;  # dp - RED blocked a lane change (not a blindspot car)
     autoBrakeHold @108;  # dp - Toyota auto brake hold active
+    trafficStopBraking @109;  # dp - traffic stop: braking to a virtual stop line
+    trafficStopHolding @110;  # dp - traffic stop: stopped, waiting for green
     steerSaturated @66;
     belowEngageSpeed @67;
     noGps @68;
@@ -2668,7 +2670,7 @@ struct Event {
 
     liveGPS @111 :Custom.LiveGPS;
 
-    customReserved5 @112 :Custom.CustomReserved5;
+    longitudinalPlanExt @112 :Custom.LongitudinalPlanExt;
 
     customReserved6 @113 :Custom.CustomReserved6;
 

@@ -113,7 +113,7 @@ _services: dict[str, tuple] = {
 
   "liveGPS": (True, 0.),
 
-  # dp_service_5
+  "longitudinalPlanExt": (True, 20.),  # dp - traffic stop state (plannerd)
 
   # dp_service_6
 

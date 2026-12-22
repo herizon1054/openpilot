@@ -1,0 +1,241 @@
+"""lon_traffic_stop 原型的閉迴路測試（純 python，不需 acados）。
+
+車輛模型是簡化的「MPC 代理」：有障礙物時以停在 obstacle - STOP_DISTANCE 所需的減速度煞車
+（上限 3.5），沒有障礙物時維持車速。只驗證狀態機與距離推算，不代表真實 MPC 曲線。
+"""
+import sys
+from pathlib import Path
+from types import SimpleNamespace as NS
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import lon_traffic_stop as lts  # noqa: E402
+
+N = 33
+T = [10.0 * (i / (N - 1)) ** 2 for i in range(N)]
+
+
+def make_model(remaining, v_ego, red=True, big=False, frame_drop=0.0, grade=0.0):
+  if red:
+    # 模型規劃在 remaining 處停下
+    xs = [min(remaining, v_ego * t) for t in T]
+    vs = [v_ego if v_ego * t < remaining else 0.0 for t in T]
+    xs[-1] = xs[-2] = max(remaining, 0.0)
+    vs[-1] = 0.0
+  else:
+    xs = [max(v_ego, 10.0) * t for t in T]
+    vs = [max(v_ego, 10.0)] * N
+  zs = [grade * x for x in xs]
+  return NS(position=NS(x=xs, y=[0.0] * N, z=zs), velocity=NS(x=vs), big=big, frameDropPerc=frame_drop * 100)
+
+
+def cs(gas=False, steer=0.0, left=False):
+  return NS(gasPressed=gas, steeringAngleDeg=steer, leftBlinker=left)
+
+
+NO_LEAD = NS(present=False, dRel=0.0)
+
+
+def run(ts, v0, line, steps, *, dt=0.05, red_fn=lambda i, pos, v: True, big_fn=lambda i: False,
+        drop_fn=lambda i: 0.0, adj=0.0):
+  v, pos, mono = v0, 0.0, 0
+  hist = []
+  for i in range(steps):
+    m = make_model(line - pos, v, red=red_fn(i, pos, v), big=big_fn(i), frame_drop=drop_fn(i))
+    ts.update(enabled=True, model=m, car_state=cs(), lead_one=NO_LEAD, v_ego=v, a_ego=0.0,
+              v_cruise=v0, distance_adjust_m=adj, mono_time=mono)
+    a = 0.0
+    if ts.obstacle_m is not None:
+      room = ts.obstacle_m - lts.MPC_STOP_DISTANCE
+      a = -min(3.5, v * v / (2 * max(room, 0.3))) if v > 0 else 0.0
+    v = max(0.0, v + a * dt)
+    if ts.obstacle_m is not None and v < lts.STOPPED_SPEED_MS:
+      v = 0.0   # longcontrol stopping 狀態（shouldStop）直接停住
+    pos += v * dt
+    mono += int(dt * 1e9)
+    hist.append((ts.state, v, pos, ts.obstacle_m, ts.reason))
+  return hist
+
+
+def test_approach_enters_latches_and_stops_before_line():
+  ts = lts.TrafficStop()
+  hist = run(ts, 50 / 3.6, 120.0, 600)
+  states = [h[0] for h in hist]
+  assert lts.STOPPING in states and states[-1] == lts.STOPPED
+  # 先進 STOPPING、之後才鎖存給障礙物（閘門）
+  first_stopping = states.index(lts.STOPPING)
+  first_obs = next(i for i, h in enumerate(hist) if h[3] is not None)
+  assert first_obs > first_stopping
+  final_pos = hist[-1][2]
+  # A/B 幾何：停在模型停止點前約 1.5 + 6 m
+  assert 120.0 - final_pos == pytest.approx(7.5, abs=1.5)
+
+
+def test_time_base_independent_of_model_rate():
+  # D1：20 Hz 與 10 Hz（大模型掉幀）停車位置應一致
+  a = run(lts.TrafficStop(), 50 / 3.6, 120.0, 600, dt=0.05)[-1][2]
+  b = run(lts.TrafficStop(), 50 / 3.6, 120.0, 300, dt=0.10)[-1][2]
+  assert a == pytest.approx(b, abs=1.0)
+
+
+def test_entry_too_late_is_declined():
+  ts = lts.TrafficStop()
+  hist = run(ts, 60 / 3.6, 20.0, 3)
+  assert all(h[0] == lts.CRUISE for h in hist)
+  assert hist[-1][4] == "entry_too_late"
+
+
+def test_stop_hold_ignores_green_below_3mps():
+  ts = lts.TrafficStop()
+  # 前段紅燈；車速 < 3 m/s 且仍在 STOPPING 時改成綠燈幀 -> 不取消
+  hist = run(ts, 30 / 3.6, 60.0, 600,
+             red_fn=lambda i, pos, v: not (0.2 < v < 2.9))
+  assert hist[-1][0] == lts.STOPPED
+
+
+def test_green_releases_after_stopped_grace():
+  ts = lts.TrafficStop()
+  hist = run(ts, 30 / 3.6, 60.0, 400)
+  assert hist[-1][0] == lts.STOPPED
+  for _ in range(5):
+    ts.update(enabled=True, model=make_model(50.0, 0.0, red=False), car_state=cs(), lead_one=NO_LEAD,
+              v_ego=0.0, a_ego=0.0, v_cruise=10.0, mono_time=None)
+  assert ts.state == lts.STOPPED            # 綠燈確認 0.2 s + grace 0.5 s 還沒到
+  for _ in range(20):
+    ts.update(enabled=True, model=make_model(50.0, 0.0, red=False), car_state=cs(), lead_one=NO_LEAD,
+              v_ego=0.0, a_ego=0.0, v_cruise=10.0, mono_time=None)
+  assert ts.state == lts.CRUISE and ts.obstacle_m is None
+
+
+def test_left_blinker_keeps_stopped_on_green():
+  ts = lts.TrafficStop()
+  run(ts, 30 / 3.6, 60.0, 400)
+  for _ in range(40):
+    ts.update(enabled=True, model=make_model(50.0, 0.0, red=False), car_state=cs(left=True), lead_one=NO_LEAD,
+              v_ego=0.0, a_ego=0.0, v_cruise=10.0, mono_time=None)
+  assert ts.state == lts.STOPPED
+
+
+def test_model_switch_mid_approach_keeps_stop_and_blocks_new_entry():
+  ts = lts.TrafficStop()
+  hist = run(ts, 50 / 3.6, 120.0, 600, big_fn=lambda i: i >= 150)
+  assert hist[-1][0] == lts.STOPPED
+  # 切換後 1 s 內不新進場
+  ts2 = lts.TrafficStop()
+  hist2 = run(ts2, 50 / 3.6, 150.0, 30, big_fn=lambda i: i >= 1,
+              red_fn=lambda i, pos, v: i >= 2)
+  assert all(h[0] == lts.CRUISE for h in hist2[:20])
+
+
+def test_frame_drop_blocks_entry():
+  ts = lts.TrafficStop()
+  hist = run(ts, 50 / 3.6, 120.0, 40, drop_fn=lambda i: 0.5)
+  assert all(h[0] == lts.CRUISE for h in hist)
+
+
+def test_gas_cancels_and_suppresses_10s():
+  ts = lts.TrafficStop()
+  run(ts, 50 / 3.6, 120.0, 60)
+  assert ts.state == lts.STOPPING
+  ts.update(enabled=True, model=make_model(80.0, 12.0), car_state=cs(gas=True), lead_one=NO_LEAD,
+            v_ego=12.0, a_ego=0.0, v_cruise=14.0, mono_time=None)
+  assert ts.state == lts.CRUISE and ts.gas_suppress_t > 9.0
+
+
+def test_lead_near_stop_point_cancels():
+  ts = lts.TrafficStop()
+  run(ts, 50 / 3.6, 120.0, 60)
+  assert ts.state == lts.STOPPING
+  lead = NS(present=True, dRel=ts.x_raw + 1.0)
+  ts.update(enabled=True, model=make_model(ts.x_raw, 12.0), car_state=cs(), lead_one=lead,
+            v_ego=12.0, a_ego=0.0, v_cruise=14.0, mono_time=None)
+  assert ts.state == lts.CRUISE
+
+
+def test_disabled_never_outputs():
+  ts = lts.TrafficStop()
+  m = make_model(60.0, 10.0)
+  for _ in range(50):
+    ts.update(enabled=False, model=m, car_state=cs(), lead_one=NO_LEAD, v_ego=10.0, a_ego=0.0, v_cruise=14.0)
+  assert ts.obstacle_m is None and ts.state == lts.CRUISE
+
+
+def test_distance_adjust_sign_positive_stops_further_back():
+  a = run(lts.TrafficStop(), 40 / 3.6, 100.0, 600, adj=0.0)[-1][2]
+  b = run(lts.TrafficStop(), 40 / 3.6, 100.0, 600, adj=2.0)[-1][2]
+  assert a - b == pytest.approx(2.0, abs=0.6)
+
+
+# ── 第三階段：opview 路口先驗（D11）────────────────────────────────
+def _rec(t, kind="signal", sig_m=None, jn_m=None):
+  return {"t": t, "mode": None, "kind": kind, "sig_m": sig_m, "jn_m": jn_m}
+
+
+def test_opview_record_dead_reckons_and_reads_jn():
+  age, nodes = lts.opview_nodes_from_record(_rec(10.0, "signal", 100.0, jn_m=60.0), now=10.5, v_ego=10.0)
+  assert age == pytest.approx(0.5)
+  assert nodes == [("signal", pytest.approx(95.0)), ("junction", pytest.approx(55.0))]
+  assert lts.opview_nodes_from_record(None, 1.0, 10.0) == (None, [])
+  assert lts.opview_nodes_from_record({"mode": None}, 1.0, 10.0) == (None, [])
+  # 沒有路口：kind / sig_m 都是 None
+  assert lts.opview_nodes_from_record(_rec(1.0, None, None), 1.2, 10.0)[1] == []
+
+
+@pytest.mark.parametrize("kind", ["signal", "crossing", "junction", "rail"])
+def test_opview_gate_any_intersection_kind_matches(kind):
+  g, d = lts.opview_gate(50 / 3.6, 90.0, 0.3, [(kind, 100.0)])
+  assert g == lts.GATE_MATCH and d == 100.0
+
+
+def test_opview_gate_rules():
+  v = 50 / 3.6
+  assert lts.opview_gate(35 / 3.6, 90.0, 0.3, [])[0] == lts.GATE_OFF          # 40 km/h 以下不看
+  assert lts.opview_gate(v, 90.0, None, [])[0] == lts.GATE_STALE              # 沒有 opview
+  assert lts.opview_gate(v, 90.0, 3.0, [])[0] == lts.GATE_STALE               # 2 s 沒收到
+  assert lts.opview_gate(v, 90.0, 0.3, [])[0] == lts.GATE_BLOCK               # 在線但前方沒路口
+  assert lts.opview_gate(v, 90.0, 0.3, [("signal", 200.0)])[0] == lts.GATE_BLOCK   # 路口比停止點遠太多
+  assert lts.opview_gate(v, 90.0, 0.3, [("signal", 50.0)])[0] == lts.GATE_BLOCK    # 路口比停止點近太多
+  assert lts.opview_gate(v, 90.0, 0.3, [("spdcam", 95.0)])[0] == lts.GATE_BLOCK    # 不是路口的種類不算
+  g, d = lts.opview_gate(v, 90.0, 0.3, [("signal", 300.0), ("junction", 110.0)])   # jn_m 補上沒標號誌的路口
+  assert g == lts.GATE_MATCH and d == 110.0
+
+
+def _run_with_opview(opview_fn, v0=50 / 3.6, line=120.0, steps=200):
+  ts, v, pos, mono = lts.TrafficStop(), v0, 0.0, 0
+  for i in range(steps):
+    ts.update(enabled=True, model=make_model(line - pos, v), car_state=cs(), lead_one=NO_LEAD, v_ego=v, a_ego=0.0,
+              v_cruise=v0, mono_time=mono, opview=opview_fn(line - pos))
+    pos += v * 0.05
+    mono += int(0.05e9)
+  return ts
+
+
+def test_opview_block_keeps_cruise_above_40():
+  ts = _run_with_opview(lambda rem: (0.3, []), steps=60)
+  assert ts.state == lts.CRUISE and ts.reason == "opview_no_junction" and ts.opview_gate == lts.GATE_BLOCK
+
+
+def test_opview_match_allows_entry():
+  ts = _run_with_opview(lambda rem: (0.3, [("junction", rem + 10.0)]), steps=60)
+  assert ts.state == lts.STOPPING and ts.opview_gate == lts.GATE_MATCH
+
+
+def test_opview_stale_falls_back_to_model():
+  ts = _run_with_opview(lambda rem: (5.0, []), steps=60)
+  assert ts.state == lts.STOPPING and ts.opview_gate == lts.GATE_STALE
+
+
+def test_opview_gate_ignored_below_40kph():
+  ts = _run_with_opview(lambda rem: (0.3, []), v0=30 / 3.6, line=60.0, steps=60)
+  assert ts.state == lts.STOPPING and ts.opview_gate == lts.GATE_OFF
+
+
+def test_opview_never_cancels_running_stop():
+  # 先在 opview 在線、對得上時進場；之後 opview 改成說沒有路口 -> 已在停的事件不取消
+  calls = {"n": 0}
+  def fn(rem):
+    calls["n"] += 1
+    return (0.3, [("signal", rem)]) if calls["n"] < 40 else (0.3, [])
+  ts = _run_with_opview(fn, steps=400)
+  assert ts.state in (lts.STOPPING, lts.STOPPED)

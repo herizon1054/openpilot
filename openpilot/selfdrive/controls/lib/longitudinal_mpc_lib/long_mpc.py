@@ -23,7 +23,9 @@ EXPORT_DIR = os.path.join(LONG_MPC_DIR, "c_generated_code")
 JSON_FILE = os.path.join(LONG_MPC_DIR, "acados_ocp_long.json")
 
 LongitudinalPlanSource = log.LongitudinalPlan.LongitudinalPlanSource
-MPC_SOURCES = (LongitudinalPlanSource.lead0, LongitudinalPlanSource.lead1)
+MPC_SOURCES = (LongitudinalPlanSource.lead0, LongitudinalPlanSource.lead1,
+               LongitudinalPlanSource.lead2)  # dp - lead2 = 紅綠燈虛擬停止線（cereal 不改 enum；真相看 traffic_stop log）
+STOP_OBSTACLE_DISABLED_M = 1e5  # dp - 沒有停止線時的第三欄。不能用 1e3：無前車時的假前車在 40 m/s 時 10 s 後約 1050 m
 
 X_DIM = 3
 PARAM_DIM = 6
@@ -332,7 +334,8 @@ class LongitudinalMpc:
 
     return radar_xv
 
-  def update(self, modelV2, radarstate, personality=log.LongitudinalPersonality.standard, a_min_arr=None, a_max_arr=None):  # dp - DTSC constraints
+  def update(self, modelV2, radarstate, personality=log.LongitudinalPersonality.standard, a_min_arr=None, a_max_arr=None,  # dp - DTSC constraints
+             stop_obstacle_m=None):  # dp - traffic stop: 靜止虛擬障礙物（同停在該處的前車，v=0 所以不加 stopped equivalence）
     t_follow = get_T_FOLLOW(personality)
 
     lead_xv_0 = self.process_lead(modelV2.leadsV3[0] if modelV2 is not None else None, radarstate.leadOne)
@@ -344,7 +347,9 @@ class LongitudinalMpc:
     lead_0_obstacle = lead_xv_0[:,0] + get_stopped_equivalence_factor(lead_xv_0[:,1])
     lead_1_obstacle = lead_xv_1[:,0] + get_stopped_equivalence_factor(lead_xv_1[:,1])
 
-    x_obstacles = np.column_stack([lead_0_obstacle, lead_1_obstacle])
+    # dp - traffic stop 第三欄：不進 radarState，所以 FCW（只看 lead_xv_0）與 radard_ext 都不受影響
+    stop_obstacle = np.full(N+1, STOP_OBSTACLE_DISABLED_M if stop_obstacle_m is None else max(0.0, float(stop_obstacle_m)))
+    x_obstacles = np.column_stack([lead_0_obstacle, lead_1_obstacle, stop_obstacle])
     self.source = MPC_SOURCES[np.argmin(x_obstacles[0])]
 
     self.yref[:,:] = 0.0

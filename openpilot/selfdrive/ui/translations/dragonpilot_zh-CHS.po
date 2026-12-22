@@ -66,6 +66,34 @@ msgstr "自适应驾驶风格 (APM)"
 msgid "Blends ACC and e2e longitudinal control based on brake-disengage predictions; pure e2e below 30 km/h."
 msgstr "依刹车解除预测概率混合 ACC 与 e2e 纵向控制；30 km/h 以下纯 e2e。"
 
+#: dragonpilot/settings/min-feat.lon.traffic-stop.py
+msgid "Traffic Stop (Beta)"
+msgstr "红绿灯／停止标志自动停车 (Beta)"
+
+#: dragonpilot/settings/min-feat.lon.traffic-stop.py
+msgid "Uses the driving model's own planned trajectory to place a virtual stop line for red lights and stop signs, so the MPC brakes smoothly to it. Works with both the small and the big (chestnut) model. Ported from dplcc / carrot."
+msgstr "用驾驶模型自己预测的行驶轨迹，在红灯或停止标志前放一条虚拟停止线，让 MPC 平顺刹停。小模型与大模型（chestnut）都能用。移植自 dplcc / carrot。"
+
+#: dragonpilot/settings/min-feat.lon.traffic-stop.py
+msgid "+ Stop Position Offset"
+msgstr "+ 停车位置微调"
+
+#: dragonpilot/settings/min-feat.lon.traffic-stop.py
+msgid "Positive = stop further back, negative = stop closer. Applied live."
+msgstr "正值停更后面，负值停更前面。即时生效。"
+
+#: dragonpilot/settings/min-feat.lon.traffic-stop.py
+msgid "+ Require Intersection from opview"
+msgstr "+ 需要 opview 确认前方路口"
+
+#: dragonpilot/settings/min-feat.lon.traffic-stop.py
+msgid "Above 40 km/h, only start a traffic stop when opview reports an intersection ahead that matches the model's stop point. Without opview, the model alone decides."
+msgstr "车速 40 km/h 以上时，要 opview 说前方有路口、而且位置和模型停止点对得上，才会开始红灯停车。没有开 opview 时只靠模型判断。"
+
+#: dragonpilot/settings/min-feat.lon.traffic-stop.py
+msgid "m"
+msgstr "m"
+
 #: dragonpilot/settings/openpilot.toggles.py
 msgid "Aggressive"
 msgstr "激进"

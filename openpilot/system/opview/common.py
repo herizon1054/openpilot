@@ -77,7 +77,9 @@ def handle_auto_hold(params, payload: Any) -> tuple[int, dict]:
 # 判斷全部在手機（opview）：手機 GPS＋OSM 道路資料比對在哪一條路、沿路找前方號誌、依車速算進入距離，
 # 決定後約每 0.5 秒送指令（改變時立即送）：
 #   {"seq": int, "mode": "blended" | "acc" | null, "ttl_ms": 指令有效時間（預設 1500，限 200～5000）,
-#    "reason", "sig_m", "center_m", "kind", "road", "src"（後面這些只記錄，comma 不拿來判斷）}
+#    "reason", "sig_m", "center_m", "kind", "road", "src", "jn_m"（後面這些只記錄，comma 不拿來判斷模式）}
+#   2026-12-22 dp1.0_crazy 紅綠燈停等（traffic stop）第三階段：kind / sig_m / jn_m 拿來當「前方有路口」的先驗；
+#   jn_m = 前方最近沒標號誌的路口距離（新欄位，手機端要另外加；舊版手機不送也沒關係）
 # comma 只照做（有效時間內）：mode = "blended" → 實驗模式（E2E）；"acc" → ACC（MPC），兩者都蓋過實驗模式開關與 AEM；
 #   mode = null（手機不確定在哪一條路）、過期（手機斷線 / 關閉功能 / 停止送）→ 不介入，照 comma 自己的設定。
 # 這裡只驗證格式（parse_exp_command）。傳給規劃器的方式依分支：
@@ -122,6 +124,7 @@ def parse_exp_command(payload: Any) -> tuple[int, dict]:
     "sig_m": num("sig_m"),
     "center_m": num("center_m"),
     "kind": text("kind", 16),
+    "jn_m": num("jn_m"),
     "road": text("road"),
     "src": text("src", 8),
   }

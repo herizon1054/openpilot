@@ -23,6 +23,9 @@ from dragonpilot.selfdrive.controls.lib.dp_lon_params import DP_LON
 from dragonpilot.selfdrive.controls.lib.lon_accel_personality import AccelPersonalityController
 from dragonpilot.selfdrive.controls.lib.lon_accel_logger import AccelLogger
 from dragonpilot.selfdrive.controls.lib.lon_dtsc import DTSC
+import time
+from dragonpilot.selfdrive.controls.lib.lon_traffic_stop import TrafficStop, opview_nodes_from_record  # dp - 紅綠燈停等
+from openpilot.common.params import Params
 from openpilot.system.opview.common import ExpCommandReader  # opview 動態E2E模式-OSM判定
 
 J_CRUISE_VALS = [1.6, 1.2, 0.8, 0.6]
@@ -84,6 +87,13 @@ class LongitudinalPlanner:
     # opview 動態E2E模式-OSM判定: 手機經 serverd :5088 /api/opview/exp_command 寫 /dev/shm, 有效時間內 'blended' = 要 E2E
     self.opview_exp = ExpCommandReader()
     self.opview_mode = None
+    # dp - traffic stop: 開關走 DP_LON（needs_restart）；距離微調每 1 s 讀一次，可即時調
+    self.traffic_stop = TrafficStop()
+    self._ts_params = Params()
+    self._ts_adjust_m = 0.0
+    self._ts_param_t = 0
+    self._ts_log_state = None
+    self.traffic_stop_enabled = False
 
   def update(self, sm):
     has_cc = _sm_has(sm, 'carControl')
@@ -130,11 +140,30 @@ class LongitudinalPlanner:
     if has_cc:
       self.accel_logger.update(sm, grade_accel)
     self.mpc.set_weights(prev_accel_constraint, personality=personality)
+    # dp - traffic stop（只在 op 縱向時有意義；reset_state 時不輸出）
+    ts_enabled = bool(DP_LON.get("dp_lon_traffic_stop")) and self.CP.openpilotLongitudinalControl and not reset_state
+    self.traffic_stop_enabled = ts_enabled
+    self._update_traffic_stop_params()
+    # dp - traffic stop 第三階段：opview 路口先驗（開關關閉 -> None；opview 不在線時模組自己退回只靠模型）
+    ts_opview = None
+    if ts_enabled and DP_LON.get("dp_lon_traffic_stop_opview"):
+      self.opview_exp.mode()  # 刷新 .last（最多每 0.1 s 讀一次檔）
+      ts_opview = opview_nodes_from_record(self.opview_exp.last, time.monotonic(), v_ego)
+    self.traffic_stop.update(enabled=ts_enabled, model=sm['modelV2'], car_state=sm['carState'],
+                             lead_one=sm['radarState'].leadOne, v_ego=v_ego, a_ego=sm['carState'].aEgo,
+                             v_cruise=v_cruise, distance_adjust_m=self._ts_adjust_m,
+                             mono_time=sm.logMonoTime['modelV2'] if hasattr(sm, 'logMonoTime') else None,
+                             opview=ts_opview)
+    self._log_traffic_stop(v_ego)
+    # 刻意不把 traffic_stop.cruise_v_limit 接到 v_cruise：ACM 會把「v_cruise 被調低」當成超速而改滑行，
+    # 這層備援反而失效；且 a_cruise 下限只有 -0.5。MPC 第三欄 + 最後 min() 已足夠（文件 5.4）。
+
     if self.CP.openpilotLongitudinalControl:
       self.mpc.set_cur_state(self.v_desired_filter.x, self.output_a_target)
       # dp - DTSC constraints (self-gates on dp_lon_dtsc param; CurveSpeed stacks)
       a_min_arr, a_max_arr = self.dtsc.get_mpc_constraints(sm['modelV2'], v_ego, ACCEL_MIN, ACCEL_MAX)
-      self.mpc.update(sm['modelV2'], sm['radarState'], personality=personality, a_min_arr=a_min_arr, a_max_arr=a_max_arr)
+      self.mpc.update(sm['modelV2'], sm['radarState'], personality=personality, a_min_arr=a_min_arr, a_max_arr=a_max_arr,
+                      stop_obstacle_m=self.traffic_stop.obstacle_m)
     else:
       self.mpc.set_cur_state(v_ego, sm['carState'].aEgo)
       self.mpc.update(None, sm['radarState'], personality=personality)
@@ -197,6 +226,24 @@ class LongitudinalPlanner:
 
     self.v_desired_filter.x = self.v_desired_filter.x + self.dt * (self.output_a_target + a_prev) / 2.0
 
+  def _update_traffic_stop_params(self):
+    self._ts_param_t += 1
+    if self._ts_param_t >= 20:
+      self._ts_param_t = 0
+      try:
+        self._ts_adjust_m = float(np.clip(float(self._ts_params.get("dp_lon_traffic_stop_offset_m") or 0), -5, 5))
+      except (TypeError, ValueError):
+        self._ts_adjust_m = 0.0
+
+  def _log_traffic_stop(self, v_ego):
+    ts = self.traffic_stop
+    key = (ts.state, ts.reason, ts.obstacle_m is not None)
+    if key != self._ts_log_state:
+      self._ts_log_state = key
+      cloudlog.event("traffic_stop", state=int(ts.state), reason=ts.reason, obstacle_m=ts.obstacle_m,
+                     stop_dist_m=ts.stop_dist_m, x_raw=round(ts.x_raw, 2), v_ego=round(v_ego, 2),
+                     grade=round(ts.ahead_grade, 4), opview_gate=int(ts.opview_gate), opview_node_m=ts.opview_node_m)
+
   def publish(self, sm, pm):
     plan_send = messaging.new_message('longitudinalPlan')
 
@@ -220,3 +267,21 @@ class LongitudinalPlanner:
     longitudinalPlan.allowBrake = True
 
     pm.send('longitudinalPlan', plan_send)
+
+    # dp - traffic stop state for selfdrived alerts / UI / rlog
+    ext_send = messaging.new_message('longitudinalPlanExt')
+    ext_send.valid = plan_send.valid
+    ts = self.traffic_stop
+    ext = ext_send.longitudinalPlanExt
+    ext.trafficStopState = ('cruise', 'stopping', 'stopped')[int(ts.state)]
+    ext.trafficStopBraking = bool(ts.braking)
+    ext.trafficLight = ('off', 'red', 'green')[int(ts.traffic_state)]
+    ext.obstacleM = float(ts.obstacle_m) if ts.obstacle_m is not None else -1.0
+    ext.stopDistM = float(ts.stop_dist_m) if ts.stop_dist_m is not None else -1.0
+    ext.reason = str(ts.reason)
+    ext.modelBig = bool(getattr(sm['modelV2'], 'big', False))
+    ext.aheadGrade = float(ts.ahead_grade)
+    ext.enabled = bool(self.traffic_stop_enabled)
+    ext.opviewGate = ('off', 'stale', 'match', 'block')[int(ts.opview_gate)]
+    ext.opviewNodeM = float(ts.opview_node_m) if ts.opview_node_m is not None else -1.0
+    pm.send('longitudinalPlanExt', ext_send)
