@@ -79,7 +79,7 @@ class CarState(CarStateBase):
     from opendbc.car.toyota.zss import ZSS
     self.zss = ZSS(CP.flags)
 
-    # dp - 自動煞車維持 (Auto Brake Hold, ported from sunnypilot-candy)
+    # dp - 自動煞車維持 (Auto Brake Hold, ported from Candy0707/openpilot master-dev)
     # 相機 (bus 2) 的 PRE_COLLISION_2 原始內容；功能啟用時由 carcontroller 轉送（並在保持時覆寫煞車欄位）
     self.auto_brake_hold_enabled = bool(CP.flags & ToyotaFlags.AUTO_BRAKE_HOLD.value)
     self.pre_collision_2 = {}

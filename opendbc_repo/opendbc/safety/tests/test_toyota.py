@@ -384,7 +384,7 @@ class TestToyotaSecOcSafety(TestToyotaSecOcSafetyBase):
 
 
 class TestToyotaAutoBrakeHoldSafety(TestToyotaSafetyTorque):
-  """dp - auto brake hold (ported from sunnypilot-candy via dplcc)"""
+  """dp - auto brake hold (ported from Candy0707/openpilot master-dev via dplcc)"""
 
   FWD_BLACKLISTED_ADDRS = {2: [0x2E4, 0x412, 0x191, 0x343, 0x344]}
 

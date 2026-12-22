@@ -68,7 +68,7 @@ static bool toyota_unsupported_dsu = false;
 // lock ctrl
 static bool toyota_lock_ctrl = false;
 
-// dp - auto brake hold (Auto Brake Hold), ported from sunnypilot-candy
+// dp - auto brake hold (Auto Brake Hold), ported from Candy0707/openpilot master-dev
 // Like candy: always block camera (bus 2) PRE_COLLISION_2 (0x344) and let openpilot
 // forward it at all speeds; openpilot only rewrites it for the hold while stopped.
 static bool toyota_auto_brake_hold = false;
@@ -502,7 +502,7 @@ static void toyota_rx_ext_hook(const CANPacket_t *msg) {
   }
 }
 
-// dp - auto brake hold: like candy, always block the camera's (bus 2) PRE_COLLISION_2
+// dp - auto brake hold (source: Candy0707/openpilot master-dev): like candy, always block the camera's (bus 2) PRE_COLLISION_2
 // so openpilot's forwarded copy is the only one, moving or not (only when enabled).
 // Note: while this is on, the car only sees 0x344 if openpilot keeps forwarding it.
 static bool toyota_fwd_hook(int bus_num, int addr) {

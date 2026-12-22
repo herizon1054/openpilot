@@ -90,7 +90,7 @@ class CarController(CarControllerBase):
 
     self.doors_locked = False
 
-    # dp - 自動煞車維持 (Auto Brake Hold, ported from sunnypilot-candy)
+    # dp - 自動煞車維持 (Auto Brake Hold, ported from Candy0707/openpilot master-dev)
     self.auto_brake_hold = AutoBrakeHold(self.CP)
 
   def update(self, CC, CS, now_nanos):

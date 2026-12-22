@@ -86,7 +86,7 @@ def create_pcs_commands(packer, accel, active, mass):
   return [msg1, msg2]
 
 
-# dp - 自動煞車維持 (Auto Brake Hold), ported from sunnypilot-candy (originally AlexandreSato/openpilot)
+# dp - 自動煞車維持 (Auto Brake Hold), ported from Candy0707/openpilot master-dev (originally AlexandreSato/openpilot)
 PRE_COLLISION_2_FWD_SIGNALS = (
   "DSS1GDRV", "DS1STAT2", "DS1STBK2", "PCSWAR", "PCSALM", "PCSOPR", "PCSABK", "PBATRGR", "PPTRGR", "IBTRGR",
   "CLEXTRGR", "IRLT_REQ", "BRKHLD", "AVSTRGR", "VGRSTRGR", "PREFILL", "PBRTRGR", "PCSDIS", "PBPREPMP",
@@ -101,7 +101,7 @@ def create_brake_hold_command(packer, frame, pre_collision_2, brake_hold_active,
   if brake_hold_active:
     values.update({
       "DSS1GDRV": BRAKE_HOLD_DECEL,
-      # 洩壓脈衝由 AutoBrakeHold._refresh 決定：約 5 秒放開 40 ms（同 candy ac4dd42），另有確認與重送（與 candy 不同）
+      # 洩壓脈衝由 AutoBrakeHold._refresh 決定：約 5 秒放開 40 ms（同 Candy0707 master-dev），另有確認與重送（與 candy 不同）
       "PBRTRGR": 0 if release_pulse else 1,
     })
 

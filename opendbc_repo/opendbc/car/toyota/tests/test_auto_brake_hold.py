@@ -1,4 +1,4 @@
-"""dp - Toyota auto brake hold (ported from dplcc / sunnypilot-candy).
+"""dp - Toyota auto brake hold (ported from dplcc / Candy0707/openpilot master-dev).
 
 Drives the real carstate -> carcontroller path of a Corolla TSS2 with simulated CAN:
 stopped in D with cruise off, the forwarded PRE_COLLISION_2 must turn into a hold

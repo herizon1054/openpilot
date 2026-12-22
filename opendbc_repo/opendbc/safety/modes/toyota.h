@@ -478,7 +478,7 @@ static void toyota_rx_ext_hook(const CANPacket_t *msg) {
   }
 }
 
-// dp - auto brake hold: like candy, always block the camera's (bus 2) PRE_COLLISION_2
+// dp - auto brake hold (source: Candy0707/openpilot master-dev): like candy, always block the camera's (bus 2) PRE_COLLISION_2
 // so openpilot's forwarded copy is the only one, moving or not. Candy does this for every
 // openpilot-long TSS2 car; here only when the feature is enabled (off = stock forwarding).
 // Note: while this is on, the car only sees 0x344 if openpilot keeps forwarding it.
