@@ -126,13 +126,15 @@ set_lite_hw() {
   fi
 }
 
+# dp - [刻意改動] 手選車型不再於開機時匯出 FINGERPRINT / SKIP_FW_QUERY。
+# 原本的做法只在整台重開機時讀一次 dp_dev_model_selected，之後在 dashy 或設定頁改車型，
+# 要等下一次重開機才生效（onroad cycle 不會重跑這支腳本），而且 SKIP_FW_QUERY 讓 carFw 永遠是空的，
+# 辨識不到的車主也拿不到 FW 版本。現在改由 card.py 每次啟動時讀參數（dp_selected_platform），
+# FW 查詢照跑。開發用的 FINGERPRINT 環境變數仍然優先（car_helpers.fingerprint）。
+# 還原：git revert 這個 commit；或把下面函式改回匯出 FINGERPRINT="$model" 與 SKIP_FW_QUERY=1，
+# 並把 selfdrive/car/card.py 呼叫 get_car 時的 dp_fingerprint=... 拿掉。
 set_model_fingerprint() {
-  local model
-  model=$(cat /data/params/d/dp_dev_model_selected 2>/dev/null)
-  if [ -n "$model" ] && [ "$model" != "0" ]; then
-    export FINGERPRINT="$model"
-    export SKIP_FW_QUERY=1
-  fi
+  return 0
 }
 
 function launch {

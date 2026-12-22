@@ -16,6 +16,7 @@ from opendbc.car.can_definitions import CanData, CanRecvCallable, CanSendCallabl
 from opendbc.car.carlog import carlog
 from opendbc.car.fw_versions import ObdCallback
 from opendbc.car.car_helpers import get_car, interfaces
+from opendbc.car.values import PLATFORMS
 from opendbc.car.interfaces import CarInterfaceBase, RadarInterfaceBase
 from opendbc.car.toyota.values import ToyotaFlags
 if "TICI_DOS" in os.environ:
@@ -64,6 +65,27 @@ def can_comm_callbacks(logcan: messaging.SubSocket, sendcan: messaging.PubSocket
 
   return can_recv, can_send
 
+
+
+# dp - model selector: read the manually selected platform each time card starts
+# (= every onroad start), instead of a FINGERPRINT env exported once at boot by
+# launch_chffrplus.sh. The FW query still runs so carFw is logged (same as
+# sunnypilot's CarPlatformBundle), which lets us add unknown FW later.
+# Revert: git revert this commit (restores the boot-time FINGERPRINT/SKIP_FW_QUERY export in launch_chffrplus.sh).
+def dp_selected_platform(params: Params) -> str:
+  try:
+    model = params.get("dp_dev_model_selected")
+  except Exception:
+    return ""
+  if isinstance(model, bytes):
+    model = model.decode("utf-8", "ignore")
+  model = (model or "").strip()
+  if not model or model == "0":
+    return ""
+  if model not in PLATFORMS:
+    cloudlog.warning(f"dp: dp_dev_model_selected={model!r} is not a known platform, ignoring it")
+    return ""
+  return model
 
 class Car:
   CI: CarInterfaceBase
@@ -136,7 +158,11 @@ class Car:
       if self.params.get_bool("dp_honda_nidec_stock_long"):
         dp_params |= structs.DPFlags.HondaNidecStockLong
 
-      self.CI = get_car(*self.can_callbacks, obd_callback(self.params), alpha_long_allowed, is_release, num_pandas, dp_params, cached_params)
+      dp_fingerprint = dp_selected_platform(self.params)
+      if dp_fingerprint:
+        cloudlog.warning(f"dp: using manually selected platform {dp_fingerprint}")
+      self.CI = get_car(*self.can_callbacks, obd_callback(self.params), alpha_long_allowed, is_release, num_pandas, dp_params, cached_params,
+                        dp_fingerprint=dp_fingerprint)
       self.RI = interfaces[self.CI.CP.carFingerprint].RadarInterface(self.CI.CP)
       self.CP = self.CI.CP
 
