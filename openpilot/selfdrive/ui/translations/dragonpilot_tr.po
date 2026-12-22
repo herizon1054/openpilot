@@ -869,6 +869,12 @@ msgstr ""
 msgid "Adds a gentle nudge toward lane center on top of the model's own steering, stronger when lane lines are clear. Yields around obstacles. This project uses software from Haibin Wen and SUNNYPILOT LLC and is licensed under a custom license requiring permission for use."
 msgstr ""
 
+msgid "+ Lane Centering Strength"
+msgstr ""
+
+msgid "How much of the Blendful lane-center nudge is applied. 100% = full strength (default). Lower values nudge less. Applied while driving within a few seconds."
+msgstr ""
+
 msgid "Auto Brake Hold (TSS2, Hybrid Only) Beta"
 msgstr ""
 

@@ -20,4 +20,22 @@ ITEMS = [
     "param_type": "BOOL",
     "default": "0",
   },
+  # dp1.0_crazy (not in sunnypilot): scales the nudge Blendful returns; 100% = unchanged (bit-identical).
+  # Read by modeld every 60 frames and ramped, so it applies while driving without a restart.
+  {
+    "section": "Lateral",
+    "key": "dp_lat_blendful_ratio",
+    "type": "spin_button_item",
+    "title": lambda: tr("+ Lane Centering Strength"),
+    "description": lambda: tr("How much of the Blendful lane-center nudge is applied. 100% = full strength (default). "
+                              "Lower values nudge less. Applied while driving within a few seconds."),
+    "depends_on": "dp_lat_blendful",
+    "default": "100",
+    "min_val": 50,
+    "max_val": 100,
+    "step": 10,
+    "suffix": lambda: "%",
+    "flags": "PERSISTENT",
+    "param_type": "INT",
+  },
 ]

@@ -706,6 +706,12 @@ msgstr "车道线居中(Blendful)"
 msgid "Adds a gentle nudge toward lane center on top of the model's own steering, stronger when lane lines are clear. Yields around obstacles. This project uses software from Haibin Wen and SUNNYPILOT LLC and is licensed under a custom license requiring permission for use."
 msgstr "在模型原本的转向之上，轻微往车道中央修正，车道线越清楚修正越明显；遇到障碍物会让出。This project uses software from Haibin Wen and SUNNYPILOT LLC and is licensed under a custom license requiring permission for use."
 
+msgid "+ Lane Centering Strength"
+msgstr "+ 车道线居中强度"
+
+msgid "How much of the Blendful lane-center nudge is applied. 100% = full strength (default). Lower values nudge less. Applied while driving within a few seconds."
+msgstr "Blendful 往车道中央修正的力道要套用多少。100% = 完整力道（预设），数值越低修正越轻。行驶中调整，几秒内生效。"
+
 msgid "Auto Brake Hold (TSS2, Hybrid Only) Beta"
 msgstr "自动刹车维持（TSS2，仅限混动）Beta"
 

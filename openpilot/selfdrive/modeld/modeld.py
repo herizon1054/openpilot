@@ -47,6 +47,7 @@ from openpilot.selfdrive.modeld.helpers import MODELS_DIR, chestnut_present, che
 from dragonpilot.selfdrive.modeld.probe_desire import probe_desire_override
 from dragonpilot.selfdrive.controls.lib.lat_road_edge import RoadEdgeDetector
 from dragonpilot.selfdrive.modeld.blendful import Blendful
+from dragonpilot.selfdrive.modeld.blendful_ratio import BlendfulRatio, PARAM_KEY as BLENDFUL_RATIO_KEY
 
 SEND_RAW_PRED = os.getenv('SEND_RAW_PRED')
 
@@ -365,6 +366,8 @@ def main(demo=False):
   # dp - LCA: sunnypilot Blendful (dp_lat_blendful toggle), refreshed every 60 frames like sunnypilot
   blendful = Blendful()
   blendful_enabled = params.get_bool("dp_lat_blendful")
+  # dp - LCA: Blendful strength 50-100% (dp_lat_blendful_ratio, not in sunnypilot); 100% = unchanged
+  blendful_ratio = BlendfulRatio(params.get(BLENDFUL_RATIO_KEY))
 
   dp_dev_is_rhd = params.get_bool("dp_dev_is_rhd")
 
@@ -409,6 +412,7 @@ def main(demo=False):
     v_ego = max(sm["carState"].vEgo, 0.)
     if sm.frame % 60 == 0:
       blendful_enabled = params.get_bool("dp_lat_blendful")
+      blendful_ratio.set_target(params.get(BLENDFUL_RATIO_KEY))
     lat_delay = sm["lateralDelay"].lateralDelay + LAT_SMOOTH_SECONDS
     if sm.updated["extrinsicsCalibration"] and sm.seen['narrowRoadCameraState'] and sm.seen['deviceState']:
       device_from_calib_euler = np.array(sm["extrinsicsCalibration"].rpyCalib, dtype=np.float32)
@@ -482,6 +486,8 @@ def main(demo=False):
       # so an unexpected model variant cannot crash modeld with a KeyError
       blendful_fn = partial(blendful.update, model_output, v_ego, blendful_active, enabled=blendful_enabled) \
         if all(k in model_output for k in BLENDFUL_KEYS) else None
+      blendful_ratio.update()
+      blendful_fn = blendful_ratio.wrap(blendful_fn)  # same function object at 100%
       action = get_action_from_model(model_output, prev_action, lat_action_t, long_action_t, v_ego, blendful_fn)
       prev_action = action
       fill_model_msg(modelv2_send, model_output, action,

@@ -189,4 +189,5 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"dp_lat_blendful", {PERSISTENT, BOOL, "0"}},
     {"dp_lon_traffic_stop", {PERSISTENT, BOOL, "0"}},
     {"dp_lon_traffic_stop_offset_m", {PERSISTENT, INT, "0"}},
+    {"dp_lat_blendful_ratio", {PERSISTENT, INT, "100"}},
 };
