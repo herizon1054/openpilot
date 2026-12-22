@@ -40,6 +40,16 @@ crazy 自有調整（和官方刻意分歧）：
 - road-edge 的 modelExt valid 已在 selfdrived 處理
 - chestnut 的 30_chestnut.sh 只有註解不同
 
+### 2026-12-23
+
+有更新的分支：只有 `min-feat/dev/opview`（3fa4814 → a7ae7c6）。
+
+略過（crazy 已有或刻意分歧）：
+- opview a7ae7c6「webrtcd: restore openpilot v1.0 raw bridge mode and startup teardown」：crazy 已有同樣修正（935b159），webrtcd.py 對應段落一致，`test_webrtcd_v1_compat.py` 內容相同。
+- opview 2e29b14「align with opview upstream-PR reference」：官方為了 dp 1.0 拿掉 Auto Hold（opviewAutoHold、/api/auto_hold）、tdx 丟棄清單、livePose↔deviceMotion 別名與姿態精簡；這些在 crazy 都是現役功能（Toyota 自動煞車維持等），不移植。encoderd 只多一行 LOGW，無行為差異，不移植。
+
+官方已刪除的分支（從 sync-heads 移除）：`min-feat/dev/c3`、`min-feat/dev/dashy`、`min-feat/dev/o3`、`min-feat/dev/on-off-road`、`min-feat/lat/alka`。crazy 已移植的內容不受影響。
+
 ## 已比對的分支 head
 
 <!-- sync-heads:begin -->
@@ -68,20 +78,15 @@ crazy 自有調整（和官方刻意分歧）：
     1.0/devel-staging 336ce39d52
     1.0/min-feat/dev/alert-mode d399e880c7
     1.0/min-feat/dev/auto-shutdown f40d66994d
-    1.0/min-feat/dev/c3 e85c6589f8
     1.0/min-feat/dev/chestnut bb60256d3b
-    1.0/min-feat/dev/dashy 499d6b54b4
     1.0/min-feat/dev/delay-loggerd d3223a9c81
     1.0/min-feat/dev/disable-connect d7b39e66f3
     1.0/min-feat/dev/fan-controller 14a516fabc
     1.0/min-feat/dev/go-alert 2ec80f561a
     1.0/min-feat/dev/gpsd aaccbf3768
     1.0/min-feat/dev/model-selector 62096b1c3c
-    1.0/min-feat/dev/o3 c76d6a1278
-    1.0/min-feat/dev/on-off-road 4590f92b50
-    1.0/min-feat/dev/opview 3fa4814306
+    1.0/min-feat/dev/opview a7ae7c6e89
     1.0/min-feat/dev/tether-on-boot 95f290db1b
-    1.0/min-feat/lat/alka 3c77cd6c5c
     1.0/min-feat/lat/lca d84997a7a2
     1.0/min-feat/lat/road-edge-detection ff0001aa86
     1.0/min-feat/lon/accel-eq cd18c06688
