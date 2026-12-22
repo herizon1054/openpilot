@@ -17,6 +17,7 @@ from openpilot.selfdrive.car.cruise import V_CRUISE_MAX, V_CRUISE_UNSET
 from openpilot.common.swaglog import cloudlog
 from dragonpilot.selfdrive.controls.lib.lon_acm import ACM
 from dragonpilot.selfdrive.controls.lib.lon_lbm import LBM
+from dragonpilot.selfdrive.controls.lib.stop_hold import StopHold  # dp - sunnypilot b12d757 stop release debounce
 from dragonpilot.selfdrive.controls.lib.lon_apm import APM
 from dragonpilot.selfdrive.controls.lib.dp_lon_params import DP_LON
 
@@ -60,6 +61,18 @@ def get_cruise_accel(v_cruise, v_ego, a_cruise_prev, a_target_prev, dt, a_min=A_
 
 
 class LongitudinalPlanner:
+  # dp - [與 cp 的刻意分歧] 移植 sunnypilot b12d757（debounce stop release）：shouldStop 由 1 變 0 時
+  # 要連續 0.1 s（2 幀）才放開，避免只掉 1～2 幀就讓 longcontrol 離開 stopping、放掉煞車。
+  # 進入停車不延遲；起步最多晚 0.1 s。cp master（104c687）沒有這個去抖動。
+  # update() 每幀指定 output_should_stop：短於去抖動時間的放開會維持停車
+  @property
+  def output_should_stop(self) -> bool:
+    return self.stop_hold.should_stop
+
+  @output_should_stop.setter
+  def output_should_stop(self, should_stop: bool) -> None:
+    self.stop_hold.update(should_stop)
+
   def __init__(self, CP, init_v=0.0, init_a=0.0, dt=DT_MDL):
     self.CP = CP
     self.mpc = LongitudinalMpc(dt=dt)
@@ -71,6 +84,7 @@ class LongitudinalPlanner:
     self.v_desired_filter = FirstOrderFilter(init_v, 2.0, self.dt)
     self.a_cruise = init_a
     self.output_a_target = init_a
+    self.stop_hold = StopHold()  # must exist before the output_should_stop setter runs
     self.output_should_stop = False
 
     self.v_desired_trajectory = np.zeros(CONTROL_N)
