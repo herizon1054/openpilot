@@ -534,3 +534,31 @@ def test_alley_before_stop_point_is_not_evidence():
       ts.update(enabled=True, model=_far_model(v, 104, 21 / 3.6), car_state=cs(), lead_one=NO_LEAD, v_ego=v, a_ego=0.0, v_cruise=v,
                 mono_time=int(i * 0.05e9), opview=(0.1, [(kind, 65.0)]))
     assert ts.coast == act and (ts.state == lts.STOPPING) == act
+
+
+@pytest.mark.parametrize("gap,state", [(3.0, lts.CRUISE), (3.9, lts.CRUISE), (4.1, lts.CRUISE), (6.0, lts.CRUISE), (20.0, lts.STOPPING)])
+def test_stop_point_just_behind_lead_is_handed_to_lead(gap, state):
+  """D20a：停止點就在前車後面 -> 一律交給前車；離前車很遠 = 真的停止線，不放手。"""
+  ts, v = lts.TrafficStop(), 40 / 3.6
+  for i in range(40):
+    rem = 60.0 - v * 0.05 * i
+    lead = NO_LEAD if i < 15 else NS(present=True, dRel=rem + gap, vLead=0.0)   # 先進停等，之後才認出前車
+    ts.update(enabled=True, model=make_model(rem, v), car_state=cs(), lead_one=lead, v_ego=v, a_ego=0.0, v_cruise=v, mono_time=int(i * 0.05e9))
+    if i == 14:
+      assert ts.state == lts.STOPPING
+  assert ts.state == state
+
+
+def test_slowing_lead_does_not_deduct_the_gap_twice():
+  """D20b：前車還在減速時，停止點已含車距，輕煞不可以比「停在前車預計停下位置後 8 m」更重。"""
+  v, lead_v, d_rel = 28 / 3.6, 24 / 3.6, 22.0
+  tail = d_rel + lead_v ** 2 / (2 * lts.LEAD_STOP_DECEL)
+  def go(vl):
+    ts = lts.TrafficStop()
+    for i in range(30):
+      ts.update(enabled=True, model=make_model(tail - 4.0, v), car_state=cs(), lead_one=NS(present=True, dRel=d_rel, vLead=vl), v_ego=v,
+                a_ego=0.0, v_cruise=v, mono_time=int(i * 0.05e9), opview=(0.1, [("signal", 60.0)]))
+    return ts
+  assert go(lead_v).light_brake == pytest.approx(-min(v ** 2 / (2 * (tail - lts.LIGHT_MARGIN_M)), lts.LIGHT_MAX), abs=0.05)
+  far = go(70 / 3.6)                      # 前車快速離開（搶黃燈）：不採用前車位置
+  assert far.light_brake < go(lead_v).light_brake

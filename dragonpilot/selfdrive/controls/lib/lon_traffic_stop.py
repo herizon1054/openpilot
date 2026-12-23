@@ -51,6 +51,10 @@ self.obstacle_m（None = 不給），由 long_mpc.py 當第三欄障礙物（不
       e) 停住瞬間平順：LIGHT_NO_INCREASE_KPH 以下，MPC 已有停止線或靜止前車時，輕煞依車速逐漸放鬆，交給 MPC 柔停；
          MPC 還沒接手時不放。min() 仍會選較大的煞車，所以不會少煞。
       f) 收尾更接近原版：提前減速過的事件，MPC 停止點恢復一半的 cp 距離縮短（COASTED_CP_BLEND）；原本完全不套。
+  D20 停在前車後面的距離忽遠忽近（12-23，實車回報）：
+      a) 模型停止點通常在前車車尾後 3～5 m，剛好跨在 A 的 4 m 門檻上：3.9 m 交給前車（停在後方約 6 m），
+         4.1 m 繼續用停止線、再扣 7.5 m（停在後方約 12 m）。門檻改 8 m（實車 log 近距離多在 5 m 內）。
+      b) 跟著前車一起減速時，模型停止點已含車距，輕煞又扣 LIGHT_MARGIN_M，等於扣兩次。改用前車預計停下的車尾位置算。
   D8 不移植 A 的 v_target 第二層（dp1.0 沒有 targets 字典）。cruise_v_limit 只算出來寫 log，
      不接 v_cruise（ACM 會把調低的 v_cruise 當超速改滑行，見文件 5.4）。
 """
@@ -76,7 +80,7 @@ STOPPED_GRACE_S = 0.5
 GREEN_CONFIRM_S = 0.2
 GAS_SUPPRESS_S = 10.0
 RECALIBRATE_MIN_DISTANCE_M = 10.0
-CANCEL_LEAD_MARGIN_M = 4.0           # A 的值（B 是 2.0）
+CANCEL_LEAD_MARGIN_M = 8.0           # D20：停止點離前車車尾這麼近以內 = 停在這台車後面，交給 MPC 前車（A 是 4.0，B 是 2.0）
 MEDIAN_WINDOW = 3
 MOVING_AVG_S = 0.75                  # = cp 的 15 幀 @ 20 Hz，改成秒（D9）
 MODEL_V_WINDOW = 10
@@ -121,6 +125,7 @@ COASTED_CP_BLEND = 0.5               # D19f：提前減速後，MPC 停止點套
 LIGHT_FADE_GAIN = 0.75               # D19e：低速放鬆速度 = GAIN * a^2 / v，煞車在停住時剛好放完
 LIGHT_FADE_MIN = 0.12                # D19e：最慢的放鬆速度（m/s^3）
 LIGHT_FADE_END = 0.3                 # D19e：放鬆到這裡就結束，由 MPC 柔停接手（等於平路滑行，再低會被滑行壓住）
+LEAD_STOP_DECEL = 1.5                # D20：估還在減速的前車會停在哪裡
 LEAD_GAP_MATCH_M = 12.0              # D19c：模型停止點在前車車尾前這個距離內 = 停在這台車後面
 COAST_MODEL_V_RATIO = 0.9            # D12：模型 10 s 後車速 < 現在的 90% = 規劃減速 -> 可滑行
 LIGHT_MODEL_V_RATIO = 0.8            # D12：模型 10 s 後車速 < 現在的 80% -> 可輕煞（v8：原 70%，log 06 太晚）
@@ -318,8 +323,13 @@ class TrafficStop:
 
     confirmed = node is not None or lead_stopped     # D15：停止線要有佐證：前方有路口，或已認出靜止前車
     stop = self._coast_stop(v_traj[0])
-    if lead_stopped and stop > d_rel - LEAD_GAP_MATCH_M:   # D19c
-      stop = d_rel
+    if lead_stopped:
+      if stop > d_rel - LEAD_GAP_MATCH_M:   # D19c
+        stop = d_rel
+    elif lead_v is not None:                # D20：前車還在減速，用它預計停下的車尾位置
+      tail = d_rel + lead_v ** 2 / (2.0 * LEAD_STOP_DECEL)
+      if stop < tail < stop + LEAD_GAP_MATCH_M:
+        stop = tail
     need = v_ego ** 2 / (2.0 * max(stop - LIGHT_MARGIN_M - distance_adjust_m, 1.0))
     if not self.coast:
       near = stop < v_ego * COAST_MAX_TIME_S and need >= COAST_START_NEED     # D19a
