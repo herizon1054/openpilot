@@ -405,11 +405,11 @@ msgstr "良好"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Go Offroad"
-msgstr "切换为停车状态"
+msgstr "切换停车状态"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Go Onroad"
-msgstr "切换为行驶状态"
+msgstr "切换行驶状态"
 
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Go to https://connect.comma.ai on your phone"
