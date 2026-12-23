@@ -24,6 +24,7 @@ class DesireHelper:
     self.dp_lat_lca_speed = float(dp_lat_lca_speed * CV.MPH_TO_MS)
     self.dp_lat_lca_auto_sec = dp_lat_lca_auto_sec
     self.dp_lat_lca_auto_sec_start = 0.
+    self.dp_lat_lca_auto_done = False  # dp: auto lane change already used for this blinker activation
     self.lane_turn_controller = LaneTurnController()  # dp - LTD
 
   @staticmethod
@@ -81,7 +82,9 @@ class DesireHelper:
           if blindspot_detected:
             self.dp_lat_lca_auto_sec_start = c_time
           else:
-            if (c_time - self.dp_lat_lca_auto_sec_start) >= self.dp_lat_lca_auto_sec:
+            # dp: only one auto lane change per blinker activation, any further lane needs a nudge.
+            # Without this the expired timer starts a second lane change right after the first one finishes.
+            if not self.dp_lat_lca_auto_done and (c_time - self.dp_lat_lca_auto_sec_start) >= self.dp_lat_lca_auto_sec:
               torque_applied = True
 
         if not one_blinker or below_lane_change_speed:
@@ -91,6 +94,7 @@ class DesireHelper:
         elif torque_applied and not blindspot_detected:
           self.lane_change_state = LaneChangeState.laneChangeStarting
           self.lane_change_timer = 0.0
+          self.dp_lat_lca_auto_done = True
 
       elif self.lane_change_state == LaneChangeState.laneChangeStarting:
         self.lane_change_timer += DT_MDL
@@ -103,6 +107,11 @@ class DesireHelper:
           else:
             self.lane_change_state = LaneChangeState.off
             self.lane_change_direction = LaneChangeDirection.none
+
+    # dp: re-arm auto lane change only once the blinker is off and no lane change is running. A short lateral_active
+    # dropout with the blinker still on therefore does not re-arm it (intentionally stricter than sunnypilot).
+    if not one_blinker and self.lane_change_state == LaneChangeState.off:
+      self.dp_lat_lca_auto_done = False
 
     self.prev_one_blinker = one_blinker and lateral_active
 
