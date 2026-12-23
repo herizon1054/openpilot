@@ -59,6 +59,48 @@ function agnos_init {
   fi
 }
 
+# dp - skip build.py when nothing it depends on changed since the last successful build (idea from
+# dp0111nodm). The stamp lives inside $DIR, not in /data: a reinstall or an update starts without
+# build output, so it must start without a stamp too.
+DP_BUILD_STAMP="$DIR/.dp_build_stamp"
+
+# what the build output depends on: commit, uncommitted changes to tracked files, AGNOS (toolchain,
+# libraries) and the panda type (SConstruct picks the pandad library by TICI_DOS).
+# Prints nothing when git can't answer, which means "build". GIT_OPTIONAL_LOCKS=0 keeps git from
+# rewriting .git/index: a .git newer than .overlay_init blocks the overlay update.
+function dp_build_state {
+  local commit changes
+  commit=$(git -C "$DIR" rev-parse HEAD 2>/dev/null) || return 0
+  changes=$(set -o pipefail; GIT_OPTIONAL_LOCKS=0 git -C "$DIR" diff HEAD --no-ext-diff --full-index 2>/dev/null | sha1sum) || return 0
+  echo "$commit ${changes%% *} agnos=$(cat /VERSION 2>/dev/null) dos=${TICI_DOS:-0} tres=${TICI_TRES:-0}"
+}
+
+function dp_build_outputs_present {
+  local f pandad="openpilot/selfdrive/pandad/pandad"
+  [ -n "$TICI_DOS" ] && pandad="dragonpilot/selfdrive/pandad_tici/pandad"
+  for f in "$pandad" panda/board/obj/panda_h7.bin.signed panda_tici/board/obj/panda.bin.signed \
+      openpilot/system/loggerd/loggerd openpilot/system/camerad/camerad \
+      openpilot/selfdrive/modeld/models/driving_tinygrad.pkl; do
+    [ -s "$DIR/$f" ] || return 1
+  done
+}
+
+# runs in openpilot/system/manager
+function dp_build_if_needed {
+  local state
+  state=$(dp_build_state)
+  if [ -n "$state" ] && [ "$state" = "$(cat "$DP_BUILD_STAMP" 2>/dev/null)" ] && dp_build_outputs_present; then
+    echo "dp: nothing changed since the last build, skipping build.py"
+    return 0
+  fi
+
+  # gone while building, so an interrupted or failed build is never skipped next time
+  rm -f "$DP_BUILD_STAMP"
+  if ./build.py && [ -n "$state" ]; then
+    echo "$state" > "$DP_BUILD_STAMP"
+  fi
+}
+
 function launch {
   # Remove orphaned git lock if it exists on boot
   [ -f "$DIR/.git/index.lock" ] && rm -f "$DIR/.git/index.lock"
@@ -126,7 +168,7 @@ function launch {
   # start manager
   cd openpilot/system/manager
   if [ ! -f "$DIR/prebuilt" ]; then
-    ./build.py
+    dp_build_if_needed
   fi
   ./manager.py
 

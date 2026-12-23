@@ -9,6 +9,7 @@ venv/
 .idea
 .overlay_init
 .overlay_consistent
+.dp_build_stamp
 .sconsign.dblite
 a.out
 .hypothesis
