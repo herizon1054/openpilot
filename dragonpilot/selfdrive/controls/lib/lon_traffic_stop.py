@@ -24,7 +24,7 @@ self.obstacle_m（None = 不給），由 long_mpc.py 當第三欄障礙物（不
       （signal / crossing / rail / junction，或新欄位 jn_m）且距離和模型停止點對得上才進場；opview 不在線 → 只靠模型。
       只擋「新進場」，不取消已經在停的事件；擋下時 e2e 仍在 min() 裡，所以不會少煞車，只是不加 MPC 的煞車。
   D12 滑行 / 輕煞（12-23 Merlin，A / B 都沒有）：opview 說前方有路口「而且」模型規劃減速 / 停車時，煞車點之前先收油；
-      依車速與距離算出的減速度大到滑行不夠時改輕煞。輸出 self.coast 與 self.light_brake，由 planner 壓低巡航候選；
+      依車速與距離算出的減速度大到滑行不夠時改輕煞。輸出 self.coast 與 self.light_brake，由 planner 做成獨立候選（D23）；
       這部分只會多減速，不會讓任何候選少煞。opview 不在線 / 對不上路口 -> 不啟動（例外：已認出靜止前車，見 D15）。見 _update_coast()。
   D13 停車位置一律由模型決定，opview 只確認「前面有路口」（12-23，實車 log + 台灣 OSM 路網）：
       手機只回報最近的號誌；台灣縣市道 / 省道前方有號誌時，約三成在 150 m 內還有下一個號誌路口，最近的路口常常不是要停的
@@ -43,14 +43,14 @@ self.obstacle_m（None = 不給），由 long_mpc.py 當第三欄障礙物（不
       82～130 只有滑行 / 輕煞（最多 LIGHT_MAX），偵測距離仍是 200 m，不保證停得住；降到 82 以下才由停止線煞停接手。
   D19 實車回報修正（12-23，福）：
       a) 太遠就滑行：模型只看 10 s，遠處終點還沒停下。啟動判斷改用模型自己的減速度補足剩餘距離（_coast_stop），
-         而且離停止點 COAST_MAX_TIME_S 秒以內、需要的減速度 >= COAST_START_NEED 才收油。
+         而且離停止點 HOLD_MAX_TIME_S 秒以內、需要的減速度 >= COAST_START_NEED 才收油。
       b) 煞停不舒服：原本降到 15 km/h 就放掉輕煞，會「煞 -> 加速 -> 再煞」。改成一路維持到快停下（COAST_KEEP_KPH），
          而且 LIGHT_NO_INCREASE_KPH 以下只准維持或放鬆。
       c) 離靜止前車太遠：模型停止點已含車距，和前車距離差不多時改用車尾算，不重複扣。
       d) 停車位置微調（distance_adjust_m）對滑行 / 輕煞也生效。
       e) 停住瞬間平順：LIGHT_NO_INCREASE_KPH 以下，MPC 已有停止線或靜止前車時，輕煞依車速逐漸放鬆，交給 MPC 柔停；
          MPC 還沒接手時不放。min() 仍會選較大的煞車，所以不會少煞。
-      f) 收尾更接近原版：提前減速過的事件，MPC 停止點恢復一半的 cp 距離縮短（COASTED_CP_BLEND）；原本完全不套。
+      f) 收尾更接近原版：提前減速過的事件，MPC 停止點照原版套用 cp 距離縮短（COASTED_CP_BLEND = 1）；曾經不套或只套一半。
   D20 停在前車後面的距離忽遠忽近（12-23，實車回報）：
       a) 模型停止點通常在前車車尾後 3～5 m，剛好跨在 A 的 4 m 門檻上：3.9 m 交給前車（停在後方約 6 m），
          4.1 m 繼續用停止線、再扣 7.5 m（停在後方約 12 m）。門檻改 8 m（實車 log 近距離多在 5 m 內）。
@@ -62,6 +62,10 @@ self.obstacle_m（None = 不給），由 long_mpc.py 當第三欄障礙物（不
       實際認得出來的距離（約 80～110 m）遠，所以變成一認出來就煞。改成依車速查表，三段：認出來 -> 不再加速；
       COAST_START_M 內 -> 收油；BRAKE_START_M 內 -> 輕煞（需要的減速度已到 LIGHT_MAX 時不等）。
       雷達說靜止、模型說前車還在走時，也會等到輕煞距離才煞。MPC / e2e 自己要煞時不受影響。
+  D23 滑行 / 輕煞改成 planner 的獨立候選（12-23，其他作者建議）：原本壓低 self.a_cruise，但它是跨幀狀態，輕煞放開後仍為負值，
+      車速 < 0.3 m/s 時 cruise_should_stop 會多成立約 0.7 s，MPC / e2e 都不想停也會停住。獨立候選不發 should_stop。
+  D24 收油 / 輕煞改成 7 秒以內（12-23 Merlin，原 10 秒）；10 秒以內只先不加速，否則會朝靜止前車加速、之後重煞
+      （log 016：30 -> 39 km/h，最小車距 5.8 -> 3.7 m）。
   D8 不移植 A 的 v_target 第二層（dp1.0 沒有 targets 字典）。cruise_v_limit 只算出來寫 log，
      不接 v_cruise（ACM 會把調低的 v_cruise 當超速改滑行，見文件 5.4）。
 """
@@ -123,12 +127,13 @@ COAST_DETECT_MAX_M = 200.0           # D12：滑行用的模型停止點上限�
 COAST_START_KPH = 20.0               # D12：低於這個車速不啟動（避免離停止線還遠就慢到爬行）
 COAST_MAX_KPH = 130.0                # D18：滑行 / 輕煞的車速上限（停止線煞停仍是 82）
 COAST_KEEP_KPH = 1.0                 # D19b：滑行 / 輕煞維持到這個車速（原 15，中途放掉會先加速再重煞）
-COAST_MAX_TIME_S = 10.0              # D19a：離停止點這麼多秒以內才啟動（先不加速；收油 / 輕煞的距離見 D22 的表）
+HOLD_MAX_TIME_S = 10.0               # D19a：離停止點這麼多秒以內就先不再加速（不減速）
+COAST_MAX_TIME_S = 7.0               # D24：這麼多秒以內才收油 / 輕煞；和 D22 的距離表取較近的
 COAST_START_NEED = 0.5               # D19a：而且需要的減速度到這裡才啟動（已經夠慢就不管）
 COAST_EXTEND_MAX_M = 60.0            # D19a：模型 10 s 終點還沒停下時，最多補這麼多
 MODEL_HORIZON_S = 10.0               # 模型軌跡長度
 LIGHT_NO_INCREASE_KPH = 12.0         # D19b：低於這個車速，輕煞只准維持或放鬆
-COASTED_CP_BLEND = 0.5               # D19f：提前減速後，MPC 停止點套用 cp 縮短的比例。1 = 完全照原版（收尾最柔、停較遠），0 = 不套
+COASTED_CP_BLEND = 1.0               # D19f：提前減速後，MPC 停止點套用 cp 縮短的比例。1 = 完全照原版（停較遠、收尾較長），0.5 = 折衷，0 = 不套
 LIGHT_FADE_GAIN = 0.75               # D19e：低速放鬆速度 = GAIN * a^2 / v，煞車在停住時剛好放完
 LIGHT_FADE_MIN = 0.12                # D19e：最慢的放鬆速度（m/s^3）
 LIGHT_FADE_END = 0.3                 # D19e：放鬆到這裡就結束，由 MPC 柔停接手（等於平路滑行，再低會被滑行壓住）
@@ -224,12 +229,16 @@ def match_opview_node(stop_x: float, nodes) -> float | None:
   return best
 
 
-def coast_cruise_accel(a_cruise: float, a_cruise_prev: float, a_target_prev: float, accel_coast: float,
-                       jerk: float, dt: float) -> float:
-  """D12：滑行 / 輕煞時的巡航候選。上限壓到 accel_coast（滑行 = 車子自己的減速度；輕煞 = light_brake），以巡航的 jerk 漸進。
-  回傳值一定 <= a_cruise，所以不會減少任何煞車；寫回 a_cruise 後，恢復時由 get_cruise_accel 的 jerk 上限漸進加油。"""
-  floor = min(a_cruise_prev, a_target_prev) - jerk * dt
-  return float(min(a_cruise, max(accel_coast, floor)))
+def approach_candidate(prev: float | None, accel: float | None, a_cruise: float, a_target_prev: float, jerk: float, dt: float) -> float | None:
+  """D23：滑行 / 輕煞的獨立候選。accel = 想要的加速度，None = 已結束。上升、下降都以巡航的 jerk 漸進；
+  結束後漸進放開，追上巡航候選就退出（回傳 None）。不更動 a_cruise。"""
+  if accel is None and prev is None:
+    return None
+  if prev is None:
+    prev = min(a_cruise, a_target_prev)
+  target = a_cruise if accel is None else min(accel, a_cruise)
+  out = float(np.clip(target, min(prev, a_target_prev) - jerk * dt, prev + jerk * dt))
+  return None if accel is None and out >= a_cruise else out
 
 
 def opview_gate(v_ego: float, stop_x: float, age_s: float | None, nodes) -> tuple[int, float | None]:
@@ -347,7 +356,7 @@ class TrafficStop:
         stop = tail
     need = v_ego ** 2 / (2.0 * max(stop - LIGHT_MARGIN_M - distance_adjust_m, 1.0))
     if not self.coast:
-      near = stop < v_ego * COAST_MAX_TIME_S and need >= COAST_START_NEED     # D19a
+      near = stop < v_ego * HOLD_MAX_TIME_S and need >= COAST_START_NEED     # D19a
       self._coast_on_t = self._coast_on_t + dt if (slowing and confirmed and entry_ok and near) else 0.0
       if self._coast_on_t < COAST_ON_S:
         return
@@ -367,10 +376,11 @@ class TrafficStop:
       if self.light_brake is None or self.light_brake >= -LIGHT_FADE_END:
         self._reset_coast()
       return
-    far = stop > np.interp(v_kph, START_BP_KPH, COAST_START_M) and need < LIGHT_MAX     # D22
+    in_time = stop < v_ego * COAST_MAX_TIME_S                                           # D24
+    far = not (in_time and stop < np.interp(v_kph, START_BP_KPH, COAST_START_M)) and need < LIGHT_MAX     # D22
     self.hold_speed = need < HOLD_NEED or (far and self.light_brake is None)
     if self.light_brake is None:
-      near = stop < np.interp(v_kph, START_BP_KPH, BRAKE_START_M) or need >= LIGHT_MAX   # D22
+      near = (in_time and stop < np.interp(v_kph, START_BP_KPH, BRAKE_START_M)) or need >= LIGHT_MAX   # D22
       if near and need >= LIGHT_START and self._strong_t >= COAST_ON_S:   # 煞車要模型明確規劃停車；滑行只要規劃減速
         self.light_brake = -min(need, LIGHT_MAX)
     elif v_kph < LIGHT_NO_INCREASE_KPH:                    # D19b

@@ -305,15 +305,27 @@ def test_gas_ends_coast_and_suppresses():
   assert h[29] and not any(h[30:])
 
 
-def test_coast_accel_never_reduces_braking_and_is_jerk_limited():
-  a = 1.0
+def test_approach_candidate_is_jerk_limited_and_leaves_cleanly():
+  """D23：獨立候選，漸進壓低、漸進放開，追上巡航就退出。"""
+  a, tgt = None, 1.0
   for _ in range(200):
-    n = lts.coast_cruise_accel(1.5, a, a, -0.3, 1.0, 0.05)
-    assert a - n <= 0.05 + 1e-9
-    a = n
+    n = lts.approach_candidate(a, -0.3, 1.5, tgt, 1.0, 0.05)
+    assert n is not None and tgt - n <= 0.05 + 1e-9
+    a = tgt = n
   assert a == pytest.approx(-0.3)
-  assert lts.coast_cruise_accel(-0.5, -0.5, -2.0, -0.3, 1.0, 0.05) == -0.5   # 巡航本來就在煞 -> 不變
-  assert lts.coast_cruise_accel(-1.2, -1.0, -1.0, -0.3, 1.0, 0.05) == -1.2
+  for _ in range(200):                                                      # 放開：不會突然加油
+    n = lts.approach_candidate(a, None, 1.5, a, 1.0, 0.05)
+    if n is None:
+      break
+    assert 0.0 < n - a <= 0.05 + 1e-9
+    a = n
+  assert n is None and a > 1.4
+  assert lts.approach_candidate(None, None, 1.5, 0.0, 1.0, 0.05) is None    # 沒啟動：不參與
+
+
+def test_approach_candidate_never_reduces_braking():
+  assert lts.approach_candidate(None, -0.3, -0.5, -2.0, 1.0, 0.05) <= -0.5   # 巡航本來就在煞 -> 不會比它少
+  assert lts.approach_candidate(-1.2, -0.3, -1.2, -1.0, 1.0, 0.05) <= -1.15
 
 
 # ── D12 輕煞 / D13 opview 停止線（數字來自 2026-12-22 兩段實車 log）────────
@@ -334,9 +346,9 @@ def _far_run(v_kph, x_end, v_end_kph, node, steps=30):
 
 
 def test_fast_light_brakes_slow_coasts_only_when_needed():
-  fast = _far_run(67, 140, 10, 200.0)
+  fast = _far_run(67, 122, 5, 200.0)
   slow = _far_run(30, 74, 8, 90.0)
-  assert fast.coast and fast.light_brake == pytest.approx(-1.4, abs=0.1)
+  assert fast.coast and fast.light_brake == pytest.approx(-1.45, abs=0.06)
   assert slow.coast and slow.light_brake is None
   assert not _far_run(40, 140, 20, 160.0).coast   # D19a：太遠不收油
 
@@ -385,7 +397,7 @@ def test_stop_point_never_depends_on_opview_distance(node):
 
 @pytest.mark.parametrize("kph", [40, 60, 80])
 def test_coast_starts_within_time_limit(kph):
-  v = kph / 3.6                               # D19a：COAST_MAX_TIME_S 外不收油，以內才收
+  v = kph / 3.6                               # D19a：HOLD_MAX_TIME_S 外不啟動，以內才啟動
   assert not _far_run(kph, v * 10.6, 0, v * 11.0, steps=6).coast
   ts = _far_run(kph, v * 8.0, 0, v * 8.5)
   assert ts.coast
@@ -453,7 +465,7 @@ def test_queue_before_junction_still_enters_and_brakes():
 
 
 def test_light_brake_kept_when_lead_is_recognized():
-  ts = _far_run(67, 135, 20, 200.0)
+  ts = _far_run(67, 118, 8, 200.0)
   assert ts.light_brake is not None
   v = 67 / 3.6
   for i in range(30, 60):
@@ -471,9 +483,9 @@ def _lead_run(v_lead, d_rel=150.0):
 
 
 def test_stationary_queue_known_from_start_slows_early():
-  ts = _lead_run(0.0)
+  ts = _lead_run(0.0, d_rel=140.0)
   assert ts.coast and ts.light_brake is not None
-  assert ts.light_brake < _lead_run(0.0, d_rel=165.0).light_brake     # 以車尾為停止點上限：車越近煞越多
+  assert ts.light_brake < _lead_run(0.0, d_rel=155.0).light_brake     # 以車尾為停止點上限：車越近煞越多
   assert ts.state == lts.CRUISE and ts.obstacle_m is None             # MPC 停止線仍不進場，由前車 MPC 負責
 
 
@@ -610,7 +622,7 @@ def _start_stage(kph, dist):
   return "brake" if ts.light_brake is not None else "hold" if ts.hold_speed else "coast"
 
 
-@pytest.mark.parametrize("kph,hold,coast,brake", [(30, 62, 50, 35), (40, 95, 70, 55), (50, 125, 100, 80), (60, 155, 135, 118)])
+@pytest.mark.parametrize("kph,hold,coast,brake", [(30, 62, 50, 35), (40, 95, 70, 55), (50, 125, 93, 80)])
 def test_start_distance_depends_on_speed(kph, hold, coast, brake):
   """D22：遠處只不加速 -> 收油 -> 輕煞。"""
   assert [_start_stage(kph, d) for d in (hold, coast, brake)] == ["hold", "coast", "brake"]
@@ -618,3 +630,11 @@ def test_start_distance_depends_on_speed(kph, hold, coast, brake):
 
 def test_40_and_50_kph_do_not_start_at_the_same_distance():
   assert _start_stage(50, 80) == "brake" and _start_stage(40, 80 - 5) == "coast"
+
+
+@pytest.mark.parametrize("kph", [40, 50, 60, 70])
+def test_no_slowing_beyond_7_seconds(kph):
+  """D24：7 秒以外只不加速，不收油也不輕煞。"""
+  v = kph / 3.6
+  assert _start_stage(kph, v * 7.4) == "hold"
+  assert _start_stage(kph, min(v * 6.6, 77.0 if kph == 40 else 1e3)) in ("coast", "brake")
