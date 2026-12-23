@@ -23,7 +23,7 @@
 
 from openpilot.system.ui.lib.multilang import multilang as base_multilang
 
-# dragonpilot's translation catalog (.mo) is where dashy's JS strings are merged
+# dragonpilot's translation catalog (.po) is where dashy's JS strings are merged
 # by update_translations.py; used to build the web UI's translation map. Falls
 # back to base multilang if the dragonpilot wrapper isn't importable.
 try:
@@ -49,16 +49,13 @@ def _sync_language(params):
 
 def _build_i18n_map():
   """Translation map {english: translated} for the active language, consumed
-  by the web UI's tr(). Sourced from the dragonpilot .mo catalog, where dashy's
+  by the web UI's tr(). Sourced from the dragonpilot .po catalog, where dashy's
   JS strings are merged by update_translations.py. Empty for English / when no
   catalog is loaded → the web tr() falls back to the original English text."""
   try:
     dp_multilang._ensure_loaded()
-    catalog = getattr(dp_multilang._dragon_translation, '_catalog', None)
+    translations = dp_multilang._translations
   except Exception:
-    catalog = None
-  if not catalog:
     return {}
-  # GNUTranslations._catalog keys are msgid strings; skip the "" header entry
-  # and the '\x00'-joined plural keys, and drop empty translations.
-  return {k: v for k, v in catalog.items() if isinstance(k, str) and k and '\x00' not in k and v}
+  # load_translations() keeps plurals in a separate dict; drop empty translations.
+  return {k: v for k, v in translations.items() if k and v}

@@ -49,18 +49,20 @@ class TestDashyUnits(OpenpilotTestCase):
 
 
   # ---- i18n map building ----
-  def test_build_i18n_map_filters_header_plurals_and_empties(self, monkeypatch):
-    class _Cat:
-      _catalog = {"": "hdr", "Hello": "Bonjour", "Empty": "", "a\x00b": "plural-form"}
-
+  def test_build_i18n_map_filters_header_and_empties(self, monkeypatch):
     class _Tr:
-      _dragon_translation = _Cat()
+      _translations = {"": "hdr", "Hello": "Bonjour", "Empty": ""}
 
       def _ensure_loaded(self):
         pass
 
     monkeypatch.setattr(i18n, "dp_multilang", _Tr())
     assert i18n._build_i18n_map() == {"Hello": "Bonjour"}
+
+  def test_build_i18n_map_reads_real_catalog(self, monkeypatch):
+    # Guards against the wrapper's internals being renamed again: the mock above can't catch that.
+    monkeypatch.setattr(i18n.base_multilang, "_language", "zh-CHT")
+    assert i18n._build_i18n_map().get("Aggressive") == "積極"
 
 
 
