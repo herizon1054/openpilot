@@ -12,6 +12,9 @@ set_tici_hw() {
   grep -q "tici" /sys/firmware/devicetree/base/model 2>/dev/null || return 0
   export TICI_HW=1
 
+  # first: nothing behind the hub (panda, modem) is on USB until this is done
+  release_usb_hub
+
   install_panda_udev_rule
   install_panda_uevent_helper
 
@@ -88,6 +91,29 @@ set_tici_hw() {
     export TICI_TRES=1
   fi
 }
+# dp - take the comma three's internal USB hub out of reset (HUB_RST_N, GPIO 30, active low).
+# AGNOS did this at every boot (gpio.sh: "gpio $HUB_RST_N 1") up to 20.3. 20.4 moved the GPIO
+# setup into boot.sh and dropped pin 30 (agnos-builder a4206e4, #719; no reason is given there).
+# On a C3 that relies on it the hub stays in reset, so the F4 panda
+# never shows up on USB (UI: NO PANDA) while AGNOS <= 20.3 works. Same pin and level as the old
+# gpio.sh, which ran on every device. "high" sets output + value in one step, without a low glitch.
+release_usb_hub() {
+  local gpio="/sys/class/gpio" pin=30 before
+  [ -d "$gpio/gpio$pin" ] || echo "$pin" | sudo tee "$gpio/export" >/dev/null 2>&1
+  if [ ! -d "$gpio/gpio$pin" ]; then
+    echo "release_usb_hub: could not export GPIO $pin"
+    return 0
+  fi
+
+  before="$(sudo cat "$gpio/gpio$pin/direction" 2>/dev/null)/$(sudo cat "$gpio/gpio$pin/value" 2>/dev/null)"
+  if ! echo high | sudo tee "$gpio/gpio$pin/direction" >/dev/null 2>&1; then
+    echo "release_usb_hub: could not drive GPIO $pin (was $before)"
+    return 0
+  fi
+  echo "release_usb_hub: HUB_RST_N was $before, now $(sudo cat "$gpio/gpio$pin/direction" 2>/dev/null)/$(sudo cat "$gpio/gpio$pin/value" 2>/dev/null)"
+  return 0
+}
+
 # dp - install a udev rule for the panda's USB IDs on older AGNOS builds that still
 # ship udev. AGNOS 20.4+ (including 20.8) removed udev completely, so this is a no-op
 # there and install_panda_uevent_helper handles it instead. Timeout-guarded so a
