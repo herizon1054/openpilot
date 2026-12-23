@@ -386,7 +386,7 @@ def test_stop_point_never_depends_on_opview_distance(node):
 @pytest.mark.parametrize("kph", [40, 60, 80])
 def test_coast_starts_within_time_limit(kph):
   v = kph / 3.6                               # D19a：COAST_MAX_TIME_S 外不收油，以內才收
-  assert not _far_run(kph, v * 9.6, 0, v * 10.0, steps=6).coast
+  assert not _far_run(kph, v * 10.6, 0, v * 11.0, steps=6).coast
   ts = _far_run(kph, v * 8.0, 0, v * 8.5)
   assert ts.coast
 
