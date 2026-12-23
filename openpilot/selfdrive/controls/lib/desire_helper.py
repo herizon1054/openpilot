@@ -116,7 +116,9 @@ class DesireHelper:
     self.prev_one_blinker = one_blinker and lateral_active
 
     self.desire = log.Desire.none
-    if lane_turn_desire != log.Desire.none:
+    # dp 2026-12-24: 變道已開始就不讓 LTD 改成轉彎。跨線時本車道線機率會變低，LTD 會誤認成進入路口，
+    # 變道途中車速掉到 LTD 門檻以下時，模型指令會從「變道」跳成「轉彎」。
+    if lane_turn_desire != log.Desire.none and self.lane_change_state != LaneChangeState.laneChangeStarting:
       self.desire = lane_turn_desire
     elif self.lane_change_state == LaneChangeState.laneChangeStarting:
       if self.lane_change_direction == LaneChangeDirection.left:

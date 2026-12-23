@@ -228,5 +228,8 @@ class ACM:
     self._active_prev = self.active
 
   def coast(self, a_cruise):
-    """The cruise accel while active: never below what the car does on its own."""
-    return max(a_cruise, self.accel_coast) if self.active else a_cruise
+    """The cruise accel while active: never below what the car does on its own.
+
+    dp1.0_crazy（與官方 a018d81 的刻意分歧，2026-12-24）：下坡時自然滑行是正加速度，官方寫法等於
+    超速時還要求繼續加速，長下坡車速沒有上限。這裡夾在 0：最多維持目前車速，不會越滑越快。"""
+    return max(a_cruise, min(self.accel_coast, 0.0)) if self.active else a_cruise

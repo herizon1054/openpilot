@@ -499,9 +499,9 @@ msgstr "Désactivé = Désactiver le changement de voie automatique."
 
 #: dragonpilot/settings/min-feat.lat.lca.py:10
 #, python-format
-msgid "Off = Disable LCA.<br>1 mph = 1.2 km/h."
+msgid "Off = Disable LCA.<br>1 mph = 1.6 km/h."
 msgstr ""
-"Désactivé = Désactiver l'assistance au changement de voie.<br>1 mph = 1,2 km/"
+"Désactivé = Désactiver l'assistance au changement de voie.<br>1 mph = 1,6 km/"
 "h."
 
 #: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py:62

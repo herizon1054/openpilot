@@ -486,8 +486,8 @@ msgstr "끄기 = 자동 차선 변경 비활성화."
 
 #: dragonpilot/settings/min-feat.lat.lca.py:10
 #, python-format
-msgid "Off = Disable LCA.<br>1 mph = 1.2 km/h."
-msgstr "끄기 = 차선 변경 보조 비활성화.<br>1 mph = 1.2 km/h."
+msgid "Off = Disable LCA.<br>1 mph = 1.6 km/h."
+msgstr "끄기 = 차선 변경 보조 비활성화.<br>1 mph = 1.6 km/h."
 
 #: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py:62
 #, python-format

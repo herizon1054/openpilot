@@ -103,11 +103,16 @@ class HumanTurnDetection:
         # --- 守衛條件 (Guard Clauses) ---
         # [修正2] cruise_enabled 時 HTD 不應介入（巡航中不是「人工轉向」場景）
         # 同時保留速度範圍與啟用開關的守衛
+        # [修正5] 轉到一半停車（v < MIN_SPEED_MS）時保留狀態。原本會直接重置成 INACTIVE，
+        # 再起步時橫向立刻恢復，繞過 _resume_angle_lock_deg（40 度）的接管角度鎖。
+        # 低速下限只用來擋「新觸發」。
+        turning = self._state != HTDState.INACTIVE
         is_invalid_condition = (
             not self._enabled or 
             cruise_enabled or 
             not lat_active or 
-            not (MIN_SPEED_MS <= v_ego <= MAX_SPEED_MS)
+            v_ego > MAX_SPEED_MS or
+            (v_ego < MIN_SPEED_MS and not turning)
         )
         
         if is_invalid_condition:

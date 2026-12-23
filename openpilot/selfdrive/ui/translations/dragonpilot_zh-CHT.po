@@ -399,8 +399,8 @@ msgid "Off = Disable Auto Lane Change."
 msgstr "關閉 = 停用自動變換車道。"
 
 #: dragonpilot/settings/min-feat.lat.lca.py
-msgid "Off = Disable LCA.<br>1 mph = 1.2 km/h."
-msgstr "關閉 = 停用變換車道輔助。<br>1 mph = 1.2 km/h。"
+msgid "Off = Disable LCA.<br>1 mph = 1.6 km/h."
+msgstr "關閉 = 停用變換車道輔助。<br>1 mph = 1.6 km/h。"
 
 #: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
 msgid "RESET"

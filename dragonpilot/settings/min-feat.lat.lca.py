@@ -7,7 +7,7 @@ ITEMS = [
     "needs_restart": True,
     "type": "spin_button_item",
     "title": lambda: tr("Lane Change Assist At:"),
-    "description": lambda: tr("Off = Disable LCA.<br>1 mph = 1.2 km/h."),
+    "description": lambda: tr("Off = Disable LCA.<br>1 mph = 1.6 km/h."),
     "default": "20",
     "min_val": 0,
     "max_val": 100,

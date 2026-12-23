@@ -475,7 +475,7 @@ msgstr ""
 
 #: dragonpilot/settings/min-feat.lat.lca.py:10
 #, python-format
-msgid "Off = Disable LCA.<br>1 mph = 1.2 km/h."
+msgid "Off = Disable LCA.<br>1 mph = 1.6 km/h."
 msgstr ""
 
 #: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py:62

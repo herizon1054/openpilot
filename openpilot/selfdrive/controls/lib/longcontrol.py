@@ -30,6 +30,11 @@ STOPPING_ROLL_MIN_DECEL = -0.20
 # 煞停柔化：完全停住後加深到 stopAccel 的速率（m/s^2 每秒）。原廠 1.0；柔化版滑行段結束時煞車較淺，
 # 用 2.0 讓停住後到滿保持力的時間（約 0.8～0.9 s）不比原廠（約 1.05 s）慢。停住後才加深，不影響停住那一下。
 SOFT_STOP_HOLD_RATE = 2.0
+# 2026-12-24 修正：滑行段超過這個時間還沒停住（怠速蠕行、下坡，-0.20 擋不住），最小減速就開始加深，
+# 直到 stopAccel。原本滑行段沒有時間上限，規劃的 a_target 接近 0 時會一直只送 -0.20、車子停不下來；
+# 原廠是一進 stopping 就每秒加深 1.0，一定停得住。0.3 m/s 以 -0.20 停下約需 1.5 s，正常煞停不受影響。
+SOFT_STOP_ROLL_TIMEOUT = 1.5
+SOFT_STOP_ROLL_RATE = 1.0
 
 
 def long_control_state_trans(active, long_control_state, should_stop, brake_pressed, cruise_standstill):
@@ -61,6 +66,7 @@ class LongControl:
   def __init__(self, CP):
     self.CP = CP
     self.soft_stop = CP.brand in SOFT_STOP_BRANDS  # dp1.0_crazy 煞停柔化（只限 Toyota）
+    self.soft_stop_roll_t = 0.0  # 這次 stopping 還在滑行的時間
     self.soft_stop_held = False  # 這次 stopping 已經停住過（鎖住，不再回滑行分支）
     self.long_control_state = LongCtrlState.off
     self.pid = PIDController(0.0, (CP.longitudinalTuning.kiBP, CP.longitudinalTuning.kiV),
@@ -79,6 +85,7 @@ class LongControl:
                                                        CS.brakePressed, CS.cruiseState.standstill)
     if self.long_control_state != LongCtrlState.stopping:
       self.soft_stop_held = False
+      self.soft_stop_roll_t = 0.0
     elif CS.standstill:
       self.soft_stop_held = True
 
@@ -94,7 +101,9 @@ class LongControl:
       # 其他品牌不經過這兩個分支，行為與原本相同。
       error = a_target - CS.aEgo
       output_accel = self.pid.update(error, speed=CS.vEgo, feedforward=a_target)
-      output_accel = min(output_accel, STOPPING_ROLL_MIN_DECEL)
+      self.soft_stop_roll_t += DT_CTRL
+      roll_max = STOPPING_ROLL_MIN_DECEL - SOFT_STOP_ROLL_RATE * max(0.0, self.soft_stop_roll_t - SOFT_STOP_ROLL_TIMEOUT)
+      output_accel = min(output_accel, max(roll_max, self.CP.stopAccel))
 
     elif self.long_control_state == LongCtrlState.stopping and self.soft_stop:
       # dp1.0_crazy 煞停柔化（只限 Toyota）：停住後（含之後 standstill 短暫掉回 0）以 SOFT_STOP_HOLD_RATE 加深到 stopAccel

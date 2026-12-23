@@ -289,8 +289,8 @@ msgstr "إيقاف = تعطيل تغيير المسار التلقائي."
 
 #: dragonpilot/settings.py:78
 #, python-format
-msgid "Off = Disable LCA.<br>1 mph = 1.2 km/h."
-msgstr "إيقاف = تعطيل مساعد تغيير المسار.<br>1 ميل/س = 1.2 كم/س."
+msgid "Off = Disable LCA.<br>1 mph = 1.6 km/h."
+msgstr "إيقاف = تعطيل مساعد تغيير المسار.<br>1 ميل/س = 1.6 كم/س."
 
 #: dragonpilot/settings.py:45
 #, python-format
