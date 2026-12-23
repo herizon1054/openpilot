@@ -53,6 +53,7 @@ import numpy as np
 from openpilot.selfdrive.modeld.constants import ModelConstants
 from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import T_IDXS as T_IDXS_MPC
 from openpilot.selfdrive.car.cruise import V_CRUISE_MAX
+from openpilot.common.constants import CV
 from openpilot.common.swaglog import cloudlog
 from openpilot.common.params import Params
 
@@ -60,6 +61,22 @@ from openpilot.common.params import Params
 # [一、核心參數設定]
 # =============================
 MODEL_T_IDXS = ModelConstants.T_IDXS
+
+# [2026-12-24 修正] 原本直接拿 V_CRUISE_MAX（145，單位 km/h）當 m/s 用，出彎後 output_v_target 要以每秒 2 m/s
+# 爬到 145，active 會多掛約一分鐘、期間遇小彎就壓油門上限。DTSC 內部速度一律是 m/s。
+V_MAX_MS = V_CRUISE_MAX * CV.KPH_TO_MS
+# [2026-12-24 修正] 煞車上限至少涵蓋這麼多秒的路程。critical_idx = 0（人已在彎中）或 None（煞車收尾）時
+# critical_distance 幾乎是 0，煞車只寫進 MPC 第 0 點；第 0 點是目前狀態、改不動，等於完全沒煞。
+DECEL_MIN_HORIZON_S = 1.0
+DECEL_RELEASE_DEADBAND = -0.05  # m/s^2，平滑釋放的尾巴小於此值就不再壓加速
+# [2026-12-24 修正二] DECEL_V 減速表只看橫向加速度大小、不看距離，彎還在 140 m 外就照表煞到底，
+# 太早減完又加速、再煞。照表的減速最多只能是「到彎前剛好減到位」所需減速度的這個倍數。
+SP_DECEL_MAX_RATIO = 1.6
+# 所需減速度的最短計算距離 = 本車速 x 這個秒數。人在彎中時距離趨近 0，原本固定 1 m 會一超速就 -2.0（忽煞忽放）。
+MIN_BRAKE_DIST_S = 1.5
+# 前方彎速餘裕（安全速度 - 車速）小於此值時限制加速，減速後不會朝彎加速
+APPROACH_HEADROOM = 3.0         # m/s
+APPROACH_ACCEL_GAIN = 0.3       # 每 1 m/s 餘裕允許的加速度
 DT_MPC = 0.05  
 
 FILE_LOG_ENABLED = False
@@ -67,8 +84,8 @@ FILE_LOG_ENABLED = False
 LAT_LIMIT_BP = [5.0, 7.5, 10.0, 12.5, 15.0, 17.5, 20.0, 25.0, 30.0]
 LAT_LIMIT_V  = [1.9, 2.0, 2.1,  2.1,  2.1,  2.1,  2.1,  2.2,  2.2]
 
-DECEL_BP = np.array([1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.3, 2.6, 3.0])
-DECEL_V  = np.array([0.0, -0.1, -0.3, -0.5, -0.7, -1.1, -1.3, -1.5, -1.7])
+DECEL_BP = np.array([1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 2.6])
+DECEL_V  = np.array([0.0, -0.1, -0.3, -0.5, -0.7, -0.9, -1.1, -1.3, -1.5])
 
 MAX_COMFORT_DECEL = -2.0       
 EMERGENCY_DECEL   = -2.0       
@@ -96,7 +113,8 @@ LPF_ALPHA = 0.15
 LPF_RESET_TIME = 2.0           
 LPF_RESET_LAT_ACC_THRESHOLD = 0.3 
 PERSISTENCE_MIN_FRAC = 0.6     
-CURVATURE_MIN_FOR_PERSIST = 0.01 
+CURVATURE_MIN_FOR_PERSIST = 0.002  # [2026-12-24 修正二] 原 0.01（R=100 m）：R>100 m 的彎人在彎中時一律被當成變道、不煞車
+#                                    變道另有「須超過安全速度」與 60% 視野持續兩個條件擋著
 SHORT_DIST_IGNORE = 3.5        
 SCCV_ABORT_PRED_LAT_ACC_TH = 0.7 
 FUTURE_CURVE_THRESHOLD = 0.015 
@@ -131,7 +149,7 @@ class DTSC:
         self.active = False
         self.hysteresis_timer = 0.0
         self.filtered_lat_limits = None
-        self.suggested_speed = V_CRUISE_MAX
+        self.suggested_speed = V_MAX_MS
         self.lpf_reset_timer = 0.0
         self.last_log_time = 0.0
         
@@ -140,7 +158,7 @@ class DTSC:
         
         # [Candy 融合] 黃金右腳狀態變數
         self.smoothed_a_target = 0.0  
-        self.output_v_target = V_CRUISE_MAX
+        self.output_v_target = V_MAX_MS
         self.output_a_target = 0.0 
 
         # [v28 新增] EMERGENCY 時序確認計數器（防單點雜訊）
@@ -234,12 +252,12 @@ class DTSC:
             return 0.0, None, None
 
         critical_idx = int(np.argmax(speed_excess))
-        critical_rel_dist = max(rel_pos[critical_idx], 1.0)
+        critical_rel_dist = max(rel_pos[critical_idx], v_ego * MIN_BRAKE_DIST_S, 1.0)
 
         decel_by_distance = (safe_speeds[critical_idx] ** 2 - v_ego ** 2) / (2.0 * critical_rel_dist)
         decel_by_distance = min(decel_by_distance, 0.0)
 
-        is_emergency_candidate = critical_rel_dist <= MIN_CURVE_DISTANCE
+        is_emergency_candidate = rel_pos[critical_idx] <= MIN_CURVE_DISTANCE
 
         # ==========================================================
         # [v28 新增：EMERGENCY 時序確認機制 — 防單點雜訊第二道防線]
@@ -276,8 +294,8 @@ class DTSC:
 
         if not self.is_enabled:
             self.active = False
-            self.suggested_speed = V_CRUISE_MAX
-            self.output_v_target = V_CRUISE_MAX
+            self.suggested_speed = V_MAX_MS
+            self.output_v_target = V_MAX_MS
             self.output_a_target = a_max[0]
             self.smoothed_a_target = 0.0
             self.emergency_confirm_counter = 0
@@ -303,7 +321,7 @@ class DTSC:
             self.active = False
             self.hysteresis_timer = 0.0
             self.smoothed_a_target = 0.0
-            self.output_v_target = V_CRUISE_MAX
+            self.output_v_target = V_MAX_MS
             self.output_a_target = 0.0
             self.emergency_confirm_counter = 0
             self.peak_curvature_active = 0.0
@@ -324,10 +342,12 @@ class DTSC:
              self.lpf_reset_timer = 0
 
         safe_speeds, curvatures = self._compute_safe_speeds(v_pred, yaw_rates)
-        raw_suggested_speed = float(np.min(safe_speeds)) if len(safe_speeds) > 0 else V_CRUISE_MAX
+        raw_suggested_speed = float(np.min(safe_speeds)) if len(safe_speeds) > 0 else V_MAX_MS
 
         sp_decel = self._compute_sp_decel(predicted_lat_acc_max) 
         dt_decel, critical_idx, dt_mode = self._compute_dtsc_decel(v_ego, v_pred, rel_pos, safe_speeds)
+
+        sp_decel = max(sp_decel, dt_decel * SP_DECEL_MAX_RATIO)  # [修正二] 遠處的彎不照表煞到底
 
         speed_excess = v_pred - safe_speeds
         mask_curve = curvatures > CURVATURE_MIN_FOR_PERSIST
@@ -341,11 +361,11 @@ class DTSC:
         if predicted_lat_acc_max < SCCV_ABORT_PRED_LAT_ACC_TH:
             dt_decel = sp_decel = 0.0
             dt_mode = None
-            raw_suggested_speed = V_CRUISE_MAX 
+            raw_suggested_speed = V_MAX_MS 
         elif not persistence_ok and critical_dist < SHORT_DIST_IGNORE:
             dt_decel = sp_decel = 0.0
             dt_mode = None
-            raw_suggested_speed = V_CRUISE_MAX
+            raw_suggested_speed = V_MAX_MS
 
         # [優化：線性過渡] 車速 10~21 km/h (3.0 ~ 6.0 m/s) 間漸進套用 DTSC，避免切換瞬間頓挫
         if 3.0 <= v_ego < 6.0:
@@ -361,10 +381,10 @@ class DTSC:
         if v_ego < 3.0:
             self.active = False
             self.hysteresis_timer = 0.0
-            self.output_v_target = V_CRUISE_MAX
+            self.output_v_target = V_MAX_MS
             self.smoothed_a_target = 0.0
             final_required_decel = 0.0
-            raw_suggested_speed = V_CRUISE_MAX
+            raw_suggested_speed = V_MAX_MS
             self.emergency_confirm_counter = 0
             self.peak_curvature_active = 0.0
             self.exit_ratio_smoothed = 0.0
@@ -413,7 +433,7 @@ class DTSC:
                 self.output_v_target = min(self.output_v_target + max_dv_per_step, raw_suggested_speed)
         else:
             self.smoothed_a_target = 0.0
-            self.output_v_target = V_CRUISE_MAX
+            self.output_v_target = V_MAX_MS
             # [v29] 非 active 狀態時，出彎狀態機一併歸零，避免殘留峰值曲率
             # 影響下一次真正進彎事件的比例計算基準。
             self.peak_curvature_active = 0.0
@@ -433,6 +453,8 @@ class DTSC:
             # 出彎節流閥壓制永遠進不了 else 分支而失效。
             critical_distance = rel_pos[critical_idx] if critical_idx is not None else 0.0
             critical_distance = max(critical_distance, 1e-3)
+            if pass_decel < DECEL_RELEASE_DEADBAND:
+                critical_distance = max(critical_distance, v_ego * DECEL_MIN_HORIZON_S)
 
             # ==========================================================
             # [v29 重新設計：連續式出彎節流閥狀態機]
@@ -467,6 +489,11 @@ class DTSC:
                     if not curve_confirmed_straight:
                         a_max[i] = min(a_max[i], exit_accel_ceiling)
                     # 已確認出彎完成：不再施加任何節流閥限制，控制權交還上游
+
+            # [修正二] 前方還有彎：依速度餘裕限制加速，避免減完速又朝彎加速。彎離開視野後 headroom 變大、自動解除
+            headroom = float(np.min(safe_speeds)) - v_ego
+            if headroom < APPROACH_HEADROOM:
+                a_max = np.minimum(a_max, clamp(headroom * APPROACH_ACCEL_GAIN, 0.0, MAX_EXIT_ACCEL))
 
         for i in range(horizon_len):
             if a_max[i] < a_min[i]:
