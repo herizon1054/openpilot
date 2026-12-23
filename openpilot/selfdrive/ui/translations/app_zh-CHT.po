@@ -405,7 +405,7 @@ msgstr "良好"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Go Offroad"
-msgstr "切換為停車狀態"
+msgstr "切換停車狀態"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Go Onroad"
