@@ -64,7 +64,7 @@ self.obstacle_m（None = 不給），由 long_mpc.py 當第三欄障礙物（不
       雷達說靜止、模型說前車還在走時，也會等到輕煞距離才煞。MPC / e2e 自己要煞時不受影響。
   D23 滑行 / 輕煞改成 planner 的獨立候選（12-23，其他作者建議）：原本壓低 self.a_cruise，但它是跨幀狀態，輕煞放開後仍為負值，
       車速 < 0.3 m/s 時 cruise_should_stop 會多成立約 0.7 s，MPC / e2e 都不想停也會停住。獨立候選不發 should_stop。
-  D24 收油 / 輕煞改成 7 秒以內（12-23 Merlin，原 10 秒）；10 秒以內只先不加速，否則會朝靜止前車加速、之後重煞
+  D24 收油 / 輕煞改成 9 秒以內（12-23 Merlin，10 -> 7 -> 9 秒）；10 秒以內只先不加速，否則會朝靜止前車加速、之後重煞
       （log 016：30 -> 39 km/h，最小車距 5.8 -> 3.7 m）。
   D8 不移植 A 的 v_target 第二層（dp1.0 沒有 targets 字典）。cruise_v_limit 只算出來寫 log，
      不接 v_cruise（ACM 會把調低的 v_cruise 當超速改滑行，見文件 5.4）。
@@ -128,7 +128,7 @@ COAST_START_KPH = 20.0               # D12：低於這個車速不啟動（避�
 COAST_MAX_KPH = 130.0                # D18：滑行 / 輕煞的車速上限（停止線煞停仍是 82）
 COAST_KEEP_KPH = 1.0                 # D19b：滑行 / 輕煞維持到這個車速（原 15，中途放掉會先加速再重煞）
 HOLD_MAX_TIME_S = 10.0               # D19a：離停止點這麼多秒以內就先不再加速（不減速）
-COAST_MAX_TIME_S = 7.0               # D24：這麼多秒以內才收油 / 輕煞；和 D22 的距離表取較近的
+COAST_MAX_TIME_S = 9.0               # D24：這麼多秒以內才收油 / 輕煞；和 D22 的距離表取較近的
 COAST_START_NEED = 0.5               # D19a：而且需要的減速度到這裡才啟動（已經夠慢就不管）
 COAST_EXTEND_MAX_M = 60.0            # D19a：模型 10 s 終點還沒停下時，最多補這麼多
 MODEL_HORIZON_S = 10.0               # 模型軌跡長度

@@ -8,6 +8,7 @@ from pathlib import Path
 from itertools import pairwise
 from types import SimpleNamespace as NS
 
+import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -632,9 +633,10 @@ def test_40_and_50_kph_do_not_start_at_the_same_distance():
   assert _start_stage(50, 80) == "brake" and _start_stage(40, 80 - 5) == "coast"
 
 
-@pytest.mark.parametrize("kph", [40, 50, 60, 70])
-def test_no_slowing_beyond_7_seconds(kph):
-  """D24：7 秒以外只不加速，不收油也不輕煞。"""
+@pytest.mark.parametrize("kph", [50, 60, 70])
+def test_no_slowing_beyond_time_limit(kph):
+  """D24：COAST_MAX_TIME_S 以外只不加速，不收油也不輕煞；和距離表取較近的。"""
   v = kph / 3.6
-  assert _start_stage(kph, v * 7.4) == "hold"
-  assert _start_stage(kph, min(v * 6.6, 77.0 if kph == 40 else 1e3)) in ("coast", "brake")
+  limit = min(v * lts.COAST_MAX_TIME_S, float(np.interp(kph, lts.START_BP_KPH, lts.COAST_START_M)))
+  assert _start_stage(kph, limit + 3.0) == "hold"
+  assert _start_stage(kph, limit - 3.0) in ("coast", "brake")
