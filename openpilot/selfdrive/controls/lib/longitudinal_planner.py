@@ -228,7 +228,8 @@ class LongitudinalPlanner:
     # LBM 關閉時 v1.0 本來就一直有 e2e 候選, 手機指令沒有影響。
     self.opview_mode = self.opview_exp.mode()
     if DP_LON["dp_lon_lbm"]:
-      self.lbm.update(sm, force_e2e=self.opview_mode == 'blended')
+      # dp - traffic stop: 模型已規劃停車（不是辨識燈號）、停止線還沒交給 MPC 時也要純 e2e，否則 30 km/h 以上 LBM 會把 e2e 的減速稀釋掉
+      self.lbm.update(sm, force_e2e=self.opview_mode == 'blended' or self.traffic_stop.wants_e2e)
       blend_accel = self.lbm.get_blend(v_ego, min(output_a_target_mpc, self.a_cruise), output_a_target_e2e)
       candidates.append((blend_accel, LongitudinalPlanSource.e2e, output_should_stop_e2e))
     else:

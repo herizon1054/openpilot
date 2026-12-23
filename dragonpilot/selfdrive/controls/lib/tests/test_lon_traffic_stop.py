@@ -284,12 +284,12 @@ def test_go_burst_at_low_speed_never_moves_stop_line_forward(remaining):
     v = max(2.5, v - 1.6 * 0.05) if rem < remaining + 22.0 else v
     rem -= v * 0.05
     _step(ts, rem, v)
-  assert ts.state == lts.STOPPING and ts.obstacle_m is not None
-  before = ts.obstacle_m
+  assert ts.state == lts.STOPPING
+  before = ts.stop_dist_m      # 不受閘門影響；遠一點時可能還沒鎖存
   for i in range(30):
     rem = max(0.0, rem - 2.5 * 0.05)
     _step(ts, rem, 2.5, red=i >= 6)
-    assert ts.obstacle_m is not None and ts.obstacle_m <= before + 0.5
+    assert ts.stop_dist_m is not None and ts.stop_dist_m <= before + 0.5
 
 
 def test_short_red_flicker_does_not_give_obstacle():
@@ -316,10 +316,10 @@ def test_late_red_shifts_stop_line_only_as_needed():
         return ts
     return ts
   assert first_latch(95.0).soft_shift_m == 0.0
-  mid = first_latch(66.0)
+  mid = first_latch(58.0)
   assert mid.latched and mid.soft_shift_m > 0.0
   assert mid.obstacle_m - lts.MPC_STOP_DISTANCE <= mid.actual_stop_distance - lts.LATE_MARGIN_M + 1e-6
-  assert not first_latch(45.0).latched
+  assert not first_latch(42.0).latched
 
 
 def test_disable_clears_filter():
@@ -329,3 +329,61 @@ def test_disable_clears_filter():
   ts.update(enabled=False, model=make_model(100.0, 12.0), car_state=cs(), lead_one=NO_LEAD, v_ego=12.0, a_ego=0.0, v_cruise=14.0)
   _step(ts, 60.0, 12.0)
   assert ts.x_rl == pytest.approx(60.0, abs=0.1)
+
+
+# ── D16 / D17：模型真的規劃到停下才進場；在那之前要求純 e2e ─────────────
+def _far_model(x_end, v_ego, v_end):
+  m = make_model(x_end, v_ego)
+  m.velocity.x = [v_ego + (v_end - v_ego) * i / (N - 1) for i in range(N)]
+  return m
+
+
+def _far(ts, x_end, v, v_end, a=0.0, **kw):
+  ts.update(enabled=True, model=_far_model(x_end, v, v_end), car_state=cs(), lead_one=kw.pop("lead", NO_LEAD),
+            v_ego=v, a_ego=a, v_cruise=v, mono_time=None, **kw)
+
+
+def test_far_plan_that_does_not_stop_yet_gives_no_obstacle_but_wants_e2e():
+  # 12-22 實車 log：67 km/h，x[31]=119 m、末速 3.9 m/s，真正停止線在 141 m
+  ts = lts.TrafficStop()
+  for _ in range(20):
+    _far(ts, 119.0, 18.3, 3.9)
+  assert ts.state == lts.CRUISE and ts.obstacle_m is None and ts.wants_e2e
+
+
+def test_wants_e2e_survives_e2e_braking_harder_than_1():
+  ts = lts.TrafficStop()
+  for _ in range(20):
+    _far(ts, 110.0, 18.0, 3.5)
+  for _ in range(20):
+    _far(ts, 100.0, 17.0, 3.5, a=-1.6)
+    assert ts.wants_e2e
+
+
+def test_too_late_red_wants_e2e():
+  ts = lts.TrafficStop()
+  for _ in range(20):
+    _step(ts, 30.0, 14.0)
+  assert ts.state == lts.CRUISE and ts.reason == "entry_too_late" and ts.wants_e2e
+
+
+def test_wants_e2e_off_when_not_needed():
+  ts = lts.TrafficStop()
+  for _ in range(20):
+    _step(ts, 0.0, 14.0, red=False)
+  assert not ts.wants_e2e                                   # 沒有紅燈
+  for _ in range(20):
+    _far(ts, 110.0, 18.0, 3.5, lead=NS(present=True, dRel=120.0))
+  assert not ts.wants_e2e                                   # 有前車：交給跟車
+  ts = lts.TrafficStop()
+  for _ in range(20):
+    _far(ts, 110.0, 18.0, 3.5, opview=(0.3, []))
+  assert not ts.wants_e2e                                   # opview 在線且前方沒路口
+  ts = lts.TrafficStop()
+  rem = 60.0
+  while not ts.latched:
+    rem -= 0.5
+    _step(ts, rem, 10.0)
+  assert not ts.wants_e2e                                   # 已交給 MPC
+  ts.update(enabled=False, model=make_model(50.0, 10.0), car_state=cs(), lead_one=NO_LEAD, v_ego=10.0, a_ego=0.0, v_cruise=14.0)
+  assert not ts.wants_e2e

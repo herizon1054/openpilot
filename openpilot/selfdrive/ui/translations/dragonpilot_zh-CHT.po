@@ -71,8 +71,8 @@ msgid "Red Light Stop Distance Adjustment (beta)"
 msgstr "紅綠燈停等距離調整開關 (beta)"
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
-msgid "The driving model (e2e) decides whether to stop. This turns its planned stop point into a fixed virtual stop line for the MPC, so red light stops are steadier and the stop distance can be adjusted. When off, or when the red light is detected too late, e2e stops the car by itself. Works with both the small and the big (chestnut) model. Above 50 km/h with opview connected, it only steps in where opview's map shows an intersection ahead."
-msgstr "停不停車由駕駛模型（e2e）決定；開啟後會把模型規劃的停止點變成固定的虛擬停止線交給 MPC，讓紅綠燈停等更穩定，並可調整停車距離。關閉時，或太晚才判到紅燈時，由 e2e 自行停車。小模型與大模型（chestnut）都能用。車速 50 km/h 以上且 opview 有連線時，只在 opview 地圖顯示前方是路口的地方介入。"
+msgid "The driving model (e2e) decides whether to stop. This turns its planned stop point into a fixed virtual stop line for the MPC, so red light stops are steadier and the stop distance can be adjusted. When off, or when the model plans the stop too late, e2e stops the car by itself. The model plans a stop point; it does not report the light color. Works with both the small and the big (chestnut) model. Above 50 km/h with opview connected, it only steps in where opview's map shows an intersection ahead."
+msgstr "停不停車由駕駛模型（e2e）決定；開啟後會把模型規劃的停止點變成固定的虛擬停止線交給 MPC，讓紅綠燈停等更穩定，並可調整停車距離。關閉時，或模型太晚才規劃停車時，由 e2e 自行停車。模型判的是停止點，不是燈號顏色。小模型與大模型（chestnut）都能用。車速 50 km/h 以上且 opview 有連線時，只在 opview 地圖顯示前方是路口的地方介入。"
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
 msgid "+ Stop Distance Offset"

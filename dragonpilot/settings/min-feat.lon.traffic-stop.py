@@ -7,7 +7,7 @@ ITEMS = [
     "needs_restart": True,
     "type": "toggle_item",
     "title": lambda: tr("Red Light Stop Distance Adjustment (beta)"),
-    "description": lambda: tr("The driving model (e2e) decides whether to stop. This turns its planned stop point into a fixed virtual stop line for the MPC, so red light stops are steadier and the stop distance can be adjusted. When off, or when the red light is detected too late, e2e stops the car by itself. Works with both the small and the big (chestnut) model. Above 50 km/h with opview connected, it only steps in where opview's map shows an intersection ahead."),
+    "description": lambda: tr("The driving model (e2e) decides whether to stop. This turns its planned stop point into a fixed virtual stop line for the MPC, so red light stops are steadier and the stop distance can be adjusted. When off, or when the model plans the stop too late, e2e stops the car by itself. The model plans a stop point; it does not report the light color. Works with both the small and the big (chestnut) model. Above 50 km/h with opview connected, it only steps in where opview's map shows an intersection ahead."),
     "flags": "PERSISTENT",
     "param_type": "BOOL",
     "default": "0",
