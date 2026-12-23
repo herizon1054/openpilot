@@ -238,7 +238,7 @@ msgid "Red Light Stop Distance Adjustment (beta)"
 msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
-msgid "The driving model (e2e) decides whether to stop. This turns its planned stop point into a fixed virtual stop line for the MPC, so red light stops are steadier and the stop distance can be adjusted. When off, or when the model plans the stop too late, e2e stops the car by itself. The model plans a stop point; it does not report the light color. Works with both the small and the big (chestnut) model. Above 50 km/h with opview connected, it only steps in where opview's map shows an intersection ahead."
+msgid "When the driving model (e2e) plans a stop, its stop point is given to the MPC, so red light stops are more accurate and steadier and the stop distance can be adjusted. If the model plans the stop too late, e2e stops the car by itself. Works with both the small and the big (chestnut) model. At a green light it waits about 0.7 s to confirm before starting; with the left blinker on, press the gas to start. Above 50 km/h with opview connected, it only steps in where the map shows an intersection ahead. The model gives a stop point, not a light color, and can be wrong: always be ready to take over."
 msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py

@@ -8,15 +8,15 @@ dp - Traffic Stop (紅綠燈 / 停止標誌虛擬停止線)，dp1.0_crazy 版
   A = herizon1054/openpilot dplcc  dragonpilot/selfdrive/controls/lib/traffic_stop.py（9e16f60）
   B = ajouatom/openpilot carrot-wip openpilot/selfdrive/carrot/{traffic_stop.py, carrot_functions.py}（67da04a）
 
-主體沿用 A（cp 狀態機逐行移植 + 必須煞車才給障礙物的鎖存閘門 + 坡頂防護 + M5 航位推算），
-再加入 B 的「慢速貼線保持」（stop_hold）與 dp1.0 專屬調整。只輸出一個值給 MPC：
+主體 = B 的做法（規劃停車就交給 MPC）；沿用 A 的坡頂防護與 M5 航位推算，加上 dp1.0 專屬調整。只輸出一個值給 MPC：
 self.obstacle_m（None = 不給），由 long_mpc.py 當第三欄障礙物（不進 radarState）。
 
 與 A / B 的刻意分歧（文件第 12 節）：
   D1 時間基準改用 modelV2.logMonoTime 實際間隔（大模型 eGPU 掉幀時 DT_MDL 不成立）。
   D2 radarState.leadOne.status -> .present（v1.0 cereal 已無 status）。
-  D3 進場可行性上限 ENTRY_MAX_DECEL：需要的減速度太大（黃燈 / 太晚偵測）不進入，交給 e2e。
-  D4 大模型 <-> 小模型切換（modelV2.big 變化）時清空濾波器，CRUISE 需重新確認；已 STOPPED 不放手。
+  D3 進場可行性上限 TOO_LATE_DECEL（3.0）：連停在停止點上都要超過這個減速度（黃燈 / 太晚規劃）就不進入，交給 e2e。
+  D4 大模型 <-> 小模型切換（modelV2.big 變化）時清空濾波器，CRUISE 需重新確認；STOPPING / STOPPED 不放手。
+     兩個模型走同一套 parser / fill_model_msg，欄位與長度相同（12-24 確認；模擬切換、10 Hz 都停得住，尚無大模型實車 log）。
   D5 modelV2.frameDropPerc 過高時不允許新進場（既有停等照常航位推算）。
   D6 B 的 stop_hold：STOPPING 且車速 < 3 m/s 時，綠燈 / OFF 幀不取消停等（防「離線 2 m 模型突然說走」）。
   D7 不移植 B 的 TrafficStopModelLeadMatcher：v1.0 radard 在 lead_prob > 0.5 就發 vision lead，
@@ -25,9 +25,10 @@ self.obstacle_m（None = 不給），由 long_mpc.py 當第三欄障礙物（不
   D10 （v4 取消「必須煞車」閘門）改回 B 的做法：規劃停車就由 MPC 接手，用 release_obstacle() 讓遠處煞車平順建立。
   D11 opview 路口先驗（第三階段，A / B 都沒有）：> 50 km/h 進場時，若 opview 在線，要它說前方有路口
       （signal / crossing / rail / junction，或新欄位 jn_m）且距離和模型停止點對得上才進場；opview 不在線 → 只靠模型。
-      只擋「新進場」，不取消已經在停的事件；擋下時 e2e 仍在 min() 裡，所以不會少煞車，只是不加 MPC 的煞車。
+      只擋「新進場」，不取消已經在停的事件。注意：擋下時也不要求純 e2e（wants_e2e = False），
+      LBM 開啟且 30 km/h 以上時 e2e 可能被稀釋，會少煞車；LBM 關閉時 e2e 仍完整在 min() 裡。
   ── v5（12-24）：主體 = B。要求：停止線準、由 MPC 停下來，不依賴 e2e / LBM ──
-  兩份實車 log 證明遠處的 x[31] 不可信，而且方向不一定：13 段（67 km/h）偏近 15～25 m，29 段（51 km/h）偏遠 35～45 m；
+  實車 log（共 7 段）證明遠處的 x[31] 不可信，而且方向不一定：13 段（67 km/h）偏近 15～25 m，29、012 段（約 50 km/h）偏遠 35～45 m；
   約 30 m 內才準。估遠會衝過線，所以原則是「寧近勿遠」。
   D9b 變近立刻跟上、變遠慢慢信（_filter_x）。B 對變近限速（v*dt + 0.5 m/幀）。
   D12 只有模型正在規劃停車的幀才進距離濾波器；其他幀停止線固定在地面、用里程倒數。B 每幀都收，「往前走」幀的 ~140 m 會殘留。
