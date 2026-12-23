@@ -1766,10 +1766,10 @@ msgstr ""
 msgid "Press gas to release, brake to restart timer"
 msgstr ""
 
-msgid "Stopping for Red Light"
+msgid "Slowing for Stop Line"
 msgstr ""
 
-msgid "Waiting at Red Light"
+msgid "Stopped at Stop Line"
 msgstr ""
 
 # dp - mici UI strings (extractor does not scan mici/; maintained manually)

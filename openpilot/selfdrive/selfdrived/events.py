@@ -642,7 +642,7 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   # dp - traffic stop: 只在接合時顯示（WARNING），小字、無聲音、最低優先，不擋其他警示
   EventName.trafficStopBraking: {
     ET.WARNING: Alert(
-      "Stopping for Red Light",
+      "Slowing for Stop Line",
       "",
       AlertStatus.normal, AlertSize.small,
       Priority.LOWEST, VisualAlert.none, AudibleAlert.none, .2),
@@ -650,7 +650,7 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
 
   EventName.trafficStopHolding: {
     ET.WARNING: Alert(
-      "Waiting at Red Light",
+      "Stopped at Stop Line",
       "",
       AlertStatus.normal, AlertSize.small,
       Priority.LOWEST, VisualAlert.none, AudibleAlert.none, .2),

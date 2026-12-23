@@ -1787,11 +1787,11 @@ msgstr "自動煞車維持中"
 msgid "Press gas to release, brake to restart timer"
 msgstr "踩油門解除，踩煞車重新計時"
 
-msgid "Stopping for Red Light"
-msgstr "紅燈減速停車中"
+msgid "Slowing for Stop Line"
+msgstr "停止線減速中"
 
-msgid "Waiting at Red Light"
-msgstr "紅燈停等中"
+msgid "Stopped at Stop Line"
+msgstr "停止線停等中"
 
 # dp - mici UI strings (extractor does not scan mici/; maintained manually)
 msgid "no alerts"
