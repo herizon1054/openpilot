@@ -409,7 +409,7 @@ msgstr "切換停車狀態"
 
 #: openpilot/selfdrive/ui/layouts/settings/device.py
 msgid "Go Onroad"
-msgstr "切換為行駛狀態"
+msgstr "切換行駛狀態"
 
 #: openpilot/selfdrive/ui/widgets/pairing_dialog.py
 msgid "Go to https://connect.comma.ai on your phone"
