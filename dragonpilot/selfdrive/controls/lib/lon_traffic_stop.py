@@ -50,6 +50,7 @@ self.obstacle_m（None = 不給），由 long_mpc.py 當第三欄障礙物（不
       d) 停車位置微調（distance_adjust_m）對滑行 / 輕煞也生效。
       e) 停住瞬間平順：LIGHT_NO_INCREASE_KPH 以下，MPC 已有停止線或靜止前車時，輕煞依車速逐漸放鬆，交給 MPC 柔停；
          MPC 還沒接手時不放。min() 仍會選較大的煞車，所以不會少煞。
+      f) 收尾更接近原版：提前減速過的事件，MPC 停止點恢復一半的 cp 距離縮短（COASTED_CP_BLEND）；原本完全不套。
   D8 不移植 A 的 v_target 第二層（dp1.0 沒有 targets 字典）。cruise_v_limit 只算出來寫 log，
      不接 v_cruise（ACM 會把調低的 v_cruise 當超速改滑行，見文件 5.4）。
 """
@@ -116,6 +117,7 @@ COAST_START_NEED = 0.5               # D19a：而且需要的減速度到這裡�
 COAST_EXTEND_MAX_M = 60.0            # D19a：模型 10 s 終點還沒停下時，最多補這麼多
 MODEL_HORIZON_S = 10.0               # 模型軌跡長度
 LIGHT_NO_INCREASE_KPH = 12.0         # D19b：低於這個車速，輕煞只准維持或放鬆
+COASTED_CP_BLEND = 0.5               # D19f：提前減速後，MPC 停止點套用 cp 縮短的比例。1 = 完全照原版（收尾最柔、停較遠），0 = 不套
 LIGHT_FADE_GAIN = 0.75               # D19e：低速放鬆速度 = GAIN * a^2 / v，煞車在停住時剛好放完
 LIGHT_FADE_MIN = 0.12                # D19e：最慢的放鬆速度（m/s^3）
 LIGHT_FADE_END = 0.3                 # D19e：放鬆到這裡就結束，由 MPC 柔停接手（等於平路滑行，再低會被滑行壓住）
@@ -286,9 +288,11 @@ class TrafficStop:
     return max(self._model_stop(), self.x_rl + min(self.model_v ** 2 / (2.0 * decel), COAST_EXTEND_MAX_M))
 
   def _event_distance(self, ref_kph: float) -> float:
-    # cp 的車速縮短比例（最多 30%）是讓煞車提早；已經提前滑行 / 輕煞的事件不套，避免重複提早、突然重煞。整個事件固定，不中途切換
+    # cp 的車速縮短比例（最多 30%）讓煞車提早、收尾變柔；已經提前滑行 / 輕煞的事件只套一部分（D19f），避免重複提早、突然重煞。
+    # 整個事件固定，不中途切換
     self._coasted = self._coasted or self.coast
-    return self._model_stop() if self._coasted else virtual_stop_distance(self.x_rl, ref_kph)
+    cp = virtual_stop_distance(self.x_rl, ref_kph)
+    return COASTED_CP_BLEND * cp + (1.0 - COASTED_CP_BLEND) * self._model_stop() if self._coasted else cp
 
   def _update_coast(self, *, v_traj, x_end, y_end, d_rel, v_ego, gas, entry_ok, opview, dt,
                     lead_v: float | None = None, distance_adjust_m: float = 0.0):

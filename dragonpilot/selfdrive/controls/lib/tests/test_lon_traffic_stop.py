@@ -433,6 +433,15 @@ def test_light_brake_not_faded_before_mpc_takes_over():
     assert ts.obstacle_m is None and ts.light_brake is not None and ts.light_brake <= -0.3
 
 
+def test_coasted_event_blends_cp_distance():
+  ts = lts.TrafficStop()                                           # D19f：介於模型停止點和 cp 縮短之間
+  ts.x_rl, ts.model_v = 80.0, 0.0
+  cp = ts._event_distance(60.0)
+  assert cp == lts.virtual_stop_distance(80.0, 60.0) < 80.0         # 沒有提前減速：完全照原版
+  ts._coasted = True
+  assert ts._event_distance(60.0) == pytest.approx(lts.COASTED_CP_BLEND * cp + (1 - lts.COASTED_CP_BLEND) * 80.0)
+
+
 def test_offset_applies_to_light_brake():
   near, far = (next(o[1] for o in _approach(45, 90.0, adj=adj)[0] if o[1] is not None) for adj in (-4.0, 4.0))
   assert far < near                                                # D19d：正值停更後面 -> 煞得較多
