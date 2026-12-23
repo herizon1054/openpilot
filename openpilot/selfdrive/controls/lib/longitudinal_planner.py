@@ -25,7 +25,7 @@ from dragonpilot.selfdrive.controls.lib.lon_accel_personality import AccelPerson
 from dragonpilot.selfdrive.controls.lib.lon_accel_logger import AccelLogger
 from dragonpilot.selfdrive.controls.lib.lon_dtsc import DTSC
 import time
-from dragonpilot.selfdrive.controls.lib.lon_traffic_stop import TrafficStop, approach_candidate, opview_nodes_from_record  # dp - 紅綠燈停等
+from dragonpilot.selfdrive.controls.lib.lon_traffic_stop import TrafficStop, opview_nodes_from_record  # dp - 紅綠燈停等
 from openpilot.common.params import Params
 from openpilot.system.opview.common import ExpCommandReader  # opview 動態E2E模式-OSM判定
 
@@ -83,7 +83,6 @@ class LongitudinalPlanner:
 
     self.v_desired_filter = FirstOrderFilter(init_v, 2.0, self.dt)
     self.a_cruise = init_a
-    self.a_approach = None  # dp - traffic stop 滑行 / 輕煞候選（None = 不參與）
     self.output_a_target = init_a
     self.stop_hold = StopHold()  # must exist before the output_should_stop setter runs
     self.output_should_stop = False
@@ -138,7 +137,6 @@ class LongitudinalPlanner:
       self.v_desired_filter.x = v_ego
       self.output_a_target = np.clip(sm['carState'].aEgo, ACCEL_MIN, ACCEL_MAX)
       self.a_cruise = self.output_a_target
-      self.a_approach = None
       self.accel_boost.reset()
       self.curve_speed.reset()
 
@@ -216,27 +214,12 @@ class LongitudinalPlanner:
     if DP_LON["dp_lon_acm"] and has_cc:
       self.acm.update_states(sm['carControl'], sm['radarState'], reset_state or sm['controlsState'].forceDecel, v_ego, v_cruise)
       self.a_cruise = self.acm.coast(self.a_cruise)
-    # dp - traffic stop D12：opview 說前方有路口且模型規劃減速 / 停車 -> 收油滑行（引擎煞車），滑行不夠時輕煞。
-    # D23：獨立一個候選，不寫進 self.a_cruise（那是跨幀狀態，壓低後會讓 cruise_should_stop 提早成立，停車位置不固定）。
-    # 這個候選只會多減速，不發 should_stop；停不停由 MPC / e2e / 巡航決定。沒有 pitch 就不做（同 ACM）。
-    approach_accel = None
-    if self.traffic_stop.coast and grade_accel is not None:
-      approach_accel = COAST_FLAT_ACCEL + grade_accel
-      if self.traffic_stop.light_brake is not None:
-        approach_accel = min(approach_accel, self.traffic_stop.light_brake)
-      elif self.traffic_stop.hold_speed:
-        approach_accel = max(approach_accel, 0.0)  # 已經夠慢或還很遠：維持車速，不加速
-    self.a_approach = approach_candidate(self.a_approach, approach_accel, self.a_cruise, a_prev,
-                                         np.interp(self.v_desired_filter.x, J_CRUISE_BP, J_CRUISE_VALS), self.dt)
     cruise_should_stop = should_stop(v_ego, self.a_cruise)
 
     output_a_target_e2e = self.accel_boost.update(sm, output_a_target_e2e, curve_offset)
 
     candidates = [(output_a_target_mpc, self.mpc.source, output_should_stop_mpc),
                   (self.a_cruise, LongitudinalPlanSource.cruise, cruise_should_stop)]
-
-    if self.a_approach is not None:
-      candidates.append((self.a_approach, LongitudinalPlanSource.cruise, False))
 
     # v1.0 always blends e2e; dp LBM (when enabled) replaces the e2e candidate
     # with a cruise/e2e blend ratio from brake-disengage predictions.
@@ -246,9 +229,7 @@ class LongitudinalPlanner:
     self.opview_mode = self.opview_exp.mode()
     if DP_LON["dp_lon_lbm"]:
       self.lbm.update(sm, force_e2e=self.opview_mode == 'blended')
-      # D23：混合的基準也要包含滑行 / 輕煞候選，否則 LBM 會用沒壓低的巡航去混，收油變慢
-      blend_base = min(c[0] for c in candidates)
-      blend_accel = self.lbm.get_blend(v_ego, blend_base, output_a_target_e2e)
+      blend_accel = self.lbm.get_blend(v_ego, min(output_a_target_mpc, self.a_cruise), output_a_target_e2e)
       candidates.append((blend_accel, LongitudinalPlanSource.e2e, output_should_stop_e2e))
     else:
       candidates.append((output_a_target_e2e, LongitudinalPlanSource.e2e, output_should_stop_e2e))
@@ -270,14 +251,12 @@ class LongitudinalPlanner:
 
   def _log_traffic_stop(self, v_ego):
     ts = self.traffic_stop
-    key = (ts.state, ts.reason, ts.obstacle_m is not None, ts.coast, ts.light_brake is not None)
+    key = (ts.state, ts.reason, ts.obstacle_m is not None)
     if key != self._ts_log_state:
       self._ts_log_state = key
       cloudlog.event("traffic_stop", state=int(ts.state), reason=ts.reason, obstacle_m=ts.obstacle_m,
                      stop_dist_m=ts.stop_dist_m, x_raw=round(ts.x_raw, 2), v_ego=round(v_ego, 2),
-                     grade=round(ts.ahead_grade, 4), opview_gate=int(ts.opview_gate), opview_node_m=ts.opview_node_m,
-                     coast=ts.coast, coast_node_m=ts.coast_node_m, light_brake=ts.light_brake,
-                     hold_speed=ts.hold_speed, model_v=round(ts.model_v, 2))
+                     grade=round(ts.ahead_grade, 4), opview_gate=int(ts.opview_gate), opview_node_m=ts.opview_node_m)
 
   def publish(self, sm, pm):
     plan_send = messaging.new_message('longitudinalPlan')
@@ -313,8 +292,7 @@ class LongitudinalPlanner:
     ext.trafficLight = ('off', 'red', 'green')[int(ts.traffic_state)]
     ext.obstacleM = float(ts.obstacle_m) if ts.obstacle_m is not None else -1.0
     ext.stopDistM = float(ts.stop_dist_m) if ts.stop_dist_m is not None else -1.0
-    # +coast = 滑行中、+light = 輕煞中、+hold = 維持車速（不改 capnp）
-    ext.reason = str(ts.reason) + ("+light" if ts.light_brake is not None else "+hold" if ts.hold_speed and ts.coast else "+coast" if ts.coast else "")
+    ext.reason = str(ts.reason)
     ext.modelBig = bool(getattr(sm['modelV2'], 'big', False))
     ext.aheadGrade = float(ts.ahead_grade)
     ext.enabled = bool(self.traffic_stop_enabled)

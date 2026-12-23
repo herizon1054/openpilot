@@ -71,8 +71,8 @@ msgid "Traffic Stop (Beta)"
 msgstr "红绿灯／停止标志自动停车 (Beta)"
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
-msgid "Uses the driving model's own planned trajectory to place a virtual stop line for red lights and stop signs, so the MPC brakes smoothly to it. Works with both the small and the big (chestnut) model. Above 50 km/h with opview connected, it only stops where opview's map shows an intersection ahead. With an intersection ahead (from opview) or a stationary lead, it also coasts or brakes lightly before the stop line, up to 130 km/h. The stop line itself works up to 82 km/h; above that it only slows down and will not stop the car. Ported from dplcc / carrot."
-msgstr "用驾驶模型自己预测的行驶轨迹，在红灯或停止标志前放一条虚拟停止线，让 MPC 平顺刹停。小模型与大模型（chestnut）都能用。车速 50 km/h 以上且 opview 有连线时，只在 opview 地图显示前方是路口的地方停车。前方有路口（opview 提供）或静止前车时，会在停止线前提前滑行或轻刹（130 km/h 以下）。停止线刹停只在 82 km/h 以下作动；超过时只会减速，不会刹停。移植自 dplcc / carrot。"
+msgid "Uses the driving model's own planned trajectory to place a virtual stop line for red lights and stop signs, so the MPC brakes smoothly to it. Works with both the small and the big (chestnut) model. Above 50 km/h with opview connected, it only stops where opview's map shows an intersection ahead. Ported from dplcc / carrot."
+msgstr "用驾驶模型自己预测的行驶轨迹，在红灯或停止标志前放一条虚拟停止线，让 MPC 平顺刹停。小模型与大模型（chestnut）都能用。车速 50 km/h 以上且 opview 有连线时，只在 opview 地图显示前方是路口的地方停车。移植自 dplcc / carrot。"
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
 msgid "+ Stop Position Offset"
