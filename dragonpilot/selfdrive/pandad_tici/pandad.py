@@ -46,13 +46,13 @@ def flash_panda(panda_serial: str) -> Panda:
         # opening the bootstub device instead of hanging inside Panda.reconnect().
         panda.reset(enter_bootstub=True, reconnect=False)
         time.sleep(0.5)
-        if not _wait_for_panda_serial(panda_serial, timeout=10.0, expect_bootstub=True):
+        if not _wait_for_panda_serial(panda_serial, timeout=PANDA_BOOT_TIMEOUT, expect_bootstub=True):
           raise RuntimeError(f"Panda {panda_serial} did not enter bootstub")
         panda = Panda(panda_serial)
       panda.flash(reconnect=False)
       panda.close()
       time.sleep(0.5)
-      if not _wait_for_panda_serial(panda_serial, timeout=10.0, expect_bootstub=None):
+      if not _wait_for_panda_serial(panda_serial, timeout=PANDA_BOOT_TIMEOUT, expect_bootstub=None):
         raise RuntimeError(f"Panda {panda_serial} did not come back after flashing")
       panda = Panda(panda_serial)
       cloudlog.info("Done flashing")
@@ -67,20 +67,20 @@ def flash_panda(panda_serial: str) -> Panda:
       else:
         panda.reset(enter_bootloader=True, reconnect=False)
       time.sleep(0.5)
-      dfu_serials = _wait_for_dfu(dfu_serial, timeout=10.0)
+      dfu_serials = _wait_for_dfu(dfu_serial, timeout=PANDA_BOOT_TIMEOUT)
       if not dfu_serials:
         raise RuntimeError(f"Panda {panda_serial} did not enter DFU ({dfu_serial})")
       target_dfu = dfu_serial if dfu_serial in dfu_serials else dfu_serials[0]
       with PandaDFU(target_dfu) as dfu:
         dfu.recover()
       time.sleep(0.5)
-      if not _wait_for_panda_serial(panda_serial, timeout=10.0, expect_bootstub=True):
+      if not _wait_for_panda_serial(panda_serial, timeout=PANDA_BOOT_TIMEOUT, expect_bootstub=True):
         raise RuntimeError(f"Panda {panda_serial} did not enter bootstub after DFU recover")
       panda = Panda(panda_serial)
       panda.flash(reconnect=False)
       panda.close()
       time.sleep(0.5)
-      if not _wait_for_panda_serial(panda_serial, timeout=10.0, expect_bootstub=False):
+      if not _wait_for_panda_serial(panda_serial, timeout=PANDA_BOOT_TIMEOUT, expect_bootstub=False):
         raise RuntimeError(f"Panda {panda_serial} did not boot app after DFU recover")
       panda = Panda(panda_serial)
       cloudlog.info("Done flashing bootstub")
@@ -116,6 +116,10 @@ PANDA_USB_IDS = {
 }
 USB_SYSFS_GLOB = "/sys/bus/usb/devices/*"
 USB_DEV_ROOT = "/dev/bus/usb"
+
+# dp - how long the panda gets to come back after a reset / flash / DFU jump. Same margin as the
+# H7 path (openpilot/selfdrive/pandad/pandad.py); 8-10 s looped forever on boards slower than that.
+PANDA_BOOT_TIMEOUT = 15.0
 
 
 def _read_sysfs(path: str) -> str:
@@ -195,7 +199,7 @@ def _wait_for_panda_serial(serial: str | None, timeout: float = 8.0, poll_interv
 # USB. The old fixed 3 s sleep re-reset it before it came back on slower units, so the loop
 # never found a panda (UI: no panda). The H7 path got the same kind of fix in
 # openpilot/selfdrive/pandad/pandad.py (PANDA_BOOT_TIMEOUT).
-def wait_for_internal_panda_boot(timeout: float = 8.0, poll_interval: float = 0.5) -> bool:
+def wait_for_internal_panda_boot(timeout: float = PANDA_BOOT_TIMEOUT, poll_interval: float = 0.5) -> bool:
   """
   After a GPIO reset, the internal panda takes a few seconds to boot its app.
   Poll until it comes back in normal mode (not bootstub) instead of immediately
@@ -231,13 +235,15 @@ def main() -> None:
 
       # Handle missing internal panda
       if no_internal_panda_count > 0:
-        if no_internal_panda_count >= 3:
+        # dp - only once, like dragonpilot/dev c3: with ">= 3" every later round put the panda
+        # back into DFU and never reset it normally again (UI: no panda until power cycle)
+        if no_internal_panda_count == 3:
           cloudlog.info("No pandas found, putting internal panda into DFU")
           HARDWARE.recover_internal_panda()
           # the DFU device re-enumerates as a new 0600/0664 node (0483:df11) too;
           # poll with the permission fix instead of a fixed sleep, or PandaDFU
           # below can't open it and the recover never happens
-          _wait_for_dfu(None, timeout=8.0)
+          _wait_for_dfu(None, timeout=PANDA_BOOT_TIMEOUT)
         else:
           cloudlog.info("No pandas found, resetting internal panda")
           HARDWARE.reset_internal_panda()
@@ -259,7 +265,7 @@ def main() -> None:
         # DFU recover erases the app and boots into bootstub as a new USB node;
         # wait for bootstub with the permission fix instead of wasting 8s waiting for app
         time.sleep(0.5)
-        _wait_for_panda_serial(None, timeout=10.0, expect_bootstub=True)
+        _wait_for_panda_serial(None, timeout=PANDA_BOOT_TIMEOUT, expect_bootstub=True)
 
       panda_serials = Panda.list()
       if len(panda_serials) == 0:
@@ -310,7 +316,7 @@ def main() -> None:
           cloudlog.info(f"Resetting panda {panda.get_usb_serial()}")
           panda.reset(reconnect=False)
         time.sleep(0.5)
-        if not all(_wait_for_panda_serial(s, timeout=8.0, expect_bootstub=False) for s in panda_serials):
+        if not all(_wait_for_panda_serial(s, timeout=PANDA_BOOT_TIMEOUT, expect_bootstub=False) for s in panda_serials):
           cloudlog.error("Panda did not come back after first-run reset, trying again")
           continue
 

@@ -263,7 +263,7 @@ def new_source():
   return PANDAD_PY.read_text()
 
 
-@pytest.mark.parametrize("boot_delay", [1.0, 2.5, 4.0, 6.0, 7.5])
+@pytest.mark.parametrize("boot_delay", [1.0, 2.5, 4.0, 6.0, 7.5, 9.6, 14.0])
 def test_reset_loop_recovers_slow_f4(boot_delay):
   # node already accessible, panda just missing on the first look (e.g. it was mid-reset)
   w = FakeWorld(boot_delay=boot_delay, sweep_at=0.0, perm_ok_at_start=True)
@@ -271,6 +271,26 @@ def test_reset_loop_recovers_slow_f4(boot_delay):
   mod = load_pandad(w, new_source())
   t = run_until_connected(mod, w)
   assert t is not None, f"never connected with boot_delay={boot_delay}"
+
+
+@pytest.mark.parametrize("late", [20.0, 40.0, 60.0])
+def test_late_panda_without_usable_dfu(late):
+  # the panda only shows up on USB after `late` seconds and never enumerates in DFU:
+  # DFU must be tried once, then normal resets must resume (">= 3" kept it in DFU forever)
+  w = FakeWorld(boot_delay=3.0, sweep_at=0.0, perm_ok_at_start=True)
+  w.up_at = late
+  real_list = w.panda_list
+
+  def late_list():
+    if w.t < late:
+      w.t += 0.05
+      return []
+    return real_list()
+  w.panda_list = late_list
+  w.dfu_list = lambda: (w.sleep(0.05), [])[1]
+  mod = load_pandad(w, new_source())
+  assert run_until_connected(mod, w) is not None
+  assert w.recovers <= 1
 
 
 @pytest.mark.parametrize("sweep_at", [5.0, 20.0, 60.0])
