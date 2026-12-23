@@ -303,23 +303,11 @@ def test_short_red_flicker_does_not_give_obstacle():
   assert ts.state == lts.CRUISE
 
 
-def test_late_red_shifts_stop_line_only_as_needed():
-  # 早判到：不移動；較晚：往前移但車頭仍在虛擬停止點之前；太晚：交給 e2e
-  def first_latch(d0, v=14.0):
-    ts, rem = lts.TrafficStop(), d0
-    for _ in range(40):
-      _step(ts, 0.0, v, red=False)
-    while rem > 5.0:
-      rem -= v * 0.05
-      _step(ts, rem, v)
-      if ts.latched:
-        return ts
-    return ts
-  assert first_latch(95.0).soft_shift_m == 0.0
-  mid = first_latch(58.0)
-  assert mid.latched and mid.soft_shift_m > 0.0
-  assert mid.obstacle_m - lts.MPC_STOP_DISTANCE <= mid.actual_stop_distance - lts.LATE_MARGIN_M + 1e-6
-  assert not first_latch(42.0).latched
+def test_near_biased_never_moves_the_line_further():
+  for v in (0.0, 5.0, 14.0, 22.0):
+    for x in (0.0, 5.0, 20.0, 50.0, 120.0):
+      assert lts.near_biased(x, v) <= x + 1e-6
+  assert lts.near_biased(100.0, 100 / 3.6) == pytest.approx(85.0)
 
 
 def test_disable_clears_filter():
@@ -343,21 +331,51 @@ def _far(ts, x_end, v, v_end, a=0.0, **kw):
             v_ego=v, a_ego=a, v_cruise=v, mono_time=None, **kw)
 
 
-def test_far_plan_that_does_not_stop_yet_gives_no_obstacle_but_wants_e2e():
-  # 12-22 實車 log：67 km/h，x[31]=119 m、末速 3.9 m/s，真正停止線在 141 m
+def test_far_plan_that_does_not_stop_yet_is_given_to_mpc():
   ts = lts.TrafficStop()
   for _ in range(20):
     _far(ts, 119.0, 18.3, 3.9)
-  assert ts.state == lts.CRUISE and ts.obstacle_m is None and ts.wants_e2e
+  assert ts.state == lts.STOPPING and ts.obstacle_m is not None and ts.stop_dist_m < 119.0
 
 
-def test_wants_e2e_survives_e2e_braking_harder_than_1():
+def test_line_follows_fast_when_nearer_and_slowly_when_further():
+  # 29 段 log：模型先說 84 m，0.5 s 後變 58 m（真正 38 m）
+  def settle():
+    ts = lts.TrafficStop()
+    for _ in range(20):
+      _step(ts, 84.0, 0.5 + 12.0)
+    return ts
+  near = settle()
+  for _ in range(3):
+    _step(near, 58.0, 12.5)
+  assert near.x_rl <= 59.5
+  far = settle()
+  before = far.x_rl
+  for _ in range(3):
+    _step(far, 110.0, 12.5)
+  assert far.x_rl < before + 10.0
+
+
+def test_mpc_keeps_the_line_while_the_plan_hesitates():
+  # 13 段 log：26 km/h 時末速 5～6 m/s（仍在減速），cp 會當成「走」而收回障礙物
+  ts = lts.TrafficStop()
+  for _ in range(10):
+    _far(ts, 60.0, 9.0, 2.0)
+  for _ in range(30):
+    _far(ts, 55.0, 7.2, 5.5)
+    assert ts.obstacle_m is not None
+  for _ in range(20):
+    _far(ts, 120.0, 7.2, 12.0)                                            # 真的要走：放開
+  assert ts.state == lts.CRUISE and ts.reason == "green"
+
+
+def test_stop_survives_braking_harder_than_1():
   ts = lts.TrafficStop()
   for _ in range(20):
     _far(ts, 110.0, 18.0, 3.5)
   for _ in range(20):
     _far(ts, 100.0, 17.0, 3.5, a=-1.6)
-    assert ts.wants_e2e
+    assert ts.obstacle_m is not None and not ts.wants_e2e
 
 
 def test_too_late_red_wants_e2e():
@@ -387,3 +405,47 @@ def test_wants_e2e_off_when_not_needed():
   assert not ts.wants_e2e                                   # 已交給 MPC
   ts.update(enabled=False, model=make_model(50.0, 10.0), car_state=cs(), lead_one=NO_LEAD, v_ego=10.0, a_ego=0.0, v_cruise=14.0)
   assert not ts.wants_e2e
+
+
+# ── D19 / D20：012 段 log，剩 9 m 時前車消失 / 雷達看到路口後面的車 ─────────────
+@pytest.mark.parametrize("lead", [NO_LEAD, NS(present=True, dRel=33.0)])
+def test_enters_while_braking_when_lead_is_gone_or_beyond_the_line(lead):
+  ts = lts.TrafficStop()
+  rem = 14.0
+  for _ in range(10):
+    rem -= 5.0 * 0.05
+    ts.update(enabled=True, model=make_model(rem, 5.0), car_state=cs(), lead_one=lead,
+              v_ego=5.0, a_ego=-1.7, v_cruise=14.0)
+  assert ts.state == lts.STOPPING and ts.obstacle_m is not None
+
+
+def test_does_not_enter_behind_a_normal_lead():
+  ts = lts.TrafficStop()
+  rem = 40.0
+  for _ in range(40):
+    rem -= 8.0 * 0.05
+    ts.update(enabled=True, model=make_model(rem, 8.0), car_state=cs(), lead_one=NS(present=True, dRel=rem + 5.0),
+              v_ego=8.0, a_ego=-0.5, v_cruise=14.0)
+    assert ts.obstacle_m is None
+
+
+def test_slowing_down_without_a_stop_plan_does_not_enter():
+  # B 的本意：測速照相等減速（規劃沒有要停）不啟動
+  ts = lts.TrafficStop()
+  for _ in range(20):
+    _far(ts, 80.0, 14.0, 7.0, a=-1.5)
+  assert ts.state == lts.CRUISE
+
+
+def test_short_go_flicker_while_stopped_keeps_holding_and_real_go_releases():
+  # 3109 段 log：紅燈停等中模型誤判「走」0.45 s
+  ts = lts.TrafficStop()
+  for _ in range(30):
+    _step(ts, 2.0, 0.0)
+  assert ts.state == lts.STOPPED
+  for red in [False] * 9 + [True] * 20:
+    _step(ts, 2.0, 0.0, red=red)
+    assert ts.state == lts.STOPPED and ts.obstacle_m is not None
+  for _ in range(20):
+    _step(ts, 2.0, 0.0, red=False)
+  assert ts.state == lts.CRUISE and ts.reason == "green"
