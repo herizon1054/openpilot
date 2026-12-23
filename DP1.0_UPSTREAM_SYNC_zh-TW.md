@@ -50,6 +50,13 @@ crazy 自有調整（和官方刻意分歧）：
 
 官方已刪除的分支（從 sync-heads 移除）：`min-feat/dev/c3`、`min-feat/dev/dashy`、`min-feat/dev/o3`、`min-feat/dev/on-off-road`、`min-feat/lat/alka`。crazy 已移植的內容不受影響。
 
+### 2026-12-24
+
+有更新的分支：只有 `min-feat/lat/lca`（d84997a → 66753dd）。
+
+略過（crazy 已有）：
+- lca 66753dd「LCA: 修正自動變道會連續變兩個車道」：crazy 已有同樣修正（0b3d7d1），`desire_helper.py` 的 `dp_lat_lca_auto_done` 設定、自動觸發條件與關燈後重置邏輯一致。
+
 ## 已比對的分支 head
 
 <!-- sync-heads:begin -->
@@ -87,7 +94,7 @@ crazy 自有調整（和官方刻意分歧）：
     1.0/min-feat/dev/model-selector 62096b1c3c
     1.0/min-feat/dev/opview a7ae7c6e89
     1.0/min-feat/dev/tether-on-boot 95f290db1b
-    1.0/min-feat/lat/lca d84997a7a2
+    1.0/min-feat/lat/lca 66753ddb27
     1.0/min-feat/lat/road-edge-detection ff0001aa86
     1.0/min-feat/lon/accel-eq cd18c06688
     1.0/min-feat/lon/acm a018d816dc
