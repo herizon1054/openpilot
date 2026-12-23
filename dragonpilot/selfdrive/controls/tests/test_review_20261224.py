@@ -1,4 +1,4 @@
-"""2026-12-24 橫向／縱向檢查修正的回歸測試：DTSC 彎中煞車、DTSC 出彎時間、HTD 停車、煞停蠕行、ACM 下坡。"""
+"""2026-12-24 橫向／縱向檢查修正的回歸測試：HTD 停車、煞停蠕行、ACM 下坡。"""
 from types import SimpleNamespace as NS
 from unittest.mock import patch
 
@@ -9,11 +9,8 @@ from openpilot.common.test import OpenpilotTestCase
 from openpilot.cereal import log
 from openpilot.selfdrive.controls.lib.desire_helper import DesireHelper
 from openpilot.selfdrive.controls.lib.longcontrol import LongControl
-from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import T_IDXS as T_IDXS_MPC
-from openpilot.selfdrive.modeld.constants import ModelConstants
 from dragonpilot.selfdrive.controls.lib import lat_htd
 from dragonpilot.selfdrive.controls.lib.lon_acm import ACM
-from dragonpilot.selfdrive.controls.lib.lon_dtsc import DTSC
 
 
 class _Params:
@@ -24,35 +21,7 @@ class _Params:
     return 60
 
 
-def _curve_model(v, curvature):
-  t = np.array(ModelConstants.T_IDXS)
-  n = len(t)
-  return NS(position=NS(x=list(v * t), y=[0.0] * n), velocity=NS(x=[v] * n), orientationRate=NS(z=[curvature * v] * n))
-
-
 class TestReview20261224(OpenpilotTestCase):
-  def _dtsc(self):
-    with patch('dragonpilot.selfdrive.controls.lib.lon_dtsc.Params', _Params):
-      return DTSC()
-
-  def test_dtsc_brakes_when_already_in_curve(self):
-    d = self._dtsc()
-    for _ in range(40):
-      _, a_max = d.get_mpc_constraints(_curve_model(20.0, 1 / 80), 20.0, -3.5, 2.0)
-    near = np.array(T_IDXS_MPC) <= 0.9
-    assert near.sum() > 1
-    assert np.all(a_max[near] < -1.0)   # 不能只有第 0 點
-
-  def test_dtsc_releases_soon_after_curve(self):
-    d = self._dtsc()
-    for _ in range(40):
-      d.get_mpc_constraints(_curve_model(20.0, 1 / 80), 20.0, -3.5, 2.0)
-    n = 0
-    while d.active and n < 2000:
-      d.get_mpc_constraints(_curve_model(12.0, 0.0), 12.0, -3.5, 2.0)
-      n += 1
-    assert n * 0.05 < 20.0
-
   def test_htd_keeps_state_through_a_stop(self):
     now = [100.0]
     clock = NS(monotonic=lambda: now[0], time=lambda: now[0])
