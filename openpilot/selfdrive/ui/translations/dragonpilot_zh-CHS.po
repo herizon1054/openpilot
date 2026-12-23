@@ -67,20 +67,20 @@ msgid "Blends ACC and e2e longitudinal control based on brake-disengage predicti
 msgstr "依刹车解除预测概率混合 ACC 与 e2e 纵向控制；30 km/h 以下纯 e2e。"
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
-msgid "Traffic Stop (Beta)"
-msgstr "红绿灯／停止标志自动停车 (Beta)"
+msgid "Red Light Stop Distance Adjustment (beta)"
+msgstr "红绿灯停等距离调整开关 (beta)"
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
-msgid "Uses the driving model's own planned trajectory to place a virtual stop line for red lights and stop signs, so the MPC brakes smoothly to it. Works with both the small and the big (chestnut) model. Above 50 km/h with opview connected, it only stops where opview's map shows an intersection ahead. Ported from dplcc / carrot."
-msgstr "用驾驶模型自己预测的行驶轨迹，在红灯或停止标志前放一条虚拟停止线，让 MPC 平顺刹停。小模型与大模型（chestnut）都能用。车速 50 km/h 以上且 opview 有连线时，只在 opview 地图显示前方是路口的地方停车。移植自 dplcc / carrot。"
+msgid "The driving model (e2e) decides whether to stop. This turns its planned stop point into a fixed virtual stop line for the MPC, so red light stops are steadier and the stop distance can be adjusted. When off, or when the red light is detected too late, e2e stops the car by itself. Works with both the small and the big (chestnut) model. Above 50 km/h with opview connected, it only steps in where opview's map shows an intersection ahead."
+msgstr "停不停车由驾驶模型（e2e）决定；开启后会把模型规划的停止点变成固定的虚拟停止线交给 MPC，让红绿灯停等更稳定，并可调整停车距离。关闭时，或太晚才判到红灯时，由 e2e 自行停车。小模型与大模型（chestnut）都能用。车速 50 km/h 以上且 opview 有连线时，只在 opview 地图显示前方是路口的地方介入。"
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
-msgid "+ Stop Position Offset"
-msgstr "+ 停车位置微调"
+msgid "+ Stop Distance Offset"
+msgstr "+ 停等距离微调"
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
-msgid "Positive = stop further back, negative = stop closer. Applied live."
-msgstr "正值停更后面，负值停更前面。即时生效。"
+msgid "Positive = stop earlier, further from the stop line. Negative = stop closer to the stop line. 0 = default. For example, +2 stops about 2 m earlier. Negative values cannot stop closer than e2e's own stop point. Applied live."
+msgstr "正值：提早停，离停止线较远。负值：晚点停，离停止线较近。0 为默认。例如 +2 约提早 2 米停。负值最多只能靠近到 e2e 自己的停止点。即时生效。"
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
 msgid "m"

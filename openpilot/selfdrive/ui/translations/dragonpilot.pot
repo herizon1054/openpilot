@@ -234,19 +234,19 @@ msgid "Blends ACC and e2e longitudinal control based on brake-disengage predicti
 msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
-msgid "Traffic Stop (Beta)"
+msgid "Red Light Stop Distance Adjustment (beta)"
 msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
-msgid "Uses the driving model's own planned trajectory to place a virtual stop line for red lights and stop signs, so the MPC brakes smoothly to it. Works with both the small and the big (chestnut) model. Above 50 km/h with opview connected, it only stops where opview's map shows an intersection ahead. Ported from dplcc / carrot."
+msgid "The driving model (e2e) decides whether to stop. This turns its planned stop point into a fixed virtual stop line for the MPC, so red light stops are steadier and the stop distance can be adjusted. When off, or when the red light is detected too late, e2e stops the car by itself. Works with both the small and the big (chestnut) model. Above 50 km/h with opview connected, it only steps in where opview's map shows an intersection ahead."
 msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
-msgid "+ Stop Position Offset"
+msgid "+ Stop Distance Offset"
 msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
-msgid "Positive = stop further back, negative = stop closer. Applied live."
+msgid "Positive = stop earlier, further from the stop line. Negative = stop closer to the stop line. 0 = default. For example, +2 stops about 2 m earlier. Negative values cannot stop closer than e2e's own stop point. Applied live."
 msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py

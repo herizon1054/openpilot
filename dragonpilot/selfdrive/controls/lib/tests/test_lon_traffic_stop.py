@@ -241,3 +241,91 @@ def test_opview_never_cancels_running_stop():
     return (0.3, [("signal", rem)]) if calls["n"] < 40 else (0.3, [])
   ts = _run_with_opview(fn, steps=400)
   assert ts.state in (lts.STOPPING, lts.STOPPED)
+
+
+# ── D12～D14：距離濾波器只收停車幀 / 用完歸零 / 鎖存前確認 ─────────────
+def _step(ts, remaining, v, red=True, mono=None):
+  ts.update(enabled=True, model=make_model(remaining, v, red=red), car_state=cs(), lead_one=NO_LEAD,
+            v_ego=v, a_ego=0.0, v_cruise=14.0, mono_time=mono)
+
+
+def _red_until_stopping(ts, rem, v):
+  for _ in range(20):
+    rem -= v * 0.05
+    _step(ts, rem, v)
+    if ts.state == lts.STOPPING:
+      return rem
+  raise AssertionError("never entered STOPPING")
+
+
+def test_first_red_frame_not_polluted_by_go_plan():
+  ts = lts.TrafficStop()
+  for _ in range(40):
+    _step(ts, 0.0, 12.0, red=False)
+  assert _red_until_stopping(ts, 80.0, 12.0) == pytest.approx(ts.x_rl, abs=0.1)
+
+
+def test_late_red_after_go_plan_is_left_to_e2e():
+  ts = lts.TrafficStop()
+  for _ in range(40):
+    _step(ts, 0.0, 14.0, red=False)
+  rem = 30.0
+  for _ in range(20):
+    rem -= 14.0 * 0.05
+    _step(ts, rem, 14.0)
+    assert ts.obstacle_m is None
+  assert ts.state == lts.CRUISE and ts.reason == "entry_too_late"
+
+
+@pytest.mark.parametrize("remaining", [20.0, 14.0, 9.0, 3.0])
+def test_go_burst_at_low_speed_never_moves_stop_line_forward(remaining):
+  ts, v, rem = lts.TrafficStop(), 8.0, 60.0
+  while rem > remaining:
+    v = max(2.5, v - 1.6 * 0.05) if rem < remaining + 22.0 else v
+    rem -= v * 0.05
+    _step(ts, rem, v)
+  assert ts.state == lts.STOPPING and ts.obstacle_m is not None
+  before = ts.obstacle_m
+  for i in range(30):
+    rem = max(0.0, rem - 2.5 * 0.05)
+    _step(ts, rem, 2.5, red=i >= 6)
+    assert ts.obstacle_m is not None and ts.obstacle_m <= before + 0.5
+
+
+def test_short_red_flicker_does_not_give_obstacle():
+  ts = lts.TrafficStop()
+  for _ in range(20):
+    _step(ts, 0.0, 12.0, red=False)
+  _red_until_stopping(ts, 65.0, 12.0)
+  for _ in range(20):
+    _step(ts, 0.0, 12.0, red=False)
+    assert ts.obstacle_m is None
+  assert ts.state == lts.CRUISE
+
+
+def test_late_red_shifts_stop_line_only_as_needed():
+  # 早判到：不移動；較晚：往前移但車頭仍在虛擬停止點之前；太晚：交給 e2e
+  def first_latch(d0, v=14.0):
+    ts, rem = lts.TrafficStop(), d0
+    for _ in range(40):
+      _step(ts, 0.0, v, red=False)
+    while rem > 5.0:
+      rem -= v * 0.05
+      _step(ts, rem, v)
+      if ts.latched:
+        return ts
+    return ts
+  assert first_latch(95.0).soft_shift_m == 0.0
+  mid = first_latch(66.0)
+  assert mid.latched and mid.soft_shift_m > 0.0
+  assert mid.obstacle_m - lts.MPC_STOP_DISTANCE <= mid.actual_stop_distance - lts.LATE_MARGIN_M + 1e-6
+  assert not first_latch(45.0).latched
+
+
+def test_disable_clears_filter():
+  ts = lts.TrafficStop()
+  for _ in range(10):
+    _step(ts, 100.0, 12.0)
+  ts.update(enabled=False, model=make_model(100.0, 12.0), car_state=cs(), lead_one=NO_LEAD, v_ego=12.0, a_ego=0.0, v_cruise=14.0)
+  _step(ts, 60.0, 12.0)
+  assert ts.x_rl == pytest.approx(60.0, abs=0.1)
