@@ -5,6 +5,7 @@
 """
 import sys
 from pathlib import Path
+from itertools import pairwise
 from types import SimpleNamespace as NS
 
 import pytest
@@ -245,7 +246,7 @@ def test_opview_never_cancels_running_stop():
 
 
 # ── D12：路口（opview）+ 停止線（模型）-> 收油滑行 ──────────────────
-def _coast_run(opview_fn, v0=50 / 3.6, line=180.0, steps=60, red_fn=lambda i: True, gas_fn=lambda i: False,
+def _coast_run(opview_fn, v0=50 / 3.6, line=122.0, steps=60, red_fn=lambda i: True, gas_fn=lambda i: False,
                lead=NO_LEAD, grade=0.0):
   ts, pos, hist = lts.TrafficStop(), 0.0, []
   for i in range(steps):
@@ -260,7 +261,7 @@ AT_LINE = lambda i, rem: (0.3, [("signal", rem + 5.0)])  # noqa: E731
 
 
 def test_coast_starts_before_brake_point():
-  ts, hist = _coast_run(AT_LINE)
+  ts, hist = _coast_run(AT_LINE, steps=15)
   first = hist.index(True)
   assert 0.25 <= first * 0.05 <= 0.4           # 0.3 s 確認
   assert ts.obstacle_m is None                 # 還沒到煞車點就已經在滑行
@@ -332,15 +333,16 @@ def _far_run(v_kph, x_end, v_end_kph, node, steps=30):
   return ts
 
 
-def test_fast_light_brakes_slow_coasts_at_same_distance():
-  fast = _far_run(67, 165, 40, 240.0)
-  slow = _far_run(40, 140, 20, 160.0)
-  assert fast.coast and fast.light_brake == pytest.approx(-1.0, abs=0.15)
+def test_fast_light_brakes_slow_coasts_only_when_needed():
+  fast = _far_run(67, 140, 10, 200.0)
+  slow = _far_run(30, 74, 8, 90.0)
+  assert fast.coast and fast.light_brake == pytest.approx(-1.4, abs=0.1)
   assert slow.coast and slow.light_brake is None
+  assert not _far_run(40, 140, 20, 160.0).coast   # D19a：太遠不收油
 
 
 def test_light_brake_needs_strong_model_evidence():
-  ts = _far_run(67, 180, 56, 240.0)           # 模型只規劃小幅減速（84%）：只滑行
+  ts = _far_run(67, 100, 56, 180.0)           # 模型只規劃小幅減速（84%）：只滑行
   assert ts.coast and ts.light_brake is None
 
 
@@ -381,9 +383,59 @@ def test_stop_point_never_depends_on_opview_distance(node):
   assert a._model_stop() <= a.x_rl + lts.MODEL_EXTEND_MAX_M
 
 
-def test_hold_speed_when_already_slow_and_far():
-  ts = _far_run(22, 100, 9, 120.0)
-  assert ts.coast and ts.hold_speed and ts.light_brake is None
+@pytest.mark.parametrize("kph", [40, 60, 80])
+def test_coast_starts_within_time_limit(kph):
+  v = kph / 3.6                               # D19a：COAST_MAX_TIME_S 外不收油，以內才收
+  assert not _far_run(kph, v * 12.8, 0, v * 13.0, steps=6).coast
+  ts = _far_run(kph, v * 8.0, 0, v * 8.5)
+  assert ts.coast
+
+
+def test_no_coast_when_already_slow_and_far():
+  assert not _far_run(22, 100, 9, 120.0).coast   # D19a：不需要減速就不收油
+
+
+def _approach(v0_kph, line, lead=False, adj=0.0):
+  """車子只照滑行 / 輕煞減速，回傳每幀 (車速 kph, 輕煞, coast)。"""
+  ts, v, x, out = lts.TrafficStop(), v0_kph / 3.6, 0.0, []
+  for i in range(1200):
+    rem = max(line - x, 0.5)
+    m = _far_model(v, min(rem, v * 10.0), 0.0 if rem < v * 5 else v * 0.5)
+    ts.update(enabled=True, model=m, car_state=cs(), lead_one=NS(present=True, dRel=rem + 6.0, vLead=0.0) if lead else NO_LEAD,
+              v_ego=v, a_ego=0.0, v_cruise=v, mono_time=int(i * 0.05e9), opview=(0.1, [("signal", rem)]), distance_adjust_m=adj)
+    out.append((v * 3.6, ts.light_brake, ts.coast))
+    a = (ts.light_brake if ts.light_brake is not None else -0.3) if ts.coast else 0.0
+    v = max(0.0, v + a * 0.05)
+    x += v * 0.05
+    if v < 0.3:
+      break
+  return out, line - x
+
+
+@pytest.mark.parametrize("lead", [False, True])
+def test_light_brake_only_fades_out_at_low_speed(lead):
+  out, _ = _approach(45, 90.0, lead)
+  on = next(i for i, o in enumerate(out) if o[1] is not None)
+  tail = out[on:]
+  assert all(o[1] is not None for o in tail if o[0] > lts.LIGHT_NO_INCREASE_KPH)    # D19b：12 km/h 以上中途不放掉
+  low = [o[1] for o in tail if o[0] < lts.LIGHT_NO_INCREASE_KPH - 0.5 and o[1] is not None]
+  assert low and all(b >= a - 1e-9 for a, b in pairwise(low))                       # 低速只放鬆不加重
+  assert all(b - a < 0.1 for a, b in pairwise(low))                                 # D19e：逐漸放，不突然放
+  assert not any(b[1] is not None for a, b in pairwise(tail) if a[1] is None)       # 放完不再煞
+
+
+def test_light_brake_not_faded_before_mpc_takes_over():
+  ts, v = lts.TrafficStop(), 10 / 3.6
+  ts.coast, ts.light_brake = True, -0.6
+  for i in range(10):
+    ts.update(enabled=True, model=_far_model(v, 14.0, 0.0), car_state=cs(steer=60.0), lead_one=NO_LEAD, v_ego=v, a_ego=0.0,
+              v_cruise=v, mono_time=int(i * 0.05e9), opview=(0.1, [("signal", 20.0)]))
+    assert ts.obstacle_m is None and ts.light_brake is not None and ts.light_brake <= -0.3
+
+
+def test_offset_applies_to_light_brake():
+  near, far = (next(o[1] for o in _approach(45, 90.0, adj=adj)[0] if o[1] is not None) for adj in (-4.0, 4.0))
+  assert far < near                                                # D19d：正值停更後面 -> 煞得較多
 
 
 def test_queue_before_junction_still_enters_and_brakes():
@@ -412,7 +464,7 @@ def _lead_run(v_lead, d_rel=150.0):
 def test_stationary_queue_known_from_start_slows_early():
   ts = _lead_run(0.0)
   assert ts.coast and ts.light_brake is not None
-  assert ts.light_brake < _lead_run(0.0, d_rel=230.0).light_brake     # 以車尾為停止點上限：車越近煞越多
+  assert ts.light_brake < _lead_run(0.0, d_rel=165.0).light_brake     # 以車尾為停止點上限：車越近煞越多
   assert ts.state == lts.CRUISE and ts.obstacle_m is None             # MPC 停止線仍不進場，由前車 MPC 負責
 
 
