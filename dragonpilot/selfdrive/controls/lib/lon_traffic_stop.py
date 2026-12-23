@@ -55,6 +55,13 @@ self.obstacle_m（None = 不給），由 long_mpc.py 當第三欄障礙物（不
       a) 模型停止點通常在前車車尾後 3～5 m，剛好跨在 A 的 4 m 門檻上：3.9 m 交給前車（停在後方約 6 m），
          4.1 m 繼續用停止線、再扣 7.5 m（停在後方約 12 m）。門檻改 8 m（實車 log 近距離多在 5 m 內）。
       b) 跟著前車一起減速時，模型停止點已含車距，輕煞又扣 LIGHT_MARGIN_M，等於扣兩次。改用前車預計停下的車尾位置算。
+  D21 雷達前車短暫消失（12-23 實車 log：靠近靜止前車時常斷 0.1～0.9 s，回來時位置幾乎相同）：原本一消失就改用停止線、
+      多停約 6 m。改成 LEAD_HOLD_S 內以最後的位置與車速推算，視同前車還在（只記 LEAD_RUN_MS 以下的慢車）；
+      前車原本已連續靜止 LEAD_STILL_S 時，把推算的車尾交給 MPC 當障礙物，煞車不中斷。超過時間 -> 視為真的離開。只影響本模組，不改 radarState。
+  D22 每次都很遠就開始煞、40 和 50 km/h 開始的距離一樣（12-23 實車回報）：10 秒 = 40 km/h 的 111 m、50 的 139 m，都比
+      實際認得出來的距離（約 80～110 m）遠，所以變成一認出來就煞。改成依車速查表，三段：認出來 -> 不再加速；
+      COAST_START_M 內 -> 收油；BRAKE_START_M 內 -> 輕煞（需要的減速度已到 LIGHT_MAX 時不等）。
+      雷達說靜止、模型說前車還在走時，也會等到輕煞距離才煞。MPC / e2e 自己要煞時不受影響。
   D8 不移植 A 的 v_target 第二層（dp1.0 沒有 targets 字典）。cruise_v_limit 只算出來寫 log，
      不接 v_cruise（ACM 會把調低的 v_cruise 當超速改滑行，見文件 5.4）。
 """
@@ -116,8 +123,8 @@ COAST_DETECT_MAX_M = 200.0           # D12：滑行用的模型停止點上限�
 COAST_START_KPH = 20.0               # D12：低於這個車速不啟動（避免離停止線還遠就慢到爬行）
 COAST_MAX_KPH = 130.0                # D18：滑行 / 輕煞的車速上限（停止線煞停仍是 82）
 COAST_KEEP_KPH = 1.0                 # D19b：滑行 / 輕煞維持到這個車速（原 15，中途放掉會先加速再重煞）
-COAST_MAX_TIME_S = 10.0              # D19a：離停止點這麼多秒以內（以目前車速）才開始收油。改小 = 更近才滑行
-COAST_START_NEED = 0.5               # D19a：而且需要的減速度到這裡才開始收油（已經夠慢就不收）
+COAST_MAX_TIME_S = 10.0              # D19a：離停止點這麼多秒以內才啟動（先不加速；收油 / 輕煞的距離見 D22 的表）
+COAST_START_NEED = 0.5               # D19a：而且需要的減速度到這裡才啟動（已經夠慢就不管）
 COAST_EXTEND_MAX_M = 60.0            # D19a：模型 10 s 終點還沒停下時，最多補這麼多
 MODEL_HORIZON_S = 10.0               # 模型軌跡長度
 LIGHT_NO_INCREASE_KPH = 12.0         # D19b：低於這個車速，輕煞只准維持或放鬆
@@ -125,6 +132,12 @@ COASTED_CP_BLEND = 0.5               # D19f：提前減速後，MPC 停止點套
 LIGHT_FADE_GAIN = 0.75               # D19e：低速放鬆速度 = GAIN * a^2 / v，煞車在停住時剛好放完
 LIGHT_FADE_MIN = 0.12                # D19e：最慢的放鬆速度（m/s^3）
 LIGHT_FADE_END = 0.3                 # D19e：放鬆到這裡就結束，由 MPC 柔停接手（等於平路滑行，再低會被滑行壓住）
+# D22：依車速決定離停止點 / 前車車尾多遠才開始（m）。要更近才動作就把數字改小
+START_BP_KPH =  (20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0)
+COAST_START_M = (35.0, 55.0, 80.0, 110.0, 145.0, 180.0, 200.0)   # 收油；更遠只維持車速、不加速
+BRAKE_START_M = (22.0, 37.0, 59.0, 88.0, 124.0, 165.0, 200.0)    # 輕煞；約等於需要 1.2 m/s^2 的距離
+LEAD_HOLD_S = 1.0                    # D21：雷達前車短暫消失時，繼續記住這麼久
+LEAD_STILL_S = 0.5                   # D21：前車要先連續靜止這麼久，消失時才交給 MPC（擋雷達閃一下的假目標）
 LEAD_STOP_DECEL = 1.5                # D20：估還在減速的前車會停在哪裡
 LEAD_GAP_MATCH_M = 12.0              # D19c：模型停止點在前車車尾前這個距離內 = 停在這台車後面
 COAST_MODEL_V_RATIO = 0.9            # D12：模型 10 s 後車速 < 現在的 90% = 規劃減速 -> 可滑行
@@ -254,6 +267,8 @@ class TrafficStop:
     self._coast_sure_t = 0.0
     self._reset_coast()
     self.coast_gas_t = 0.0
+    self._lead_mem: list[float] | None = None  # D21：[車尾距離, 車速, 消失多久]
+    self._lead_still_t = 0.0
 
   # ── 內部 ──
   def _reset_coast(self):
@@ -352,9 +367,11 @@ class TrafficStop:
       if self.light_brake is None or self.light_brake >= -LIGHT_FADE_END:
         self._reset_coast()
       return
-    self.hold_speed = need < HOLD_NEED
+    far = stop > np.interp(v_kph, START_BP_KPH, COAST_START_M) and need < LIGHT_MAX     # D22
+    self.hold_speed = need < HOLD_NEED or (far and self.light_brake is None)
     if self.light_brake is None:
-      if need >= LIGHT_START and self._strong_t >= COAST_ON_S:   # 煞車要模型明確規劃停車；滑行只要規劃減速
+      near = stop < np.interp(v_kph, START_BP_KPH, BRAKE_START_M) or need >= LIGHT_MAX   # D22
+      if near and need >= LIGHT_START and self._strong_t >= COAST_ON_S:   # 煞車要模型明確規劃停車；滑行只要規劃減速
         self.light_brake = -min(need, LIGHT_MAX)
     elif v_kph < LIGHT_NO_INCREASE_KPH:                    # D19b
       self.light_brake = max(self.light_brake, -min(need, LIGHT_MAX))
@@ -438,6 +455,8 @@ class TrafficStop:
     if not enabled:
       self._reset_event()
       self._reset_coast()
+      self._lead_mem = None
+      self._lead_still_t = 0.0
       self.reason = "disabled"
       return
 
@@ -473,6 +492,20 @@ class TrafficStop:
 
     self._filter_x(x[-2], v_ego, dt)
     lead_v = float(getattr(lead_one, "vLead", 0.0)) if lead_present else None
+    lead_held = False                            # D21
+    if lead_present:
+      self._lead_mem = [d_rel, lead_v, 0.0]
+    elif self._lead_mem is not None:
+      mem_d, mem_v, mem_t = self._lead_mem
+      mem_d, mem_t = mem_d + (max(mem_v, 0.0) - v_ego) * dt, mem_t + dt
+      if mem_t <= LEAD_HOLD_S and mem_d > 0.0 and mem_v < LEAD_RUN_MS:   # 行進中的前車不記
+        self._lead_mem = [mem_d, mem_v, mem_t]
+        lead_present = lead_held = True
+        d_rel, lead_v = mem_d, mem_v
+      else:
+        self._lead_mem = None
+    if not lead_held:                            # 靜止時間只算真的看到的
+      self._lead_still_t = self._lead_still_t + dt if lead_v is not None and lead_v < COAST_LEAD_MAX_MS else 0.0
     lead_running = lead_v is not None and lead_v >= LEAD_RUN_MS              # D16
     ts = self._classify(vx, v_ego, a_ego, v_cruise, x[-1], y[-1], 1000.0 if lead_running else d_rel, dt)
     self.traffic_state = ts
@@ -550,7 +583,8 @@ class TrafficStop:
         self.grace_t = max(0.0, self.grace_t - dt)
 
     if self.state == CRUISE:
-      self.obstacle_m = None
+      hold = lead_held and self._lead_still_t >= LEAD_STILL_S and not gas     # D21：靜止前車短暫消失，MPC 照原位置煞
+      self.obstacle_m = d_rel if hold else None
       self.stop_dist_m = None
       self.cruise_v_limit = None
       return
@@ -582,6 +616,7 @@ class TrafficStop:
 
   def _dead_reckon(self, v_ego, dt):
     if self.state == CRUISE:
+      self.obstacle_m = None
       return
     self.actual_stop_distance = max(0.0, self.actual_stop_distance - v_ego * dt)
     if self.stop_dist_m is not None:

@@ -551,7 +551,7 @@ def test_stop_point_just_behind_lead_is_handed_to_lead(gap, state):
 
 def test_slowing_lead_does_not_deduct_the_gap_twice():
   """D20b：前車還在減速時，停止點已含車距，輕煞不可以比「停在前車預計停下位置後 8 m」更重。"""
-  v, lead_v, d_rel = 28 / 3.6, 24 / 3.6, 22.0
+  v, lead_v, d_rel = 28 / 3.6, 24 / 3.6, 18.0
   tail = d_rel + lead_v ** 2 / (2 * lts.LEAD_STOP_DECEL)
   def go(vl):
     ts = lts.TrafficStop()
@@ -562,3 +562,59 @@ def test_slowing_lead_does_not_deduct_the_gap_twice():
   assert go(lead_v).light_brake == pytest.approx(-min(v ** 2 / (2 * (tail - lts.LIGHT_MARGIN_M)), lts.LIGHT_MAX), abs=0.05)
   far = go(70 / 3.6)                      # 前車快速離開（搶黃燈）：不採用前車位置
   assert far.light_brake < go(lead_v).light_brake
+
+
+def _lead_dropout(still_steps, gone_steps, vlead=0.0, gas=False):
+  """前車出現 still_steps 幀後消失 gone_steps 幀；停止點在車尾後 4 m。"""
+  ts, v = lts.TrafficStop(), 30 / 3.6
+  for i in range(still_steps + gone_steps):
+    d = 45.0 + (vlead - v) * 0.05 * i
+    lead = NS(present=True, dRel=d, vLead=vlead) if i < still_steps else NO_LEAD
+    ts.update(enabled=True, model=make_model(max(d - 4.0, 1.0), v), car_state=cs(gas=gas and i >= still_steps), lead_one=lead, v_ego=v, a_ego=0.0,
+              v_cruise=v, mono_time=int(i * 0.05e9))
+  return ts, d
+
+
+def test_short_lead_dropout_keeps_the_same_target():
+  """D21：靜止前車斷 0.9 s -> 不改用停止線，MPC 障礙物留在原本的車尾。"""
+  ts, d = _lead_dropout(20, 18)
+  assert ts.state == lts.CRUISE and ts.obstacle_m == pytest.approx(d, abs=0.5)
+
+
+def test_lead_dropout_hold_limits():
+  assert _lead_dropout(3, 5)[0].obstacle_m is None                  # 閃一下的假目標：不煞
+  assert _lead_dropout(20, 5, vlead=4.0)[0].obstacle_m is None      # 行進中的前車：不當障礙物
+  assert _lead_dropout(20, 5, gas=True)[0].obstacle_m is None       # 踩油門：不煞
+  ts, _ = _lead_dropout(20, 45)                                     # 超過 1.5 s：視為離開，停止線可重新進場
+  assert ts._lead_mem is None and ts.state == lts.STOPPING
+
+
+def test_lead_memory_is_cleared_when_disabled_or_model_invalid():
+  ts, _ = _lead_dropout(20, 5)
+  assert ts.obstacle_m is not None
+  bad = NS(position=NS(x=[], y=[], z=[]), velocity=NS(x=[]))
+  ts.update(enabled=True, model=bad, car_state=cs(), lead_one=NO_LEAD, v_ego=8.0, a_ego=0.0, v_cruise=8.0, mono_time=int(2e9))
+  assert ts.obstacle_m is None
+  ts.update(enabled=False, model=bad, car_state=cs(), lead_one=NO_LEAD, v_ego=8.0, a_ego=0.0, v_cruise=8.0, mono_time=int(2.05e9))
+  assert ts._lead_mem is None and ts.obstacle_m is None
+
+
+def _start_stage(kph, dist):
+  """靜止前車在 dist m，固定距離與車速跑 1 s。回傳階段：none / hold（不加速）/ coast（收油）/ brake（輕煞）。"""
+  ts, v = lts.TrafficStop(), kph / 3.6
+  for i in range(20):
+    ts.update(enabled=True, model=make_model(dist - 4.0, v), car_state=cs(), lead_one=NS(present=True, dRel=dist, vLead=0.0), v_ego=v, a_ego=0.0,
+              v_cruise=v, mono_time=int(i * 0.05e9))
+  if not ts.coast:
+    return "none"
+  return "brake" if ts.light_brake is not None else "hold" if ts.hold_speed else "coast"
+
+
+@pytest.mark.parametrize("kph,hold,coast,brake", [(30, 62, 50, 35), (40, 95, 70, 55), (50, 125, 100, 80), (60, 155, 135, 118)])
+def test_start_distance_depends_on_speed(kph, hold, coast, brake):
+  """D22：遠處只不加速 -> 收油 -> 輕煞。"""
+  assert [_start_stage(kph, d) for d in (hold, coast, brake)] == ["hold", "coast", "brake"]
+
+
+def test_40_and_50_kph_do_not_start_at_the_same_distance():
+  assert _start_stage(50, 80) == "brake" and _start_stage(40, 80 - 5) == "coast"
