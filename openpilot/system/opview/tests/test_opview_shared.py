@@ -340,3 +340,16 @@ def test_exp_command_mode_from_sm():
   sm = type("SM2", (), {"logMonoTime": {}})()
   assert common.exp_command_mode_from_sm(sm, now=10.0) is None                                 # 沒訂這個服務
 
+
+
+def test_outgoing_selfdrive_state_alert_translated(monkeypatch):
+  # 2026-12-25：selfdriveState 的 alertText1 / alertText2 照 comma 的語言翻好再送（alert_i18n.py）
+  from openpilot.system.opview.alert_i18n import OpviewAlertTranslator, match_alert
+  out = _outgoing(monkeypatch, ["selfdriveState"])
+  ss = SimpleNamespace(enabled=True, engageable=True, experimentalMode=False, alertText1="Pedal Pressed",
+                       alertText2="", alertSize="small", alertStatus="normal", state="enabled", personality="standard")
+  assert out.build("selfdriveState", ss)["alertText1"] == "Pedal Pressed"   # FakeParams 沒有 LanguageSetting：英文照送
+  out.alert_tr = OpviewAlertTranslator(params=FakeParams(LanguageSetting="main_zh-CHT"),
+                                       factory=lambda code: (lambda s: match_alert(s, {"Pedal Pressed": "踏板已踩下"})))
+  d = out.build("selfdriveState", ss)
+  assert d["alertText1"] == "踏板已踩下" and d["alertText2"] == "" and d["enabled"] is True

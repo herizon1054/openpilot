@@ -8,6 +8,7 @@
   - service 名稱別名 / 不轉送的 service
   - 精簡 modelV2 與其他 service 欄位（OPVIEW_COMPACT_FIELDS）
   - 附加欄位：opviewAutoHold、opviewEgpu、opviewTracks / opviewTracksSrc
+  - selfdriveState 的 alertText1 / alertText2 翻成 comma 目前的語言（alert_i18n.py，2026-12-25）
   - 主通道訊息組裝與節流（OpviewOutgoing）
   - 專業模式除錯通道（OpviewDebugLinkBase + aiortc / libdatachannel 兩種實作）
 各分支的 webrtcd.py 只負責 HTTP / WebRTC 傳輸（aiortc 或 libdatachannel）與壅塞判斷，然後呼叫這裡。
@@ -25,6 +26,7 @@ from typing import Any, TYPE_CHECKING
 import capnp
 
 from openpilot.common.params import Params
+from openpilot.system.opview.alert_i18n import OpviewAlertTranslator
 
 # cereal 匯入路徑：dragonpilot 系是頂層 cereal；sunnypilot / upstream 新版只有 openpilot.cereal。
 # 先試頂層 cereal（dp 的 webrtcd 也是這樣匯入，避免同一份 schema 載入兩次）。
@@ -1105,6 +1107,8 @@ class OpviewOutgoing:
     self.auto_hold = OpviewAutoHoldReader()
     self.egpu = OpviewEgpuReader()
     self.tracks = OpviewTracksReader()
+    # 2026-12-25：警示文字照 comma 的語言設定翻好再送（comma 螢幕同一套 tr_alert；英文時不變）
+    self.alert_tr = OpviewAlertTranslator(params_factory=lambda: Params())
     self.debug = debug_link_cls(self.tracks)  # 專業模式除錯通道（opview 開了除錯通道才有作用）
 
   def out_name(self, service: str) -> str:
@@ -1124,6 +1128,8 @@ class OpviewOutgoing:
       msg_dict["opviewAutoHold"] = self.auto_hold.get()
     elif out_name == "deviceState":
       msg_dict["opviewEgpu"] = self.egpu.get()
+    elif out_name == "selfdriveState":
+      self.alert_tr.apply(msg_dict)
     elif out_name == "radarState":
       tracks = self.tracks.get()
       if tracks is not None:
