@@ -63,8 +63,8 @@ msgid "Adaptive Personality Mode (APM)"
 msgstr "自适应驾驶风格 (APM)"
 
 #: dragonpilot/settings/min-feat.lon.lbm.py
-msgid "Blends ACC and e2e longitudinal control based on brake-disengage predictions; pure e2e below 30 km/h."
-msgstr "依刹车解除预测概率混合 ACC 与 e2e 纵向控制；30 km/h 以下纯 e2e。"
+msgid "Blends ACC and e2e longitudinal control based on brake-press predictions; pure e2e below 20 km/h."
+msgstr "依踩刹车预测概率混合 ACC 与 e2e 纵向控制；20 km/h 以下纯 e2e。"
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
 msgid "Red Light Stop Distance Adjustment (beta)"

@@ -230,7 +230,7 @@ msgid "Long Blend Mode (LBM)"
 msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.lbm.py
-msgid "Blends ACC and e2e longitudinal control based on brake-disengage predictions; pure e2e below 30 km/h."
+msgid "Blends ACC and e2e longitudinal control based on brake-press predictions; pure e2e below 20 km/h."
 msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py

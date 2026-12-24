@@ -224,14 +224,14 @@ class LongitudinalPlanner:
                   (self.a_cruise, LongitudinalPlanSource.cruise, cruise_should_stop)]
 
     # v1.0 always blends e2e; dp LBM (when enabled) replaces the e2e candidate
-    # with a cruise/e2e blend ratio from brake-disengage predictions.
+    # with a cruise/e2e blend ratio from brake-press predictions.
     # No 'blend' LongitudinalPlanSource in cereal, so the candidate is tagged e2e.
-    # opview: 'blended' -> LBM 目標比例 1 (純 e2e); 'acc' / None -> 不介入 (和 sunnypilot 版一樣不處理 'acc')。
+    # opview: 'blended' -> LBM 當幀純 e2e, 結束當幀跳回; 'acc' / None -> 不介入 (和 sunnypilot 版一樣不處理 'acc')。
     # LBM 關閉時 v1.0 本來就一直有 e2e 候選, 手機指令沒有影響。
     self.opview_mode = self.opview_exp.mode()
     if DP_LON["dp_lon_lbm"]:
       # dp - traffic stop: 模型已規劃停車（不是辨識燈號）、停止線還沒交給 MPC 時也要純 e2e，否則 30 km/h 以上 LBM 會把 e2e 的減速稀釋掉
-      self.lbm.update(sm, force_e2e=self.opview_mode == 'blended' or self.traffic_stop.wants_e2e)
+      self.lbm.update(sm, force_e2e=self.traffic_stop.wants_e2e, opview_e2e=self.opview_mode == 'blended')
       blend_accel = self.lbm.get_blend(v_ego, min(output_a_target_mpc, self.a_cruise), output_a_target_e2e)
       candidates.append((blend_accel, LongitudinalPlanSource.e2e, output_should_stop_e2e))
     else:
