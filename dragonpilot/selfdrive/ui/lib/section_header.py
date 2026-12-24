@@ -2,8 +2,7 @@
 
 Sections used to be plain list rows ("### Lateral ###") in the same font as the settings
 under them. Each section now gets a tinted band with its own color, icon, translated title
-and a one-line summary; the settings under it carry a bar in the same color, so the section
-stays recognizable after its header has scrolled away.
+and a one-line summary.
 """
 from collections.abc import Callable
 from typing import NamedTuple
@@ -26,8 +25,6 @@ TITLE_FONT_SIZE = 60
 SUBTITLE_FONT_SIZE = 38
 SUBTITLE_GAP = 35
 SUBTITLE_COLOR = rl.Color(200, 200, 200, 255)
-ITEM_BAR_WIDTH = 6
-ITEM_BAR_MARGIN = 12
 
 
 class SectionStyle(NamedTuple):
@@ -112,12 +109,3 @@ class SectionHeader(Widget):
       sub_x = x + TEXT_X + size.x + SUBTITLE_GAP
       if sub_x + sub_size.x <= x + self._rect.width:
         rl.draw_text_ex(self._font_subtitle, subtitle, rl.Vector2(sub_x, cy - sub_size.y / 2), SUBTITLE_FONT_SIZE, 0, SUBTITLE_COLOR)
-
-
-def draw_section_bars(items: list[tuple[Widget, rl.Color]], clip: rl.Rectangle) -> None:
-  """Mark each visible setting with a bar in its section color, clipped to the panel."""
-  for item, color in items:
-    top = max(item.rect.y + ITEM_BAR_MARGIN, clip.y)
-    bottom = min(item.rect.y + item.rect.height - ITEM_BAR_MARGIN, clip.y + clip.height)
-    if item.is_visible and bottom > top:
-      rl.draw_rectangle_rec(rl.Rectangle(item.rect.x, top, ITEM_BAR_WIDTH, bottom - top), color)
