@@ -124,7 +124,7 @@ class TestReview20261224(OpenpilotTestCase):
     m.orientationRate.z = list(np.interp(v * t, [120., 150.], [0., 1 / 80]) * v)
     for _ in range(60):
       _, a_max = d.get_mpc_constraints(m, v, -3.5, 2.0)
-    assert -1.0 < a_max[1] < -0.2       # 原本約 -1.5
+    assert -1.3 < a_max[1] < -0.2       # 最初版約 -1.5；v5 刻意提早減速，約 -1.14
     # 快減到彎速（比彎速快 1 m/s，彎速依 LAT_LIMIT_V 計算，調參數不用改測試），彎還在前方
     slow = 1.0 + 0.95 * np.sqrt(np.interp(12.0, lon_dtsc.LAT_LIMIT_BP, lon_dtsc.LAT_LIMIT_V) * 80)
     m = _curve_model(slow, 0.0)
