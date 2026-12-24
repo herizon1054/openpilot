@@ -132,3 +132,19 @@ class TestReview20261224(OpenpilotTestCase):
     for _ in range(40):
       _, a_max = d.get_mpc_constraints(m, slow, -3.5, 2.0)
     assert np.max(a_max) < 0.3          # 原本 2.0
+
+  def test_dtsc_limits_accel_toward_curve_when_not_active(self):
+    d = self._dtsc()     # 04 段實車：急彎前車速略低於彎速，DTSC 沒啟動，卻被要求 +0.97
+    limit = 0.95 * np.sqrt(np.interp(9.0, lon_dtsc.LAT_LIMIT_BP, lon_dtsc.LAT_LIMIT_V) * 40)
+    v = limit - 0.5
+    t = np.array(ModelConstants.T_IDXS)
+    m = _curve_model(v, 0.0)
+    m.orientationRate.z = list(np.interp(v * t, [30., 45.], [0., 1 / 40]) * v)
+    for _ in range(40):
+      _, a_max = d.get_mpc_constraints(m, v, -3.5, 2.0)
+    assert not d.active
+    assert np.max(a_max) < 0.4          # v5 是 2.0
+    m = _curve_model(v, 0.0)            # 直線不限制
+    for _ in range(40):
+      _, a_max = d.get_mpc_constraints(m, v, -3.5, 2.0)
+    assert np.all(a_max == 2.0)

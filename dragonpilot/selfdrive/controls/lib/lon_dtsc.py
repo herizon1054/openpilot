@@ -77,6 +77,7 @@ SP_DECEL_MAX_RATIO = 4.0
 MIN_BRAKE_DIST_S = 1.5
 # 前方彎速餘裕（安全速度 - 車速）小於此值時限制加速，減速後不會朝彎加速
 APPROACH_HEADROOM = 3.0         # m/s
+APPROACH_MIN_SPEED = 5.0         # m/s，低於此速（路口起步、轉彎）不限制加速
 APPROACH_ACCEL_GAIN = 0.3       # 每 1 m/s 餘裕允許的加速度
 DT_MPC = 0.05  
 
@@ -491,7 +492,10 @@ class DTSC:
                         a_max[i] = min(a_max[i], exit_accel_ceiling)
                     # 已確認出彎完成：不再施加任何節流閥限制，控制權交還上游
 
-            # [修正二] 前方還有彎：依速度餘裕限制加速，避免減完速又朝彎加速。彎離開視野後 headroom 變大、自動解除
+        # [修正二] 前方還有彎：依速度餘裕限制加速，避免減完速又朝彎加速。彎離開視野後 headroom 變大、自動解除
+        # [2026-12-25 v6] 移到 active 之外：車速略低於彎速時 DTSC 不會 active，原本完全不限制，
+        # 實車 04 段在急彎前 31 km/h 被要求 +0.97、加到 34 又煞 -1.0。
+        if v_ego >= APPROACH_MIN_SPEED:
             headroom = float(np.min(safe_speeds)) - v_ego
             if headroom < APPROACH_HEADROOM:
                 a_max = np.minimum(a_max, clamp(headroom * APPROACH_ACCEL_GAIN, 0.0, MAX_EXIT_ACCEL))
