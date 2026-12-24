@@ -140,7 +140,7 @@ def test_gas_cancels_and_suppresses_10s():
   assert ts.state == lts.STOPPING
   ts.update(enabled=True, model=make_model(80.0, 12.0), car_state=cs(gas=True), lead_one=NO_LEAD,
             v_ego=12.0, a_ego=0.0, v_cruise=14.0, mono_time=None)
-  assert ts.state == lts.CRUISE and ts.gas_suppress_t > 9.0
+  assert ts.state == lts.CRUISE and ts.gas_suppress_t == pytest.approx(lts.GAS_SUPPRESS_S)
 
 
 def test_lead_near_stop_point_cancels():
@@ -449,3 +449,20 @@ def test_short_go_flicker_while_stopped_keeps_holding_and_real_go_releases():
   for _ in range(20):
     _step(ts, 2.0, 0.0, red=False)
   assert ts.state == lts.CRUISE and ts.reason == "green"
+
+
+def test_gas_tap_pauses_the_line_10s_and_keeps_e2e():
+  # 018 段 log：接近紅燈時碰一下油門
+  ts = lts.TrafficStop()
+  rem, v = 100.0, 6.0
+  first = None
+  for i in range(260):
+    rem -= v * 0.05
+    ts.update(enabled=True, model=make_model(rem, v), car_state=cs(gas=i < 10), lead_one=NO_LEAD, v_ego=v, a_ego=0.0, v_cruise=14.0)
+    if i < 10:
+      assert ts.obstacle_m is None and not ts.wants_e2e      # 踩著油門：讓給駕駛
+    elif ts.obstacle_m is None:
+      assert ts.wants_e2e                                    # 放開後、停止線回來之前：純 e2e
+    elif first is None:
+      first = (i - 9) * 0.05
+  assert first == pytest.approx(lts.GAS_SUPPRESS_S, abs=0.35)

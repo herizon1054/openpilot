@@ -40,6 +40,8 @@ self.obstacle_m（None = 不給），由 long_mpc.py 當第三欄障礙物（不
       012 段 log：剩 9 m 時雷達看到路口後面 29～47 m 的車，A / B 都不啟動停止線，MPC 反而想加速。
   D20 B 的「減速 < -1 m/s^2 不判定停車」只用在末速 >= 2 m/s 時；規劃真的會停下就不擋（前車剛消失時才接得住）。
   D21 停住後要連續 0.7 s 規劃「走」才放開。3109 段 log：紅燈停等中模型誤判「走」0.45 s，B / A 會放開起步。
+  D22 踩油門後停止線停用 10 s（A / B 相同），但放開油門後 wants_e2e 立刻恢復，讓 LBM 不稀釋 e2e。018 段 log：離停止線約 130 m
+      碰一下油門，LBM 開啟時 10 s 內 MPC 沒有停止線、e2e 又被稀釋，等於沒有人煞車。油門踩著時不進場，完全讓給駕駛。
   D18 保留 B 的距離比例但改成 0.85（B 0.7）：v3.1 / v4 整個拿掉過，用 29 段的真實誤差跑閉迴路會超過停止點約 6 m。
   D8 不移植 A 的 v_target 第二層（dp1.0 沒有 targets 字典）。cruise_v_limit 只算出來寫 log，
      不接 v_cruise（ACM 會把調低的 v_cruise 當超速改滑行，見文件 5.4）。
@@ -63,7 +65,7 @@ STOPPED_SPEED_MS = 0.3
 STOPPED_GRACE_S = 0.5
 GREEN_CONFIRM_S = 0.2
 STOPPED_GO_CONFIRM_S = 0.7           # D21：已停住時，規劃要連續這麼久都是「走」才放開（B：0.2）
-GAS_SUPPRESS_S = 10.0
+GAS_SUPPRESS_S = 10.0                # 踩油門後停用停止線的時間（A / B 相同）
 RECALIBRATE_MIN_DISTANCE_M = 10.0
 CANCEL_LEAD_MARGIN_M = 4.0           # A 的值（B 是 2.0）
 ENTRY_LEAD_MARGIN_M = 10.0           # D19：前車比停止點遠這麼多 = 在路口後面，停止線照樣啟動
@@ -305,13 +307,12 @@ class TrafficStop:
     self._filter_x(x[-2], v_ego, dt, stop_plan)
     self.traffic_state = ts
 
+    lead_clear = not lead_present or d_rel - x[-2] > ENTRY_LEAD_MARGIN_M      # D19
     gas = bool(car_state.gasPressed)
-    if gas and self.state == STOPPING:
+    if gas and (self.state == STOPPING or (stop_plan and lead_clear)):       # D22：踩著油門時不進場
       self.gas_suppress_t = GAS_SUPPRESS_S
     else:
       self.gas_suppress_t = max(0.0, self.gas_suppress_t - dt)
-
-    lead_clear = not lead_present or d_rel - x[-2] > ENTRY_LEAD_MARGIN_M      # D19
     lead_cancels = lead_present and (d_rel - self.x_raw) < CANCEL_LEAD_MARGIN_M
     stop_hold = self.state == STOPPING and v_ego < STOP_HOLD_SPEED_MS   # D6
 
@@ -366,7 +367,7 @@ class TrafficStop:
         self.grace_t = max(0.0, self.grace_t - dt)
 
     # D17：opview 擋下（前方沒路口）時不要求，避免把誤判的停車交給 e2e 放大
-    stop_plan_confirmed = (self.stop_t >= CONFIRM_S - 1e-6 and lead_clear and self.gas_suppress_t == 0.0 and
+    stop_plan_confirmed = (self.stop_t >= CONFIRM_S - 1e-6 and lead_clear and not gas and
                            not (self.state == CRUISE and opview is not None and
                                 opview_gate(v_ego, self.x_rl, *opview)[0] == GATE_BLOCK) and
                            entry_allowed_by_steer(car_state.steeringAngleDeg))
