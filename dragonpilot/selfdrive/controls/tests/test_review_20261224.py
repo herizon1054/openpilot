@@ -13,6 +13,7 @@ from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import T_IDX
 from openpilot.selfdrive.modeld.constants import ModelConstants
 from dragonpilot.selfdrive.controls.lib import lat_htd
 from dragonpilot.selfdrive.controls.lib.lon_acm import ACM
+from dragonpilot.selfdrive.controls.lib import lon_dtsc
 from dragonpilot.selfdrive.controls.lib.lon_dtsc import DTSC
 
 
@@ -124,7 +125,8 @@ class TestReview20261224(OpenpilotTestCase):
     for _ in range(60):
       _, a_max = d.get_mpc_constraints(m, v, -3.5, 2.0)
     assert -1.0 < a_max[1] < -0.2       # 原本約 -1.5
-    slow = 44 / 3.6                     # 已減到彎速，彎還在前方
+    # 快減到彎速（比彎速快 1 m/s，彎速依 LAT_LIMIT_V 計算，調參數不用改測試），彎還在前方
+    slow = 1.0 + 0.95 * np.sqrt(np.interp(12.0, lon_dtsc.LAT_LIMIT_BP, lon_dtsc.LAT_LIMIT_V) * 80)
     m = _curve_model(slow, 0.0)
     m.orientationRate.z = list(np.interp(slow * t, [40., 60.], [0., 1 / 80]) * slow)
     for _ in range(40):
