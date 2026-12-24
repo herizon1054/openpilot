@@ -399,8 +399,8 @@ msgid "Off = Disable Auto Lane Change."
 msgstr "关闭 = 停用自动变换车道。"
 
 #: dragonpilot/settings/min-feat.lat.lca.py
-msgid "Off = Disable LCA.<br>1 mph = 1.6 km/h."
-msgstr "关闭 = 停用变换车道辅助。<br>1 mph = 1.6 km/h。"
+msgid "Minimum speed for lane change assist with the turn signal. It does not work below this speed.<br>Off = Disable LCA.<br>20 mph = 32 km/h (1 mph = 1.6 km/h)."
+msgstr "转向灯变道辅助的最低车速，低于此车速不作用。<br>关闭 = 停用变换车道辅助。<br>20 mph 约 32 km/h（1 mph 约 1.6 km/h）。"
 
 #: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
 msgid "RESET"

@@ -499,7 +499,7 @@ msgstr "Désactivé = Désactiver le changement de voie automatique."
 
 #: dragonpilot/settings/min-feat.lat.lca.py:10
 #, python-format
-msgid "Off = Disable LCA.<br>1 mph = 1.6 km/h."
+msgid "Minimum speed for lane change assist with the turn signal. It does not work below this speed.<br>Off = Disable LCA.<br>20 mph = 32 km/h (1 mph = 1.6 km/h)."
 msgstr ""
 "Désactivé = Désactiver l'assistance au changement de voie.<br>1 mph = 1,6 km/"
 "h."

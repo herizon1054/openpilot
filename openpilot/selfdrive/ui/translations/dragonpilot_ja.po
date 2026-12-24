@@ -486,7 +486,7 @@ msgstr "オフ = 自動車線変更を無効化。"
 
 #: dragonpilot/settings/min-feat.lat.lca.py:10
 #, python-format
-msgid "Off = Disable LCA.<br>1 mph = 1.6 km/h."
+msgid "Minimum speed for lane change assist with the turn signal. It does not work below this speed.<br>Off = Disable LCA.<br>20 mph = 32 km/h (1 mph = 1.6 km/h)."
 msgstr "オフ = 車線変更アシストを無効化。<br>1 mph = 1.6 km/h。"
 
 #: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py:62

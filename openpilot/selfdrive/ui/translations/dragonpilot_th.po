@@ -483,7 +483,7 @@ msgstr "ปิด = ปิดใช้งานการเปลี่ยนเ
 
 #: dragonpilot/settings/min-feat.lat.lca.py:10
 #, python-format
-msgid "Off = Disable LCA.<br>1 mph = 1.6 km/h."
+msgid "Minimum speed for lane change assist with the turn signal. It does not work below this speed.<br>Off = Disable LCA.<br>20 mph = 32 km/h (1 mph = 1.6 km/h)."
 msgstr "ปิด = ปิดใช้งานการช่วยเปลี่ยนเลน<br>1 ไมล์/ชม. = 1.6 กม./ชม."
 
 #: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py:62
