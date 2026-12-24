@@ -17,11 +17,14 @@
 import ast
 import os
 
+import raylib_nb as rl
+
 from openpilot.system.ui.widgets import Widget, DialogResult
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.widgets.scroller_tici import Scroller
 from dragonpilot.system.ui.lib.multilang import tr
-from openpilot.system.ui.widgets.list_view import toggle_item, simple_item, button_item, spin_button_item, double_spin_button_item, text_spin_button_item
+from dragonpilot.selfdrive.ui.lib.section_header import SectionHeader, draw_section_bars, section_style
+from openpilot.system.ui.widgets.list_view import toggle_item, button_item, spin_button_item, double_spin_button_item, text_spin_button_item
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog
 from openpilot.common.hardware import HARDWARE
@@ -40,6 +43,7 @@ class DragonpilotLayout(Widget):
 
     self._toggles = {}
     self._toggle_metadata = {}
+    self._section_items: list[tuple[Widget, rl.Color]] = []      # (setting widget, section color)
     self._defaults: dict[str, str] = {}                          # key -> default value (fallback when param unset)
     self._reverse_deps: dict[str, list[tuple[str, str]]] = {}    # parent_key -> [(child_key, expr), ...]
     self._item_factories = {
@@ -75,17 +79,19 @@ class DragonpilotLayout(Widget):
         continue
 
       title_key = f"title_{i}"
-      self._toggles[title_key] = simple_item(title=f"### {section['title']} ###")
+      self._toggles[title_key] = SectionHeader(section['title'])
       count_after_title = len(self._toggles)
 
       for setting in section.get("settings", []):
         if self._check_condition(setting.get("condition")) and self._check_brands(setting.get("brands")):
           self._create_item(setting)
+          if setting["key"] in self._toggles:
+            self._section_items.append((self._toggles[setting["key"]], section_style(section["title"]).color))
 
       # Drop the header if nothing rendered under it: all items filtered out
       # (brand/condition) or no device widget factory for the item type
       # (e.g. dashy-only text_display/text_input/action items). Avoids an
-      # orphan "### Section ###" with no controls.
+      # orphan section header with no controls.
       if len(self._toggles) == count_after_title:
         del self._toggles[title_key]
 
@@ -271,6 +277,7 @@ class DragonpilotLayout(Widget):
     self._is_metric = is_metric
     self._toggles = {}
     self._toggle_metadata = {}
+    self._section_items = []
     self._defaults = {}
     self._reverse_deps = {}
     self._load_settings()
@@ -317,3 +324,4 @@ class DragonpilotLayout(Widget):
 
   def _render(self, rect):
     self._scroller.render(rect)
+    draw_section_bars(self._section_items, rect)

@@ -747,3 +747,35 @@ msgstr "TSS2 平顺纵向（Alpha）"
 #: dragonpilot/settings/brand.toyota.tss2-smooth.py
 msgid "Enable smoother longitudinal control for TSS2 vehicles. Uses a custom speed-dependent integral gain curve for smoother traffic driving.<br>Requires a TSS2 vehicle with openpilot longitudinal control. Takes effect after the car is restarted.<br>Ported from sunnypilot."
 msgstr "让 TSS2 车型的纵向控制更平顺。使用随车速变化的自定义积分增益曲线，车流中加减速更柔和。<br>需要 TSS2 车型与 openpilot 纵向控制。重启车辆后生效。<br>移植自 sunnypilot。"
+
+#: dragonpilot/selfdrive/ui/lib/section_header.py
+msgid "Lateral"
+msgstr "横向控制"
+
+#: dragonpilot/selfdrive/ui/lib/section_header.py
+msgid "Steering and lane control"
+msgstr "方向盘、车道控制"
+
+#: dragonpilot/selfdrive/ui/lib/section_header.py
+msgid "Longitudinal"
+msgstr "纵向控制"
+
+#: dragonpilot/selfdrive/ui/lib/section_header.py
+msgid "Gas, brake and following distance"
+msgstr "油门、刹车、跟车距离"
+
+#: dragonpilot/selfdrive/ui/lib/section_header.py
+msgid "UI"
+msgstr "界面"
+
+#: dragonpilot/selfdrive/ui/lib/section_header.py
+msgid "On-screen display"
+msgstr "屏幕显示"
+
+#: dragonpilot/selfdrive/ui/lib/section_header.py
+msgid "Device"
+msgstr "设备"
+
+#: dragonpilot/selfdrive/ui/lib/section_header.py
+msgid "Device and system"
+msgstr "设备与系统"
