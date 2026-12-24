@@ -64,7 +64,7 @@ def run(v0_kph, line=200.0, dt=0.05, seconds=60.0, action_t=0.2):
 def test_stops_before_model_line_with_comfortable_decel(kph, max_decel):
   r = run(kph)
   assert r['state'] == lts.STOPPED
-  assert 6.0 <= r['gap'] <= 9.5            # 沿用 dplcc 幾何：模型停止點前約 7.5 m
+  assert 2.0 <= r['gap'] <= 7.0            # D25：補回 MPC 自己留的距離（舊版 6.0～9.5）
   assert r['a_min'] >= -max_decel
   assert LongitudinalPlanSource.lead2 in r['sources']
 
@@ -73,7 +73,7 @@ def test_stops_before_model_line_with_comfortable_decel(kph, max_decel):
 def test_low_model_rate_still_stops(kph):
   r = run(kph, dt=0.1)          # 大模型掉幀到 10 Hz
   assert r['state'] == lts.STOPPED
-  assert 6.0 <= r['gap'] <= 11.0
+  assert 2.0 <= r['gap'] <= 8.0
   assert r['a_min'] >= -2.3
 
 

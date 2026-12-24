@@ -34,7 +34,11 @@ def cs(gas=False, steer=0.0, left=False):
   return NS(gasPressed=gas, steeringAngleDeg=steer, leftBlinker=left)
 
 
-NO_LEAD = NS(present=False, dRel=0.0)
+NO_LEAD = NS(present=False, dRel=0.0, vLead=0.0, modelProb=0.0)
+
+
+def lead(d, v=8.0, prob=0.9):
+  return NS(present=True, dRel=d, vLead=v, modelProb=prob)
 
 
 def run(ts, v0, line, steps, *, dt=0.05, red_fn=lambda i, pos, v: True, big_fn=lambda i: False,
@@ -68,8 +72,8 @@ def test_approach_enters_latches_and_stops_before_line():
   first_obs = next(i for i, h in enumerate(hist) if h[3] is not None)
   assert first_obs > first_stopping
   final_pos = hist[-1][2]
-  # A/B 幾何：停在模型停止點前約 1.5 + 6 m
-  assert 120.0 - final_pos == pytest.approx(7.5, abs=1.5)
+  # D25：停在模型停止點前約 1.5 m（相機到車頭）+ MPC 剩餘的 1～2 m（A / B 約 7.5 m）
+  assert 1.5 <= 120.0 - final_pos <= 5.0
 
 
 def test_time_base_independent_of_model_rate():
@@ -147,8 +151,8 @@ def test_lead_near_stop_point_cancels():
   ts = lts.TrafficStop()
   run(ts, 50 / 3.6, 120.0, 60)
   assert ts.state == lts.STOPPING
-  lead = NS(present=True, dRel=ts.x_raw + 1.0)
-  ts.update(enabled=True, model=make_model(ts.x_raw, 12.0), car_state=cs(), lead_one=lead,
+  near = lead(ts.x_raw + 1.0)
+  ts.update(enabled=True, model=make_model(ts.x_raw, 12.0), car_state=cs(), lead_one=near,
             v_ego=12.0, a_ego=0.0, v_cruise=14.0, mono_time=None)
   assert ts.state == lts.CRUISE
 
@@ -391,7 +395,7 @@ def test_wants_e2e_off_when_not_needed():
     _step(ts, 0.0, 14.0, red=False)
   assert not ts.wants_e2e                                   # 沒有紅燈
   for _ in range(20):
-    _far(ts, 110.0, 18.0, 3.5, lead=NS(present=True, dRel=120.0))
+    _far(ts, 110.0, 18.0, 3.5, lead=lead(120.0))
   assert not ts.wants_e2e                                   # 有前車：交給跟車
   ts = lts.TrafficStop()
   for _ in range(20):
@@ -408,13 +412,13 @@ def test_wants_e2e_off_when_not_needed():
 
 
 # ── D19 / D20：012 段 log，剩 9 m 時前車消失 / 雷達看到路口後面的車 ─────────────
-@pytest.mark.parametrize("lead", [NO_LEAD, NS(present=True, dRel=33.0)])
-def test_enters_while_braking_when_lead_is_gone_or_beyond_the_line(lead):
+@pytest.mark.parametrize("lead_msg", [NO_LEAD, lead(33.0)])
+def test_enters_while_braking_when_lead_is_gone_or_beyond_the_line(lead_msg):
   ts = lts.TrafficStop()
   rem = 14.0
   for _ in range(10):
     rem -= 5.0 * 0.05
-    ts.update(enabled=True, model=make_model(rem, 5.0), car_state=cs(), lead_one=lead,
+    ts.update(enabled=True, model=make_model(rem, 5.0), car_state=cs(), lead_one=lead_msg,
               v_ego=5.0, a_ego=-1.7, v_cruise=14.0)
   assert ts.state == lts.STOPPING and ts.obstacle_m is not None
 
@@ -424,7 +428,7 @@ def test_does_not_enter_behind_a_normal_lead():
   rem = 40.0
   for _ in range(40):
     rem -= 8.0 * 0.05
-    ts.update(enabled=True, model=make_model(rem, 8.0), car_state=cs(), lead_one=NS(present=True, dRel=rem + 5.0),
+    ts.update(enabled=True, model=make_model(rem, 8.0), car_state=cs(), lead_one=lead(rem + 5.0),
               v_ego=8.0, a_ego=-0.5, v_cruise=14.0)
     assert ts.obstacle_m is None
 
@@ -466,3 +470,41 @@ def test_gas_tap_pauses_the_line_10s_and_keeps_e2e():
     elif first is None:
       first = (i - 9) * 0.05
   assert first == pytest.approx(lts.GAS_SUPPRESS_S, abs=0.35)
+
+
+def test_curve_slowdown_is_not_a_stop():
+  # 04 段 log：39 km/h 過急彎，末速 0.62～0.75 倍車速，v5.3 誤當成停車
+  ts = lts.TrafficStop()
+  for i in range(100):
+    _far(ts, 83.0, 10.8, 10.8 * (0.62 if i < 20 else 0.75))
+    assert ts.state == lts.CRUISE and not ts.wants_e2e
+
+
+def test_brief_deep_slowdown_then_curve_speed_is_released_quickly():
+  ts = lts.TrafficStop()
+  for _ in range(10):
+    _far(ts, 80.0, 10.8, 5.5)           # 0.51 倍：先進場，但沒有真的規劃停下
+  assert ts.state == lts.STOPPING
+  for _ in range(22):
+    _far(ts, 85.0, 10.8, 7.6)
+  assert ts.state == lts.CRUISE
+
+
+def _approach_with_parked_lead(jitter=0.0, gap=9.0, steps=60):
+  ts, rem, v = lts.TrafficStop(), 80.0, 12.0
+  for i in range(steps):
+    rem -= v * 0.05
+    ts.update(enabled=True, model=make_model(rem, v), car_state=cs(), v_ego=v, a_ego=0.0, v_cruise=14.0,
+              lead_one=lead(rem + gap + (jitter if i % 4 < 2 else -jitter), 0.0))
+  return ts
+
+
+def test_parked_lead_just_past_the_plan_is_left_to_the_lead_mpc():
+  ts = _approach_with_parked_lead(gap=11.0)      # 08 段：模型停止點在前車後約 11 m
+  assert ts.state == lts.CRUISE and ts.obstacle_m is None
+  assert ts.wants_e2e                            # 交接時不讓 LBM 鬆煞車
+
+
+def test_jumping_radar_target_does_not_take_over():
+  ts = _approach_with_parked_lead(gap=16.0, jitter=5.0)      # 012 段：雷達目標前後亂跳
+  assert ts.state == lts.STOPPING and ts.obstacle_m is not None

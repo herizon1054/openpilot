@@ -42,6 +42,13 @@ self.obstacle_m（None = 不給），由 long_mpc.py 當第三欄障礙物（不
   D21 停住後要連續 0.7 s 規劃「走」才放開。3109 段 log：紅燈停等中模型誤判「走」0.45 s，B / A 會放開起步。
   D22 踩油門後停止線停用 10 s（A / B 相同），但放開油門後 wants_e2e 立刻恢復，讓 LBM 不稀釋 e2e。018 段 log：離停止線約 130 m
       碰一下油門，LBM 開啟時 10 s 內 MPC 沒有停止線、e2e 又被稀釋，等於沒有人煞車。油門踩著時不進場，完全讓給駕駛。
+  D23 只有「減速過彎」不算停車（刻意與 A / B 不同）。04 段 log（v5.3 實車）：過路口後的急彎，模型末速 7 m/s（約 0.65 倍車速），
+      A / B 的 0.7 會當成停車，煞到 -1.1、放掉後又加速。改成進場要 < 0.6 倍；末速 > 0.6 倍持續 1 s 就放掉。
+      這次事件曾規劃到幾乎停下（末速 < 3 m/s）之後，比例放寬回 0.7、猶豫容忍 3 s（D13）照舊。
+  D24 前方停著的車（位置穩定 1 s）離模型停止點 15 m 內 = 模型要停在它後面，交給跟車 MPC，並要求純 e2e 避免交接時鬆煞車。
+      08 段 log：D19 誤以為車在路口後面，停在前車後約 18 m。
+  D25 MPC 對靜止障礙物本來就會留 4～6 m，把這段補回來（近處補 5 m）。004 / 3109 段用影像量到停止線，模型停止點誤差約 1 m，
+      v5.3 微調 +1 時卻停在線前 8～9 m。需要重煞的停車（> 2.1 m/s^2）不補，寧近勿遠。A / B 都沒有這一項。
   D18 保留 B 的距離比例但改成 0.85（B 0.7）：v3.1 / v4 整個拿掉過，用 29 段的真實誤差跑閉迴路會超過停止點約 6 m。
   D8 不移植 A 的 v_target 第二層（dp1.0 沒有 targets 字典）。cruise_v_limit 只算出來寫 log，
      不接 v_cruise（ACM 會把調低的 v_cruise 當超速改滑行，見文件 5.4）。
@@ -69,6 +76,13 @@ GAS_SUPPRESS_S = 10.0                # 踩油門後停用停止線的時間（A 
 RECALIBRATE_MIN_DISTANCE_M = 10.0
 CANCEL_LEAD_MARGIN_M = 4.0           # A 的值（B 是 2.0）
 ENTRY_LEAD_MARGIN_M = 10.0           # D19：前車比停止點遠這麼多 = 在路口後面，停止線照樣啟動
+STOPPED_LEAD_V_MS = 1.5              # D24
+STOPPED_LEAD_PROB = 0.5              # D24
+STOPPED_LEAD_JUMP_M = 3.0            # D24：地面位置跳動超過這個就重新計時
+STOPPED_LEAD_CONFIRM_S = 1.0         # D24
+STOPPED_LEAD_MARGIN_M = 20.0         # D24：進場
+STOPPED_LEAD_CANCEL_M = 15.0         # D24：已進場時放掉停止線，交給跟車
+PLAN_GO_V_MS = 5.0                   # D23
 PLAN_STOP_V_MS = 2.0                 # D20：末速低於這個值 = 真的要停，不是測速照相之類的減速
 MEDIAN_WINDOW = 3
 MOVING_AVG_S = 0.75                  # = cp 的 15 幀 @ 20 Hz，改成秒（D9）
@@ -77,6 +91,10 @@ STOP_SIGN_MAX_SPEED_KPH = 82.0
 STOP_SIGN_DETECT_DIST_BP_KPH = (60.0, 80.0)
 STOP_SIGN_DETECT_DIST_M = (120.0, 150.0)
 STOP_SIGN_LATERAL_TOLERANCE_M = 5.0
+MPC_GAP_M = 5.0                      # D25：補回 MPC 自己留的距離
+GAP_NEED_MIN_M = 8.0                 # D25：太近時算出來的減速度不可靠，不列入
+MPC_GAP_BP_M = (20.0, 50.0)          # D25：20 m 內補滿，50 m 外不補
+MPC_GAP_DECEL_BP = (1.4, 2.1)        # D25：這次停車需要的最大減速度，越急補越少
 CAMERA_TO_FRONT_M = -1.5             # A / B 預設相同（B: TrafficStopDistanceAdjust -150）
 OBSTACLE_RELEASE_M = 50.0            # = B get_traffic_stop_obstacle_distance 的 release_distance
 CREST_GRADE_THRESHOLD = 0.015        # A 坡頂防護
@@ -100,6 +118,10 @@ GATE_OFF, GATE_STALE, GATE_MATCH, GATE_BLOCK = 0, 1, 2, 3
 DIST_RATIO_BP_KPH = (0.0, 100.0)
 DIST_RATIO = (1.0, 0.85)             # B 是 0.7；加上 D9b 後 0.7 會停得太早
 CONFIRM_S = 0.25                     # D14：連續規劃停車這麼久才把障礙物交給 MPC，之後不再收回
+SLOW_PLAN_RATIO = 0.6                # D23：末速低於目前車速這個比例才當成要停車（A / B：0.7，彎道減速約 0.6～0.7 會誤判）
+SLOW_PLAN_RATIO_SURE = 0.7           # D23：確認過真的要停之後放寬回 A / B 的值
+GO_RATIO = 0.6                       # D23
+GO_HOLD_S = 1.0                      # D23
 HOLD_MAX_S = 3.0                     # D13：車速 3 m/s 以上，模型超過這麼久沒再規劃停車 -> 放掉停止線
 FRAME_DROP_MAX = 0.2                 # D5：modelV2.frameDropPerc 是百分比，見 update() 換算
 MODEL_SWITCH_RECONFIRM_S = 1.0       # D4：模型切換後 CRUISE 進場前需要重新累積的時間
@@ -113,6 +135,11 @@ def near_biased(x_end: float, v_ego: float) -> float:
   """= B 的距離比例：車速越快、距離越遠，越把停止點當成比較近。50 m 內逐漸收回到模型原值。"""
   ratio = float(np.interp(v_ego * 3.6, DIST_RATIO_BP_KPH, DIST_RATIO))
   return float(x_end * np.interp(x_end, [0.0, 50.0], [1.0, ratio]))
+
+
+def mpc_gap(stop_dist: float, need: float) -> float:
+  """D25：MPC 會停在障礙物前 GAP 公尺，把這段補回來。遠處停止點不準，只在近處補滿。"""
+  return float(np.interp(stop_dist, MPC_GAP_BP_M, [MPC_GAP_M, 0.0]) * np.interp(need, MPC_GAP_DECEL_BP, [1.0, 0.0]))
 
 
 def release_obstacle(stop_dist: float, v_ego: float) -> float:
@@ -184,6 +211,8 @@ class TrafficStop:
     self._median: deque = deque(maxlen=MEDIAN_WINDOW)
     self._avg: deque = deque()
     self.odo = 0.0
+    self.lead_t = 0.0                         # D24
+    self.lead_pos = 0.0
     self._model_v: deque = deque(maxlen=MODEL_V_WINDOW)
     self.x_raw = 0.0
     self.x_rl = 0.0
@@ -196,6 +225,9 @@ class TrafficStop:
     self.grace_t = 0.0
     self.latched = False
     self.go_t = 0.0                           # D21：連續規劃「走」的時間（看當幀末速，不看平均）
+    self.sure = False                         # D23：這次事件裡，模型曾經規劃在 10 s 內停下
+    self.need_peak = 0.0                      # D25：這次停車最急時需要的減速度
+    self.slow_t = 0.0                         # D23
     self.lost_t = 0.0                         # D13：連續沒有規劃停車的時間
     self.obstacle_m = None
     self.stop_dist_m = None
@@ -238,7 +270,7 @@ class TrafficStop:
     elif v_kph < STOP_SIGN_MAX_SPEED_KPH:
       max_dist = np.interp(v_traj[0] * 3.6, STOP_SIGN_DETECT_DIST_BP_KPH, STOP_SIGN_DETECT_DIST_M)
       stop_sign = (x_end < d_rel - 3.0 and x_end < max_dist and
-                   (model_v < 3.0 or model_v < v_traj[0] * 0.7) and abs(y_end) < STOP_SIGN_LATERAL_TOLERANCE_M)
+                   (model_v < 3.0 or model_v < v_traj[0] * self._slow_ratio()) and abs(y_end) < STOP_SIGN_LATERAL_TOLERANCE_M)
       # 已確認停車規劃、正由 e2e 減速時（_red_hold）不套用，否則 e2e 一煞過 -1 就取消停車判定（D17）
       if v_cruise != 0 and self.state == CRUISE and a_ego < -1.0 and not self._red_hold and v_traj[-1] >= PLAN_STOP_V_MS:
         stop_sign = False
@@ -302,18 +334,24 @@ class TrafficStop:
     d_rel = lead_one.dRel if lead_present else 1000.0
 
     ts = self._classify(vx, v_ego, a_ego, v_cruise, x[-1], y[-1], d_rel, dt)
-    stop_plan = ts == RED and vx[-1] < max(3.0, vx[0] * 0.7)                # D12
+    stop_plan = ts == RED and vx[-1] < max(3.0, vx[0] * self._slow_ratio())    # D12 / D23
     self.lost_t = 0.0 if stop_plan else self.lost_t + dt
+    # D23：10 s 後還有 GO_RATIO 以上的車速 = 過彎減速，不是停車
+    self.slow_t = self.slow_t + dt if vx[-1] > max(PLAN_GO_V_MS, vx[0] * GO_RATIO) else 0.0
     self._filter_x(x[-2], v_ego, dt, stop_plan)
     self.traffic_state = ts
+    self.sure = self.sure or (self.state == STOPPING and stop_plan and vx[-1] < 3.0)
 
-    lead_clear = not lead_present or d_rel - x[-2] > ENTRY_LEAD_MARGIN_M      # D19
+    # D24：前車停著而且離模型停止點不遠 = 模型是要停在這台車後面，不是停止線
+    stopped_lead = self._track_stopped_lead(lead_one, lead_present, dt)
+    lead_clear = not lead_present or d_rel - x[-2] > (STOPPED_LEAD_MARGIN_M if stopped_lead else ENTRY_LEAD_MARGIN_M)   # D19
     gas = bool(car_state.gasPressed)
     if gas and (self.state == STOPPING or (stop_plan and lead_clear)):       # D22：踩著油門時不進場
       self.gas_suppress_t = GAS_SUPPRESS_S
     else:
       self.gas_suppress_t = max(0.0, self.gas_suppress_t - dt)
     lead_cancels = lead_present and (d_rel - self.x_raw) < CANCEL_LEAD_MARGIN_M
+    lead_takes_over = stopped_lead and (d_rel - self.x_raw) < STOPPED_LEAD_CANCEL_M
     stop_hold = self.state == STOPPING and v_ego < STOP_HOLD_SPEED_MS   # D6
 
     frame_drop = float(getattr(model, "frameDropPerc", 0.0)) / 100.0
@@ -338,11 +376,11 @@ class TrafficStop:
     elif self.state == STOPPING:
       if gas:
         self._to_cruise("gas")
-      elif lead_cancels:
+      elif lead_cancels or lead_takes_over:
         self._to_cruise("lead")
       elif ts == GREEN and not stop_hold:
         self._to_cruise("green")
-      elif self.lost_t > HOLD_MAX_S and not stop_hold:
+      elif (self.lost_t > HOLD_MAX_S or (self.slow_t >= GO_HOLD_S - 1e-6 and not self.sure)) and not stop_hold:
         self._to_cruise("plan_lost")
       else:
         if stop_hold:
@@ -367,7 +405,7 @@ class TrafficStop:
         self.grace_t = max(0.0, self.grace_t - dt)
 
     # D17：opview 擋下（前方沒路口）時不要求，避免把誤判的停車交給 e2e 放大
-    stop_plan_confirmed = (self.stop_t >= CONFIRM_S - 1e-6 and lead_clear and not gas and
+    stop_plan_confirmed = (self.stop_t >= CONFIRM_S - 1e-6 and (lead_clear or stopped_lead) and not gas and
                            not (self.state == CRUISE and opview is not None and
                                 opview_gate(v_ego, self.x_rl, *opview)[0] == GATE_BLOCK) and
                            entry_allowed_by_steer(car_state.steeringAngleDeg))
@@ -383,12 +421,14 @@ class TrafficStop:
     # D13：用完就是 0，不再改用模型距離
     stop_dist = max(0.0, self.actual_stop_distance + CAMERA_TO_FRONT_M - distance_adjust_m)
     self.stop_dist_m = stop_dist
+    if stop_dist > GAP_NEED_MIN_M:                                           # D25
+      self.need_peak = max(self.need_peak, v_ego ** 2 / (2.0 * stop_dist))
 
     if self.stop_t >= CONFIRM_S - 1e-6:                                      # D14
       self.latched = True
     give = self.state == STOPPED or self.latched
     self.wants_e2e = self.wants_e2e and not give
-    self.obstacle_m = release_obstacle(stop_dist, v_ego) if give else None
+    self.obstacle_m = release_obstacle(stop_dist + mpc_gap(stop_dist, self.need_peak), v_ego) if give else None
 
     if self.state == STOPPED:
       self.cruise_v_limit = 0.0
@@ -396,6 +436,21 @@ class TrafficStop:
       self.cruise_v_limit = (2.0 * 2.4 * 0.9 * max(stop_dist - 1.0, 0.0)) ** 0.5   # A 的 comfort_brake 2.4*0.9
     else:
       self.cruise_v_limit = None
+
+  def _slow_ratio(self) -> float:
+    return SLOW_PLAN_RATIO_SURE if self.sure else SLOW_PLAN_RATIO
+
+  def _track_stopped_lead(self, lead, present, dt):
+    """D24：同一台停著的車，地面位置穩定 STOPPED_LEAD_CONFIRM_S 才算（012 段：雷達在 26～50 m 之間亂跳，不能信）。"""
+    pos = self.odo + lead.dRel if present else 0.0
+    if not present or abs(lead.vLead) > STOPPED_LEAD_V_MS or lead.modelProb < STOPPED_LEAD_PROB:
+      self.lead_t = 0.0
+    elif self.lead_t == 0.0 or abs(pos - self.lead_pos) > STOPPED_LEAD_JUMP_M:
+      self.lead_t, self.lead_pos = dt, pos
+    else:
+      self.lead_t += dt
+      self.lead_pos += 0.1 * (pos - self.lead_pos)
+    return self.lead_t >= STOPPED_LEAD_CONFIRM_S - 1e-6
 
   def _dead_reckon(self, v_ego, dt):
     self.odo += v_ego * dt    # 濾波器樣本在地面座標，里程不能漏
@@ -405,7 +460,7 @@ class TrafficStop:
     if self.stop_dist_m is not None:
       self.stop_dist_m = max(0.0, self.stop_dist_m - v_ego * dt)
       if self.obstacle_m is not None:
-        self.obstacle_m = release_obstacle(self.stop_dist_m, v_ego)
+        self.obstacle_m = release_obstacle(self.stop_dist_m + mpc_gap(self.stop_dist_m, self.need_peak), v_ego)
 
   def _to_cruise(self, reason):
     self._reset_event()
