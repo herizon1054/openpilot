@@ -216,7 +216,9 @@ class LongitudinalPlanner:
       self.a_cruise = self.acm.coast(self.a_cruise)
     cruise_should_stop = should_stop(v_ego, self.a_cruise)
 
-    output_a_target_e2e = self.accel_boost.update(sm, output_a_target_e2e, curve_offset)
+    # dp - APM: 把 APM 調整後的 personality 也交給 accel boost（v1.0 新增的 e2e 加速），起步時 e2e 路徑才會跟著變積極。
+    # 不傳的話 accel boost 只讀 selfdriveState，APM 只影響 MPC（跟車距離、jerk 權重）。
+    output_a_target_e2e = self.accel_boost.update(sm, output_a_target_e2e, curve_offset, personality=personality)
 
     candidates = [(output_a_target_mpc, self.mpc.source, output_should_stop_mpc),
                   (self.a_cruise, LongitudinalPlanSource.cruise, cruise_should_stop)]
