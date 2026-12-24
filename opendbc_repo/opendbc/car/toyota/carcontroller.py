@@ -10,7 +10,7 @@ from opendbc.car.secoc import add_mac, build_sync_mac
 from opendbc.car.interfaces import CarControllerBase
 from opendbc.car.toyota import toyotacan
 from opendbc.car.toyota.auto_brake_hold import AutoBrakeHold
-from opendbc.car.toyota.values import CAR, CarControllerParams, ToyotaFlags
+from opendbc.car.toyota.values import CAR, CarControllerParams, ToyotaFlags, TSS2_SMOOTH_KI
 from opendbc.can import CANPacker
 
 Ecu = structs.CarParams.Ecu
@@ -53,6 +53,10 @@ def get_long_tune(CP, params):
   else:
     kiBP = [0., 5., 35.]
     kiV = [3.6, 2.4, 1.5]
+
+  # dp - TSS2 平順縱向 (sunnypilot ToyotaTSS2Smooth)
+  if CP.flags & ToyotaFlags.TSS2_SMOOTH:
+    kiBP, kiV = TSS2_SMOOTH_KI
 
   return PIDController(0.0, (kiBP, kiV), k_f=1.0,
                        pos_limit=params.ACCEL_MAX, neg_limit=params.ACCEL_MIN,

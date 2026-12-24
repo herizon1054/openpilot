@@ -94,6 +94,15 @@ class ToyotaFlags(IntFlag):
   # dp - 自動煞車維持 (Auto Brake Hold, ported from Candy0707/openpilot master-dev SP_AUTO_BRAKE_HOLD / SP_AUTO_BRAKE_HOLD_SPEED)
   AUTO_BRAKE_HOLD = 2 ** 18
   AUTO_BRAKE_HOLD_SPEED = 2 ** 19
+  # dp - TSS2 平順縱向 (ported from sunnypilot master ToyotaFlagsSP.TSS2_SMOOTH)
+  TSS2_SMOOTH = 2 ** 20
+
+
+# dp - kiBP, kiV for the PCM accel PID with TSS2_SMOOTH
+# verbatim from sunnypilot/opendbc 4cae2ae opendbc/sunnypilot/car/toyota/values.py
+# Copyright (c) 2021-, Haibin Wen, sunnypilot, and a number of other contributors (MIT License)
+TSS2_SMOOTH_KI = ([0., 3., 5., 10., 25., 36.], [0.46, 0.46, 0.31, 0.22, 0.20, 0.19])
+
 
 def dbc_dict(pt, radar):
   return {Bus.pt: pt, Bus.radar: radar}

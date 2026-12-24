@@ -739,3 +739,11 @@ msgstr "滑動以退出強制非行駛模式"
 #: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
 msgid "disengage to enable force offroad"
 msgstr "請先解除啟用再強制進入非行駛模式"
+
+#: dragonpilot/settings/brand.toyota.tss2-smooth.py
+msgid "TSS2 Smooth Longitudinal (Alpha)"
+msgstr "TSS2 平順縱向（Alpha）"
+
+#: dragonpilot/settings/brand.toyota.tss2-smooth.py
+msgid "Enable smoother longitudinal control for TSS2 vehicles. Uses a custom speed-dependent integral gain curve for smoother traffic driving.<br>Requires a TSS2 vehicle with openpilot longitudinal control. Takes effect after the car is restarted.<br>Ported from sunnypilot."
+msgstr "讓 TSS2 車款的縱向控制更平順。使用依車速變化的自訂積分增益曲線，車流中加減速更柔和。<br>需要 TSS2 車型與 openpilot 縱向控制。重啟車輛後生效。<br>移植自 sunnypilot。"

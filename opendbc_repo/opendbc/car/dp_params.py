@@ -52,6 +52,7 @@ DP_CAR_PARAMS_KEYS: tuple[str, ...] = (
   "dp_toyota_door_auto_lock_unlock",
   "dp_toyota_stock_lon",
   "dp_toyota_tss1_sng",
+  "dp_toyota_tss2_smooth",
   "dp_vag_a0_sng",
   "dp_vag_avoid_eps_lockout",
 )

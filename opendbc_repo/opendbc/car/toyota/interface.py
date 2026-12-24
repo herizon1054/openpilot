@@ -183,6 +183,9 @@ class CarInterface(CarInterfaceBase):
       ret.safetyConfigs[0].safetyParam |= ToyotaSafetyFlags.LOCK_CTRL.value
     if DP_CAR["dp_toyota_tss1_sng"]:
       ret.flags |= ToyotaFlags.TSS1_SNG.value
+    # dp - TSS2 平順縱向 (sunnypilot ToyotaTSS2Smooth)，資格與 sunnypilot 相同：TSS2 且 openpilot 縱向
+    if DP_CAR["dp_toyota_tss2_smooth"] and ret.flags & ToyotaFlags.TSS2 and ret.openpilotLongitudinalControl:
+      ret.flags |= ToyotaFlags.TSS2_SMOOTH.value
 
     # dp - 自動煞車維持 (Auto Brake Hold), ported from Candy0707/openpilot master-dev (ToyotaEnableAutoHold / SP_AUTO_BRAKE_HOLD)
     # 原理：停車時由 panda 攔截 ADAS 相機 (bus 2) 送出的 PRE_COLLISION_2 (0x344)，改由 openpilot 轉送並在需要時
