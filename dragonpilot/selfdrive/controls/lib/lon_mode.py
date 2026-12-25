@@ -53,11 +53,18 @@ def caps_from_car_params(CP, stock_selectable: bool) -> int:
   return Caps.OPENPILOT_ONLY if CP.openpilotLongitudinalControl else Caps.STOCK_ONLY
 
 
-def read_caps(params, fingerprint: str | None) -> int:
-  """Capabilities of the car the UI is showing. UNKNOWN if they were stored for a different one."""
-  if not fingerprint or params.get(CAR_PARAM) != fingerprint:
+def read_caps(params, CP) -> int:
+  """Capabilities of the car the UI is showing (CP from CarParamsPersistent, may be None)."""
+  if CP is None or CP.brand in ("", "mock"):
     return Caps.UNKNOWN
-  return params.get(CAPS_PARAM) or Caps.UNKNOWN
+  if CP.carFingerprint and params.get(CAR_PARAM) == CP.carFingerprint:
+    return params.get(CAPS_PARAM) or Caps.UNKNOWN
+
+  # Not driven since this feature was installed (or since a dp reset): work it out from the last
+  # CarParams, so the setting is usable right away. The next start stores the exact answer.
+  if CP.brand in LEGACY_STOCK_PARAMS and params.get_bool(LEGACY_STOCK_PARAMS[CP.brand]):
+    return Caps.UNKNOWN  # the old toggle hid what the car defaults to
+  return caps_from_car_params(CP, CP.brand in LEGACY_STOCK_PARAMS and CP.openpilotLongitudinalControl)
 
 
 def _brand(candidate: str) -> str:

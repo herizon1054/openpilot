@@ -68,14 +68,15 @@ class TestDashyEndpoints(OpenpilotTestCase):
     def items(srv):
       return [it for sec in srv.get_json("/api/settings")["settings"] for it in sec["settings"] if it["key"].startswith(("dp_lon_mode", "AlphaLong"))]
 
-    car = {"dp_lon_mode_car": ""}  # helpers' CarParams have no fingerprint: caps are unknown
-    assert items(server_factory(params=car | {"dp_lon_mode_caps": 3})) == []
+    assert [it["key"] for it in items(server_factory(car_brand=None))] == ["dp_lon_mode_unknown"]
+    assert [it["key"] for it in items(server_factory(car_brand="toyota", op_long=True))] == ["dp_lon_mode"]
+    assert [it["key"] for it in items(server_factory(car_brand="mazda", op_long=False))] == ["dp_lon_mode_stock_only"]
 
     from dragonpilot.dashy.dashy_server.params_util import eval_condition
     from dragonpilot.settings import SETTINGS
     declared = [it for sec in SETTINGS for it in sec["settings"] if it["key"].startswith(("dp_lon_mode", "AlphaLong"))]
     shown = {caps: [len(it["options"]) for it in declared if eval_condition(it["condition"], {"dpLonCaps": caps})] for caps in range(5)}
-    assert shown == {0: [], 1: [1], 2: [1], 3: [2], 4: [2]}
+    assert shown == {0: [1], 1: [1], 2: [1], 3: [2], 4: [2]}
 
     srv = server_factory(params={"IsEngaged": True})
     assert srv.post_json("/api/settings/params/dp_lon_mode", {"value": 1})[0] == 409

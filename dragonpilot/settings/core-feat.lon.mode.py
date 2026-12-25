@@ -4,7 +4,7 @@ from dragonpilot.settings import tr
 #   1 stock only, 2 openpilot only, 3 both / default stock, 4 both / default openpilot
 # Alpha cars (3) use the upstream param directly, so the mici developer toggle keeps working and
 # both always agree. index 0/1 maps onto its BOOL.
-# 0 (no car identified yet) shows nothing. "fixed" items only display: nothing is stored.
+# 0 (no car identified yet) shows a placeholder. "fixed" items only display: nothing is stored.
 ITEMS = [
   {
     "section": "Longitudinal",
@@ -52,6 +52,16 @@ ITEMS = [
     "description": lambda: tr("Only openpilot longitudinal control is supported on this car, the built-in ACC cannot be used."),
     "options": [lambda: tr("OP Long")],
     "condition": "dpLonCaps == 2",
+    "fixed": True,
+  },
+  {
+    "section": "Longitudinal",
+    "key": "dp_lon_mode_unknown",
+    "type": "text_spin_button_item",
+    "title": lambda: tr("Longitudinal Mode"),
+    "description": lambda: tr("Start the car once so it can be identified, then the available modes are shown here."),
+    "options": [lambda: tr("No car yet")],
+    "condition": "dpLonCaps == 0",
     "fixed": True,
   },
   # Not settings, written by card.py

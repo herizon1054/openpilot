@@ -111,7 +111,7 @@ class AppCache:
         with car.CarParams.from_bytes(car_params_bytes) as cp:
           result['brand'] = cp.brand
           result['openpilot_longitudinal_control'] = cp.openpilotLongitudinalControl
-          result['lon_caps'] = read_caps(self.params, cp.carFingerprint)
+          result['lon_caps'] = read_caps(self.params, cp)
     except Exception as e:
       logger.debug(f"Could not parse CarParams: {e}")
     return result

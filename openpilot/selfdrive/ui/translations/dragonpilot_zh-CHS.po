@@ -791,3 +791,11 @@ msgstr "此车型不支持 openpilot 纵向控制，油门与刹车由原厂 ACC
 #: dragonpilot/settings/core-feat.lon.mode.py
 msgid "Only openpilot longitudinal control is supported on this car, the built-in ACC cannot be used."
 msgstr "此车型仅支持 openpilot 纵向控制，无法使用原厂 ACC。"
+
+#: dragonpilot/settings/core-feat.lon.mode.py
+msgid "Start the car once so it can be identified, then the available modes are shown here."
+msgstr "请先启动车辆一次，识别到车型后，这里会显示可用的纵向模式。"
+
+#: dragonpilot/settings/core-feat.lon.mode.py
+msgid "No car yet"
+msgstr "待识别车型"

@@ -43,8 +43,9 @@ def start(params, candidate):
   (MAZDA, Caps.STOCK_ONLY, False),
 ])
 def test_default_and_choice(params, candidate, caps, op_long):
-  assert start(params, candidate).openpilotLongitudinalControl == op_long
-  assert read_caps(params, candidate) == caps
+  CP = start(params, candidate)
+  assert CP.openpilotLongitudinalControl == op_long
+  assert read_caps(params, CP) == caps
   selectable = caps in (Caps.BOTH_STOCK, Caps.BOTH_OPENPILOT)
   key = "AlphaLongitudinalEnabled" if caps == Caps.BOTH_STOCK else "dp_lon_mode"
 
@@ -52,7 +53,7 @@ def test_default_and_choice(params, candidate, caps, op_long):
     params.put(key, bool(mode) if caps == Caps.BOTH_STOCK else mode, block=True)
     CP = start(params, candidate)
     assert CP.openpilotLongitudinalControl == (bool(mode) if selectable else op_long)
-    assert read_caps(params, candidate) == caps  # the choice must not change the options
+    assert read_caps(params, CP) == caps  # the choice must not change the options
 
 
 def test_car_change_drops_choice(params):
@@ -68,9 +69,9 @@ def test_car_change_drops_choice(params):
 def test_unrecognized_car_keeps_choice(params):
   start(params, COROLLA_TSS2)
   params.put("dp_lon_mode", LonMode.STOCK, block=True)
-  start(params, "MOCK")
+  mock = start(params, "MOCK")
+  assert read_caps(params, mock) == Caps.UNKNOWN
   assert not start(params, COROLLA_TSS2).openpilotLongitudinalControl
-  assert read_caps(params, "MOCK") == Caps.UNKNOWN
 
 
 @pytest.mark.parametrize("candidate, legacy, op_long", [
@@ -89,3 +90,12 @@ def test_existing_alpha_choice_survives_update(params):
   params.put_bool("AlphaLongitudinalEnabled", True, block=True)
   assert start(params, CRV_BOSCH).openpilotLongitudinalControl
   assert start(params, CRV_BOSCH).openpilotLongitudinalControl
+
+
+@pytest.mark.parametrize("candidate", [COROLLA_TSS2, CIVIC_NIDEC, RAV4_2022, CRV_BOSCH, TUCSON, VOLT, MAZDA])
+def test_shown_before_first_start(params, candidate):
+  CP = interfaces[candidate].get_params(candidate, gen_empty_fingerprint(), [], False, False, docs=False)
+  before = read_caps(params, CP)
+  start(params, candidate)
+  assert before == read_caps(params, CP)
+  assert read_caps(params, None) == Caps.UNKNOWN

@@ -58,7 +58,7 @@ class DragonpilotLayout(Widget):
     if ui_state.CP is not None:
       self._brand = ui_state.CP.brand
       self._openpilot_longitudinal_control = ui_state.CP.openpilotLongitudinalControl
-      self._lon_caps = read_caps(ui_state.params, ui_state.CP.carFingerprint)
+      self._lon_caps = read_caps(ui_state.params, ui_state.CP)
 
     self._load_settings()
 
@@ -305,7 +305,7 @@ class DragonpilotLayout(Widget):
     # CarParamsPersistent, so this also works offroad once the car has been identified once.
     brand = ui_state.CP.brand if ui_state.CP is not None else ""
     oplong = ui_state.CP.openpilotLongitudinalControl if ui_state.CP is not None else False
-    lon_caps = read_caps(ui_state.params, ui_state.CP.carFingerprint) if ui_state.CP is not None else Caps.UNKNOWN
+    lon_caps = read_caps(ui_state.params, ui_state.CP)
     is_metric = ui_state.params.get_bool("IsMetric")
     if lon_caps == self._lon_caps and brand == self._brand and oplong == self._openpilot_longitudinal_control and is_metric == self._is_metric:
       return

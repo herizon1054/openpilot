@@ -751,3 +751,11 @@ msgstr ""
 #: dragonpilot/settings/core-feat.lon.mode.py
 msgid "Only openpilot longitudinal control is supported on this car, the built-in ACC cannot be used."
 msgstr ""
+
+#: dragonpilot/settings/core-feat.lon.mode.py
+msgid "Start the car once so it can be identified, then the available modes are shown here."
+msgstr ""
+
+#: dragonpilot/settings/core-feat.lon.mode.py
+msgid "No car yet"
+msgstr ""
