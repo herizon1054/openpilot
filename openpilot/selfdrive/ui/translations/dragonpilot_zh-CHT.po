@@ -764,38 +764,38 @@ msgstr "裝置"
 msgid "Device and system"
 msgstr "裝置與系統"
 
-#: dragonpilot/settings/core-feat.lon.mode.py
+#: dragonpilot/settings/openpilot.developer.py
 msgid "Longitudinal Mode"
 msgstr "縱向模式"
 
-#: dragonpilot/settings/core-feat.lon.mode.py
+#: dragonpilot/settings/openpilot.developer.py
 msgid "Who controls gas and brake. Steering always runs through openpilot.<br>Stock: the car's built-in ACC.<br>OP Long: openpilot longitudinal control.<br>This car defaults to Stock. <b>WARNING: openpilot longitudinal is in alpha for this car and may disable Automatic Emergency Braking (AEB).</b>"
 msgstr "選擇由誰控制油門與煞車，方向盤一律由 openpilot 控制。<br>原車縱向：使用車輛原廠 ACC。<br>OP 縱向：由 openpilot 控制油門與煞車。<br>此車型預設為原車縱向。<b>警告：此車型的 openpilot 縱向仍為 Alpha 階段，啟用後可能停用自動緊急煞車（AEB）。</b>"
 
-#: dragonpilot/settings/core-feat.lon.mode.py
+#: dragonpilot/settings/openpilot.developer.py
 msgid "Who controls gas and brake. Steering always runs through openpilot.<br>Stock: the car's built-in ACC.<br>OP Long: openpilot longitudinal control.<br>This car defaults to openpilot."
 msgstr "選擇由誰控制油門與煞車，方向盤一律由 openpilot 控制。<br>原車縱向：使用車輛原廠 ACC。<br>OP 縱向：由 openpilot 控制油門與煞車。<br>此車型預設為 openpilot 縱向。"
 
-#: dragonpilot/settings/core-feat.lon.mode.py
+#: dragonpilot/settings/openpilot.developer.py
 msgid "Stock ACC"
 msgstr "原車縱向"
 
-#: dragonpilot/settings/core-feat.lon.mode.py
+#: dragonpilot/settings/openpilot.developer.py
 msgid "OP Long"
 msgstr "OP 縱向"
 
-#: dragonpilot/settings/core-feat.lon.mode.py
+#: dragonpilot/settings/openpilot.developer.py
 msgid "openpilot longitudinal control is not supported on this car, the built-in ACC handles gas and brake."
 msgstr "此車型不支援 openpilot 縱向控制，油門與煞車由原廠 ACC 控制。"
 
-#: dragonpilot/settings/core-feat.lon.mode.py
+#: dragonpilot/settings/openpilot.developer.py
 msgid "Only openpilot longitudinal control is supported on this car, the built-in ACC cannot be used."
 msgstr "此車型僅支援 openpilot 縱向控制，無法使用原廠 ACC。"
 
-#: dragonpilot/settings/core-feat.lon.mode.py
+#: dragonpilot/settings/openpilot.developer.py
 msgid "Start the car once so it can be identified, then the available modes are shown here."
 msgstr "請先發動車輛一次，辨識到車型後，這裡會顯示可用的縱向模式。"
 
-#: dragonpilot/settings/core-feat.lon.mode.py
+#: dragonpilot/settings/openpilot.developer.py
 msgid "No car yet"
 msgstr "待辨識車型"

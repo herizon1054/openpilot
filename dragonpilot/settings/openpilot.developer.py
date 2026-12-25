@@ -4,7 +4,7 @@ Mirror of upstream openpilot's DeveloperLayout settings for the dashy web UI.
 See openpilot.toggles.py for the rationale (DASHY-gated, no param_type, etc.).
 
 Notes:
-- AlphaLongitudinalEnabled is shown as Longitudinal Mode instead (core-feat.lon.mode.py).
+- AlphaLongitudinalEnabled is shown as Longitudinal Mode instead (end of this file).
 - JoystickDebugMode / LongitudinalManeuverMode are
   hidden on release builds in the device UI (DeveloperLayout._update_toggles).
   Mirror them with `condition: "DASHY and not IS_RELEASE"` so release-branch
@@ -79,5 +79,64 @@ ITEMS = [
     "section": _SEC, "key": "dp_dev_last_log", "type": "text_display_item",
     "title": lambda: tr("Last Errors"),
     "condition": _DASHY,
+  },
+
+  # dp - Longitudinal Mode, one entry per dp_lon_mode_caps (see selfdrive/controls/lib/lon_mode.py):
+  #   0 no car identified yet, 1 stock only, 2 openpilot only, 3 both / default stock, 4 both / default openpilot
+  # Alpha cars (3) use the upstream param directly, so the mici developer toggle always agrees; index 0/1
+  # maps onto its BOOL. "fixed" items only display. Keep the texts in sync with lon_mode_item.py (tici/tizi).
+  {
+    "section": _SEC,
+    "key": "AlphaLongitudinalEnabled",
+    "needs_restart": True,
+    "blocked_when_engaged": True,
+    "type": "text_spin_button_item",
+    "title": lambda: tr("Longitudinal Mode"),
+    "description": lambda: tr("Who controls gas and brake. Steering always runs through openpilot.<br>Stock: the car's built-in ACC.<br>OP Long: openpilot longitudinal control.<br>This car defaults to Stock. <b>WARNING: openpilot longitudinal is in alpha for this car and may disable Automatic Emergency Braking (AEB).</b>"),
+    "options": [lambda: tr("Stock ACC"), lambda: tr("OP Long")],
+    "default": "0",
+    "condition": "DASHY and dpLonCaps == 3",
+  },
+  {
+    "section": _SEC,
+    "key": "dp_lon_mode",
+    "needs_restart": True,
+    "blocked_when_engaged": True,
+    "type": "text_spin_button_item",
+    "title": lambda: tr("Longitudinal Mode"),
+    "description": lambda: tr("Who controls gas and brake. Steering always runs through openpilot.<br>Stock: the car's built-in ACC.<br>OP Long: openpilot longitudinal control.<br>This car defaults to openpilot."),
+    "options": [lambda: tr("Stock ACC"), lambda: tr("OP Long")],
+    "default": "1",
+    "condition": "DASHY and dpLonCaps == 4",
+  },
+  {
+    "section": _SEC,
+    "key": "dp_lon_mode_stock_only",
+    "type": "text_spin_button_item",
+    "title": lambda: tr("Longitudinal Mode"),
+    "description": lambda: tr("openpilot longitudinal control is not supported on this car, the built-in ACC handles gas and brake."),
+    "options": [lambda: tr("Stock ACC")],
+    "condition": "DASHY and dpLonCaps == 1",
+    "fixed": True,
+  },
+  {
+    "section": _SEC,
+    "key": "dp_lon_mode_openpilot_only",
+    "type": "text_spin_button_item",
+    "title": lambda: tr("Longitudinal Mode"),
+    "description": lambda: tr("Only openpilot longitudinal control is supported on this car, the built-in ACC cannot be used."),
+    "options": [lambda: tr("OP Long")],
+    "condition": "DASHY and dpLonCaps == 2",
+    "fixed": True,
+  },
+  {
+    "section": _SEC,
+    "key": "dp_lon_mode_unknown",
+    "type": "text_spin_button_item",
+    "title": lambda: tr("Longitudinal Mode"),
+    "description": lambda: tr("Start the car once so it can be identified, then the available modes are shown here."),
+    "options": [lambda: tr("No car yet")],
+    "condition": "DASHY and dpLonCaps == 0",
+    "fixed": True,
   },
 ]

@@ -2,7 +2,7 @@
 dp - "Longitudinal Mode" on the tici/tizi Developer page: stock ACC or openpilot longitudinal.
 
 What is offered depends on the car, see dragonpilot/selfdrive/controls/lib/lon_mode.py. dashy shows the
-same setting from dragonpilot/settings/core-feat.lon.mode.py; keep the texts of both in sync.
+same setting from dragonpilot/settings/openpilot.developer.py; keep the texts of both in sync.
 """
 from collections.abc import Callable
 

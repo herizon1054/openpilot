@@ -72,6 +72,9 @@ class TestDashyEndpoints(OpenpilotTestCase):
     assert [it["key"] for it in items(server_factory(car_brand="toyota", op_long=True))] == ["dp_lon_mode"]
     assert [it["key"] for it in items(server_factory(car_brand="mazda", op_long=False))] == ["dp_lon_mode_stock_only"]
 
+    dev = next(sec for sec in server_factory().get_json("/api/settings")["settings"] if sec["title"] == "Developer")
+    assert dev["settings"][-1]["key"] == "dp_lon_mode"  # last entry
+
     from dragonpilot.dashy.dashy_server.params_util import eval_condition
     from dragonpilot.settings import SETTINGS
     declared = [it for sec in SETTINGS for it in sec["settings"] if it["key"].startswith(("dp_lon_mode", "AlphaLong"))]

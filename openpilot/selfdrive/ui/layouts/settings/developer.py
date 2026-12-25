@@ -91,7 +91,6 @@ class DeveloperLayout(Widget):
     self._on_enable_ui_debug(self._params.get_bool("ShowDebugInfo"))
 
     self._scroller = Scroller([
-      self._lon_mode.item,
       self._adb_toggle,
       self._ssh_toggle,
       self._ssh_keys,
@@ -100,6 +99,7 @@ class DeveloperLayout(Widget):
       self._lat_maneuver_toggle,
       self._ui_debug_toggle,
       button_item(lambda: tr("Show Last Errors"), lambda: tr("Show"), callback=self._on_show_last_errors),
+      self._lon_mode.item,
     ], line_separator=True, spacing=0)
 
     # Toggles should be not available to change in onroad state
