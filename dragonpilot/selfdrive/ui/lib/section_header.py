@@ -14,7 +14,7 @@ from openpilot.system.ui.lib.application import gui_app, FontWeight
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.widgets import Widget
 
-HEADER_HEIGHT = 144  # band = 144 - 30 - 10 = 104
+HEADER_HEIGHT = 154  # band = 154 - 30 - 10 = 114
 BAND_MARGIN_TOP = 30
 BAND_MARGIN_BOTTOM = 10
 BAND_ALPHA = 60
@@ -56,7 +56,7 @@ def _draw_icon(icon: str | None, cx: float, cy: float, color: rl.Color) -> None:
     return
 
   # double-headed arrow: left-right for steering, up-down for gas/brake
-  half, head, thick = 30, 15, 8
+  half, head, thick = 33, 16, 8
   def p(along: float, across: float) -> rl.Vector2:
     return rl.Vector2(cx + along, cy + across) if icon == "horizontal" else rl.Vector2(cx + across, cy + along)
 
