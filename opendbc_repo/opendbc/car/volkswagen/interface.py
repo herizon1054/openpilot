@@ -130,7 +130,7 @@ class CarInterface(CarInterfaceBase):
       ret.longitudinalActuatorDelay = 0.3
     else:
       ret.alphaLongitudinalAvailable = ret.networkLocation == NetworkLocation.gateway or docs
-      if alpha_long:
+      if alpha_long and ret.alphaLongitudinalAvailable:  # dp - never on a camera harness
         ret.openpilotLongitudinalControl = True
         safety_configs[0].safetyParam |= VolkswagenSafetyFlags.LONG_CONTROL.value
         if ret.transmissionType == TransmissionType.manual:

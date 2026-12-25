@@ -104,6 +104,9 @@ def _build_param_setting_map():
       # allowlist.
       if setting.get('type') == 'action_item':
         continue
+      # display-only, there is no param behind the key
+      if setting.get('fixed'):
+        continue
       out[key] = setting
   return out
 
@@ -138,6 +141,8 @@ def _get_setting_value(params, setting):
   key = setting['key']
   setting_type = setting['type']
   default = setting.get('default', 0)
+  if setting.get('fixed'):
+    return int(default)
 
   try:
     if setting_type == 'toggle_item':

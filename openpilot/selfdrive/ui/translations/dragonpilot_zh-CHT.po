@@ -336,14 +336,6 @@ msgstr "前車"
 msgid "Lead Stats Panel"
 msgstr "前車統計面板"
 
-#: dragonpilot/settings/brand-honda-nidec-stock-long.py
-msgid "Let the Honda Nidec ACC handle gas and brake instead of openpilot. Lateral control (steering) still runs through openpilot."
-msgstr "由 Honda Nidec 原廠 ACC 控制油門和煞車，而非 openpilot。橫向控制（轉向）仍由 openpilot 負責。"
-
-#: dragonpilot/settings/brand-toyota-stock-lon.py
-msgid "Let the car's built-in ACC handle gas and brake instead of openpilot. Lateral control (steering) still runs through openpilot."
-msgstr "由車輛內建的 ACC 控制油門和煞車，而非 openpilot。橫向控制（轉向）仍由 openpilot 負責。"
-
 #: dragonpilot/settings/openpilot.developer.py
 msgid "Longitudinal Maneuver Mode"
 msgstr "縱向操作模式"
@@ -580,14 +572,6 @@ msgstr "使用外部雷達"
 msgid "Use Metric System"
 msgstr "使用公制"
 
-#: dragonpilot/settings/brand-honda-nidec-stock-long.py
-msgid "Use Stock Longitudinal (Nidec)"
-msgstr "使用原廠縱向控制 (Nidec)"
-
-#: dragonpilot/settings/brand-toyota-stock-lon.py
-msgid "Use Stock Longitudinal Control"
-msgstr "使用原廠縱向控制"
-
 #: js/pages/settings/index.js
 msgid "VEHICLE"
 msgstr "車輛"
@@ -779,3 +763,31 @@ msgstr "裝置"
 #: dragonpilot/selfdrive/ui/lib/section_header.py
 msgid "Device and system"
 msgstr "裝置與系統"
+
+#: dragonpilot/settings/core-feat.lon.mode.py
+msgid "Longitudinal Mode"
+msgstr "縱向模式"
+
+#: dragonpilot/settings/core-feat.lon.mode.py
+msgid "Who controls gas and brake. Steering always runs through openpilot.<br>Stock: the car's built-in ACC.<br>OP Long: openpilot longitudinal control.<br>This car defaults to Stock. <b>WARNING: openpilot longitudinal is in alpha for this car and may disable Automatic Emergency Braking (AEB).</b>"
+msgstr "選擇由誰控制油門與煞車，方向盤一律由 openpilot 控制。<br>原車縱向：使用車輛原廠 ACC。<br>OP 縱向：由 openpilot 控制油門與煞車。<br>此車型預設為原車縱向。<b>警告：此車型的 openpilot 縱向仍為 Alpha 階段，啟用後可能停用自動緊急煞車（AEB）。</b>"
+
+#: dragonpilot/settings/core-feat.lon.mode.py
+msgid "Who controls gas and brake. Steering always runs through openpilot.<br>Stock: the car's built-in ACC.<br>OP Long: openpilot longitudinal control.<br>This car defaults to openpilot."
+msgstr "選擇由誰控制油門與煞車，方向盤一律由 openpilot 控制。<br>原車縱向：使用車輛原廠 ACC。<br>OP 縱向：由 openpilot 控制油門與煞車。<br>此車型預設為 openpilot 縱向。"
+
+#: dragonpilot/settings/core-feat.lon.mode.py
+msgid "Stock ACC"
+msgstr "原車縱向"
+
+#: dragonpilot/settings/core-feat.lon.mode.py
+msgid "OP Long"
+msgstr "OP 縱向"
+
+#: dragonpilot/settings/core-feat.lon.mode.py
+msgid "openpilot longitudinal control is not supported on this car, the built-in ACC handles gas and brake."
+msgstr "此車型不支援 openpilot 縱向控制，油門與煞車由原廠 ACC 控制。"
+
+#: dragonpilot/settings/core-feat.lon.mode.py
+msgid "Only openpilot longitudinal control is supported on this car, the built-in ACC cannot be used."
+msgstr "此車型僅支援 openpilot 縱向控制，無法使用原廠 ACC。"

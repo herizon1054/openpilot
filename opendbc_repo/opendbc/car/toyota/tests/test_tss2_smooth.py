@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from opendbc.car.dp_params import DP_CAR
+from opendbc.car.dp_params import DP_CAR, DP_LON_MODE
 from opendbc.car.toyota.carcontroller import get_long_tune
 from opendbc.car.toyota.interface import CarInterface
 from opendbc.car.toyota.values import CAR, CarControllerParams, ToyotaFlags
@@ -13,12 +13,12 @@ SMOOTH_KI = ([0., 3., 5., 10., 25., 36.], [0.46, 0.46, 0.31, 0.22, 0.20, 0.19])
 
 def _get_cp(candidate, smooth, stock_lon=False):
   DP_CAR["dp_toyota_tss2_smooth"] = smooth
-  DP_CAR["dp_toyota_stock_lon"] = stock_lon
+  DP_LON_MODE.reset(stock=stock_lon)
   try:
     return CarInterface.get_params(candidate, {i: {} for i in range(8)}, [], alpha_long=False, is_release=False, docs=False)
   finally:
     DP_CAR.pop("dp_toyota_tss2_smooth", None)
-    DP_CAR.pop("dp_toyota_stock_lon", None)
+    DP_LON_MODE.reset()
 
 
 @pytest.mark.parametrize("candidate, smooth, stock_lon, expected", [

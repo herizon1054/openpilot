@@ -27,7 +27,9 @@ from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog
 from openpilot.common.hardware import HARDWARE
 from openpilot.common.constants import CV
+from openpilot.selfdrive.ui.layouts.settings.developer import DESCRIPTIONS as DEVELOPER_DESCRIPTIONS
 from dragonpilot.settings import SETTINGS, extract_depends_on_refs
+from dragonpilot.selfdrive.controls.lib.lon_mode import ALPHA_PARAM, MODE_PARAM, Caps, LonMode, read_caps
 
 LITE = os.getenv("LITE") is not None
 MICI = HARDWARE.get_device_type() == "mici"
@@ -51,10 +53,12 @@ class DragonpilotLayout(Widget):
     }
 
     self._openpilot_longitudinal_control = False
+    self._lon_caps = Caps.UNKNOWN
     self._is_metric = ui_state.params.get_bool("IsMetric")
     if ui_state.CP is not None:
       self._brand = ui_state.CP.brand
       self._openpilot_longitudinal_control = ui_state.CP.openpilotLongitudinalControl
+      self._lon_caps = read_caps(ui_state.params, ui_state.CP.carFingerprint)
 
     self._load_settings()
 
@@ -94,7 +98,8 @@ class DragonpilotLayout(Widget):
     if not condition:
       return True
 
-    context = {"LITE": LITE, "MICI": MICI, "brand": self._brand, "openpilotLongitudinalControl": self._openpilot_longitudinal_control}
+    context = {"LITE": LITE, "MICI": MICI, "brand": self._brand, "openpilotLongitudinalControl": self._openpilot_longitudinal_control,
+               "dpLonCaps": self._lon_caps}
 
     try:
       return eval(condition, context)
@@ -162,16 +167,17 @@ class DragonpilotLayout(Widget):
     if setting.get("description"):
       args["description"] = setting["description"]
 
-    param_name = setting.get("param_name") or key
+    # "fixed" items only display their single option, there is no param behind them
+    param_name = None if setting.get("fixed") else setting.get("param_name") or key
 
     # Handle initial values
     if item_type == "toggle_item":
       args["initial_state"] = ui_state.params.get_bool(param_name)
     else:
-      raw_val = ui_state.params.get(param_name)
+      raw_val = ui_state.params.get(param_name) if param_name else None
       initial_val = raw_val.decode() if isinstance(raw_val, bytes) else raw_val
       if initial_val is None:
-        initial_val = setting.get("default")
+        initial_val = setting.get("default", 0)
 
       if item_type == "double_spin_button_item":
         args["initial_value"] = float(initial_val)
@@ -183,6 +189,9 @@ class DragonpilotLayout(Widget):
     # Initial enabled state from depends_on
     if "depends_on" in setting:
       args["enabled"] = self._eval_depends_on(setting["depends_on"])
+
+    elif setting.get("blocked_when_engaged"):
+      args["enabled"] = lambda: not ui_state.engaged
 
     # Handle callback creation
     primary_action = None
@@ -247,10 +256,42 @@ class DragonpilotLayout(Widget):
         "default": setting.get("default")
       }
 
+  def _apply_lon_mode(self):
+    ui_state.params.put_bool("OnroadCycleRequested", True, block=True)
+    ui_state.update_params()
+
+  def _on_lon_mode(self, mode: int):
+    """dp - stock / openpilot longitudinal on cars that default to openpilot."""
+    ui_state.params.put(MODE_PARAM, int(mode), block=True)
+    self._apply_lon_mode()
+
+  def _on_alpha_lon_mode(self, mode: int):
+    """dp - stock / openpilot longitudinal on alpha cars. Confirm first: it may disable AEB."""
+    if mode != LonMode.OPENPILOT:
+      ui_state.params.put_bool(ALPHA_PARAM, False, block=True)
+      self._apply_lon_mode()
+      return
+
+    # keep showing stock until confirmed
+    action = self._toggles[ALPHA_PARAM].action_item
+    action.set_index(LonMode.STOCK)
+
+    def confirm_callback(result: DialogResult):
+      # may have been engaged while the dialog was open
+      if result == DialogResult.CONFIRM and not ui_state.engaged:
+        action.set_index(LonMode.OPENPILOT)
+        ui_state.params.put_bool(ALPHA_PARAM, True, block=True)
+        self._apply_lon_mode()
+
+    content = (f"<h1>{tr('openpilot Longitudinal Control (Alpha)')}</h1><br>" +
+               f"<p>{tr(DEVELOPER_DESCRIPTIONS['alpha_longitudinal'])}</p>")
+    gui_app.push_widget(ConfirmDialog(content, tr("Enable"), rich=True, callback=confirm_callback))
+
   def _reset_dp_conf(self):
     def reset_dp_conf(result: int):
       if result != DialogResult.CONFIRM:
         return
+      ui_state.params.remove(ALPHA_PARAM)  # longitudinal mode of alpha cars, not a dp_* param
       ui_state.params.put_bool("dp_dev_reset_conf", True)
       ui_state.params.put_bool("DoReboot", True)
 
@@ -264,11 +305,13 @@ class DragonpilotLayout(Widget):
     # CarParamsPersistent, so this also works offroad once the car has been identified once.
     brand = ui_state.CP.brand if ui_state.CP is not None else ""
     oplong = ui_state.CP.openpilotLongitudinalControl if ui_state.CP is not None else False
+    lon_caps = read_caps(ui_state.params, ui_state.CP.carFingerprint) if ui_state.CP is not None else Caps.UNKNOWN
     is_metric = ui_state.params.get_bool("IsMetric")
-    if brand == self._brand and oplong == self._openpilot_longitudinal_control and is_metric == self._is_metric:
+    if lon_caps == self._lon_caps and brand == self._brand and oplong == self._openpilot_longitudinal_control and is_metric == self._is_metric:
       return
     self._brand = brand
     self._openpilot_longitudinal_control = oplong
+    self._lon_caps = lon_caps
     self._is_metric = is_metric
     self._toggles = {}
     self._toggle_metadata = {}
@@ -301,6 +344,8 @@ class DragonpilotLayout(Widget):
         if raw_val is not None:
           if isinstance(raw_val, bytes):
             val_str = raw_val.decode()
+          elif isinstance(raw_val, bool):
+            val_str = str(int(raw_val))
           else:
             val_str = str(raw_val)
         elif default is not None:

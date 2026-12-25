@@ -4,7 +4,8 @@ Mirror of upstream openpilot's DeveloperLayout settings for the dashy web UI.
 See openpilot.toggles.py for the rationale (DASHY-gated, no param_type, etc.).
 
 Notes:
-- AlphaLongitudinalEnabled / JoystickDebugMode / LongitudinalManeuverMode are
+- AlphaLongitudinalEnabled is shown as Longitudinal Mode instead (core-feat.lon.mode.py).
+- JoystickDebugMode / LongitudinalManeuverMode are
   hidden on release builds in the device UI (DeveloperLayout._update_toggles).
   Mirror them with `condition: "DASHY and not IS_RELEASE"` so release-branch
   dashy hides them too.
@@ -43,12 +44,6 @@ ITEMS = [
   {
     "section": _SEC, "key": "LongitudinalManeuverMode", "type": "toggle_item",
     "title": lambda: tr("Longitudinal Maneuver Mode"),
-    "condition": _DASHY_ALPHA,
-  },
-  {
-    "section": _SEC, "key": "AlphaLongitudinalEnabled", "type": "toggle_item",
-    "title": lambda: tr("openpilot Longitudinal Control (Alpha)"),
-    "description": lambda: tr(_DEV_DESC["alpha_longitudinal"]),
     "condition": _DASHY_ALPHA,
   },
   {

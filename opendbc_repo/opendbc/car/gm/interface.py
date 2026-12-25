@@ -112,7 +112,8 @@ class CarInterface(CarInterfaceBase):
       # Tuning for experimental long
       ret.longitudinalTuning.kiV = [2.0, 1.5]
 
-      if alpha_long:
+      # dp - only where it is really available: SDGM_CAR/ALT_ACCS have no working openpilot longitudinal
+      if alpha_long and candidate not in (SDGM_CAR | ALT_ACCS):
         ret.pcmCruise = False
         ret.openpilotLongitudinalControl = True
         ret.safetyConfigs[0].safetyParam |= GMSafetyFlags.HW_CAM_LONG.value

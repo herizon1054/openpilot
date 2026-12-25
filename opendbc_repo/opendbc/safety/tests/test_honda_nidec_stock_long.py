@@ -2,7 +2,7 @@
 """
 Tests for the dp Honda Nidec stock-longitudinal feature.
 
-When `dp_honda_nidec_stock_long` is set:
+When the dp longitudinal mode (dp_lon_mode) is set to stock:
 - python: honda/interface.py flips `openpilotLongitudinalControl` to False and
           sets the `HondaSafetyFlags.NIDEC_STOCK_LONG` (= 32) safety param.
 - panda:  honda.h reads `HONDA_PARAM_NIDEC_STOCK_LONG` and switches the TX

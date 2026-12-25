@@ -26,6 +26,7 @@ from openpilot.selfdrive.car.cruise import VCruiseHelper
 from opendbc.car.dp_params import DP_CAR, DP_CAR_PARAMS_KEYS
 from opendbc.safety import ALTERNATIVE_EXPERIENCE
 from opendbc.car.toyota.values import ToyotaFlags
+from dragonpilot.selfdrive.controls.lib.lon_mode import LonModeResolver
 
 # dp - opview Auto Hold: paused state auto-resumes above this speed (m/s, 30 km/h)
 OPVIEW_AUTO_HOLD_RESUME_SPEED = 30 * 1000 / 3600
@@ -116,7 +117,8 @@ class Car:
         if len(can.can) > 0:
           break
 
-      alpha_long_allowed = self.params.get_bool("AlphaLongitudinalEnabled")
+      # dp - stock / openpilot longitudinal, chosen per car
+      lon_mode = LonModeResolver(self.params)
       num_pandas = len(messaging.recv_one_retry(self.sm.sock['pandaStates']).pandaStates)
 
       cached_params = None
@@ -125,9 +127,10 @@ class Car:
         with car.CarParams.from_bytes(cached_params_raw) as _cached_params:
           cached_params = _cached_params
 
-      self.CI = get_car(*self.can_callbacks, obd_callback(self.params), alpha_long_allowed, is_release, num_pandas, cached_params)
+      self.CI = get_car(*self.can_callbacks, obd_callback(self.params), lon_mode.resolve, is_release, num_pandas, cached_params)
       self.RI = interfaces[self.CI.CP.carFingerprint].RadarInterface(self.CI.CP)
       self.CP = self.CI.CP
+      lon_mode.publish(self.CP)
 
       # continue onto next fingerprinting step in pandad
       self.params.put_bool("FirmwareQueryDone", True, block=True)

@@ -64,6 +64,29 @@ class TestDashyEndpoints(OpenpilotTestCase):
     server.post_json(f"/api/settings/params/{key}", {"value": True})
     assert server.poll_param("OnroadCycleRequested", True) is True
 
+  def test_lon_mode(self, server_factory):  # noqa: F811
+    def items(srv):
+      return [it for sec in srv.get_json("/api/settings")["settings"] for it in sec["settings"] if it["key"].startswith(("dp_lon_mode", "AlphaLong"))]
+
+    car = {"dp_lon_mode_car": ""}  # helpers' CarParams have no fingerprint: caps are unknown
+    assert items(server_factory(params=car | {"dp_lon_mode_caps": 3})) == []
+
+    from dragonpilot.dashy.dashy_server.params_util import eval_condition
+    from dragonpilot.settings import SETTINGS
+    declared = [it for sec in SETTINGS for it in sec["settings"] if it["key"].startswith(("dp_lon_mode", "AlphaLong"))]
+    shown = {caps: [len(it["options"]) for it in declared if eval_condition(it["condition"], {"dpLonCaps": caps})] for caps in range(5)}
+    assert shown == {0: [], 1: [1], 2: [1], 3: [2], 4: [2]}
+
+    srv = server_factory(params={"IsEngaged": True})
+    assert srv.post_json("/api/settings/params/dp_lon_mode", {"value": 1})[0] == 409
+    assert srv.param("OnroadCycleRequested") is False
+    assert srv.post_json("/api/settings/params/dp_lon_mode_stock_only", {"value": 0})[0] == 403
+    srv = server_factory()
+    assert srv.post_json("/api/settings/params/dp_lon_mode", {"value": 0})[0] == 200
+    assert srv.post_json("/api/settings/params/AlphaLongitudinalEnabled", {"value": 1})[0] == 200
+    assert srv.poll_json("/api/settings/params/AlphaLongitudinalEnabled", lambda d: d["value"] == 1)["value"] == 1
+    assert srv.poll_param("OnroadCycleRequested", True) is True
+
   def test_files_listing_and_traversal_blocked(self, server):  # noqa: F811
     names = [f["name"] for f in server.get_json("/api/files?path=/")["files"]]
     assert "drive1.txt" in names and "drive2.txt" in names

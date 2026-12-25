@@ -1,16 +1,1 @@
-from dragonpilot.settings import tr
-
-ITEMS = [
-  {
-    "section": "Honda",
-    "key": "dp_honda_nidec_stock_long",
-    "needs_restart": True,
-    "type": "toggle_item",
-    "title": lambda: tr("Use Stock Longitudinal (Nidec)"),
-    "description": lambda: tr("Let the Honda Nidec ACC handle gas and brake instead of openpilot. Lateral control (steering) still runs through openpilot."),
-    "flags": "PERSISTENT",
-    "param_type": "BOOL",
-    "default": "0",
-    "car_param": True,
-  },
-]
+ITEMS = []  # replaced by core-feat.lon.mode.py (dp_lon_mode); kept empty so overwriting an existing checkout drops the old toggle

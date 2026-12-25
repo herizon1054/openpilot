@@ -99,6 +99,10 @@ _KNOWN_ITEM_KEYS = _UI_REQUIRED_KEYS | {
   # (no params_keys.h entry), filled by its consumer instead of get_bool.
   # Consumed by generate_dp_params.py, ignored here.
   "synthetic",
+  # Display-only spinner with no param behind it (dp_lon_mode on cars with a single option).
+  "fixed",
+  # Refuse changes while engaged: needs_restart would cycle openpilot mid-drive.
+  "blocked_when_engaged",
 }
 
 

@@ -177,14 +177,6 @@ msgstr ""
 msgid "min"
 msgstr ""
 
-#: dragonpilot/settings/brand-toyota-stock-lon.py
-msgid "Use Stock Longitudinal Control"
-msgstr ""
-
-#: dragonpilot/settings/brand-toyota-stock-lon.py
-msgid "Let the car's built-in ACC handle gas and brake instead of openpilot. Lateral control (steering) still runs through openpilot."
-msgstr ""
-
 #: dragonpilot/settings/brand-vag-a0-sng.py
 msgid "Enable Stop-and-Go on A0 Platform"
 msgstr ""
@@ -207,14 +199,6 @@ msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.apm.py
 msgid "Departure only: after a full stop, switches personality to \"Aggressive\" while departing below 5 km/h, then restores your selected personality."
-msgstr ""
-
-#: dragonpilot/settings/brand-honda-nidec-stock-long.py
-msgid "Use Stock Longitudinal (Nidec)"
-msgstr ""
-
-#: dragonpilot/settings/brand-honda-nidec-stock-long.py
-msgid "Let the Honda Nidec ACC handle gas and brake instead of openpilot. Lateral control (steering) still runs through openpilot."
 msgstr ""
 
 #: dragonpilot/settings/min-feat.dev.dashy-v2.py
@@ -738,4 +722,32 @@ msgstr ""
 
 #: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
 msgid "disengage to enable force offroad"
+msgstr ""
+
+#: dragonpilot/settings/core-feat.lon.mode.py
+msgid "Longitudinal Mode"
+msgstr ""
+
+#: dragonpilot/settings/core-feat.lon.mode.py
+msgid "Who controls gas and brake. Steering always runs through openpilot.<br>Stock: the car's built-in ACC.<br>OP Long: openpilot longitudinal control.<br>This car defaults to Stock. <b>WARNING: openpilot longitudinal is in alpha for this car and may disable Automatic Emergency Braking (AEB).</b>"
+msgstr ""
+
+#: dragonpilot/settings/core-feat.lon.mode.py
+msgid "Who controls gas and brake. Steering always runs through openpilot.<br>Stock: the car's built-in ACC.<br>OP Long: openpilot longitudinal control.<br>This car defaults to openpilot."
+msgstr ""
+
+#: dragonpilot/settings/core-feat.lon.mode.py
+msgid "Stock ACC"
+msgstr ""
+
+#: dragonpilot/settings/core-feat.lon.mode.py
+msgid "OP Long"
+msgstr ""
+
+#: dragonpilot/settings/core-feat.lon.mode.py
+msgid "openpilot longitudinal control is not supported on this car, the built-in ACC handles gas and brake."
+msgstr ""
+
+#: dragonpilot/settings/core-feat.lon.mode.py
+msgid "Only openpilot longitudinal control is supported on this car, the built-in ACC cannot be used."
 msgstr ""

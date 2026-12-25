@@ -150,13 +150,11 @@ class CarInterface(CarInterfaceBase):
                                         bool(ret.flags & ToyotaFlags.DISABLE_RADAR.value)) or \
       sdsu_active or dsu_bypass
 
-    # dp - imported here rather than at the top so this feature's whole footprint in this
-    # upstream file is one hunk: dropping the feature drops the import with it, and the
-    # other toyota features that patch this function never conflict on a shared import.
-    from opendbc.car.dp_params import DP_CAR
-    if DP_CAR["dp_toyota_stock_lon"]:
+    # dp - longitudinal mode: stock ACC on cars that default to openpilot longitudinal.
+    # Alpha cars don't need this, their stock mode is simply alpha_long=False.
+    from opendbc.car.dp_params import DP_LON_MODE
+    if ret.openpilotLongitudinalControl and not ret.alphaLongitudinalAvailable and DP_LON_MODE.use_stock():
       ret.openpilotLongitudinalControl = False
-      ret.alphaLongitudinalAvailable = False
 
     ret.autoResumeSng = ret.openpilotLongitudinalControl
 
