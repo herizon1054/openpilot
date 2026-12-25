@@ -673,6 +673,10 @@ class TextSpinBoxAction(BaseSpinBoxAction):
   def set_index(self, index: int):
     self._current_index = max(0, min(len(self._options) - 1, index))
 
+  def set_options(self, options: list[str], index: int):
+    self._options = options
+    self.set_index(index)
+
   def get_index(self) -> int:
     return self._current_index
 

@@ -6,6 +6,7 @@ from openpilot.system.ui.widgets.list_view import toggle_item, button_item
 from openpilot.system.ui.widgets.scroller_tici import Scroller
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.lib.multilang import tr, tr_noop
+from dragonpilot.selfdrive.ui.layouts.settings.lon_mode_item import LonModeItem
 
 # rick - for show error logs
 from openpilot.system.ui.widgets.html_render import HtmlModal
@@ -78,6 +79,9 @@ class DeveloperLayout(Widget):
       callback=self._on_lat_maneuver_mode,
     )
 
+    # dp - replaces the alpha longitudinal toggle, for every car
+    self._lon_mode = LonModeItem(lambda: tr(DESCRIPTIONS["alpha_longitudinal"]))
+
     self._ui_debug_toggle = toggle_item(
       lambda: tr("UI Debug Mode"),
       description="",
@@ -87,6 +91,7 @@ class DeveloperLayout(Widget):
     self._on_enable_ui_debug(self._params.get_bool("ShowDebugInfo"))
 
     self._scroller = Scroller([
+      self._lon_mode.item,
       self._adb_toggle,
       self._ssh_toggle,
       self._ssh_keys,
@@ -110,6 +115,7 @@ class DeveloperLayout(Widget):
 
   def _update_toggles(self):
     ui_state.update_params()
+    self._lon_mode.refresh()
 
     # Hide non-release toggles on release builds
     for item in (self._joystick_toggle, self._long_maneuver_toggle, self._lat_maneuver_toggle):

@@ -75,7 +75,7 @@ class TestDashyEndpoints(OpenpilotTestCase):
     from dragonpilot.dashy.dashy_server.params_util import eval_condition
     from dragonpilot.settings import SETTINGS
     declared = [it for sec in SETTINGS for it in sec["settings"] if it["key"].startswith(("dp_lon_mode", "AlphaLong"))]
-    shown = {caps: [len(it["options"]) for it in declared if eval_condition(it["condition"], {"dpLonCaps": caps})] for caps in range(5)}
+    shown = {caps: [len(it["options"]) for it in declared if eval_condition(it["condition"], {"DASHY": True, "dpLonCaps": caps})] for caps in range(5)}
     assert shown == {0: [1], 1: [1], 2: [1], 3: [2], 4: [2]}
 
     srv = server_factory(params={"IsEngaged": True})
