@@ -4,7 +4,7 @@ Mirror of upstream openpilot's DeveloperLayout settings for the dashy web UI.
 See openpilot.toggles.py for the rationale (DASHY-gated, no param_type, etc.).
 
 Notes:
-- AlphaLongitudinalEnabled is shown as Longitudinal Mode instead (end of this file).
+- AlphaLongitudinalEnabled is shown as Longitudinal Mode instead (below).
 - JoystickDebugMode / LongitudinalManeuverMode are
   hidden on release builds in the device UI (DeveloperLayout._update_toggles).
   Mirror them with `condition: "DASHY and not IS_RELEASE"` so release-branch
@@ -46,41 +46,6 @@ ITEMS = [
     "title": lambda: tr("Longitudinal Maneuver Mode"),
     "condition": _DASHY_ALPHA,
   },
-  {
-    "section": _SEC, "key": "ShowDebugInfo", "type": "toggle_item",
-    "title": lambda: tr("UI Debug Mode"),
-    "condition": _DASHY,
-  },
-
-  # SSH Keys — typed input + display + clear. github.com fetch lives in the
-  # dashy ssh_key_set action; see dragonpilot/dashy/serverd.py.
-  {
-    "section": _SEC, "key": "GithubUsername", "type": "text_input_item",
-    "title": lambda: tr("GitHub Username (SSH Keys)"),
-    "description": lambda: tr(_DEV_DESC["ssh_key"]),
-    "action": "ssh_key_set",
-    "condition": _DASHY,
-  },
-  {
-    "section": _SEC, "key": "GithubSshKeys", "type": "text_display_item",
-    "title": lambda: tr("Stored SSH Keys"),
-    "condition": _DASHY,
-  },
-  {
-    "section": _SEC, "key": "ssh_key_clear", "type": "action_item",
-    "title": lambda: tr("Clear SSH Keys"),
-    "action": "ssh_key_clear",
-    "condition": _DASHY,
-  },
-
-  # Last error log — read-only display of dp_dev_last_log (already declared by
-  # core-feat/panel). Device side still has the "Show Last Errors" modal button.
-  {
-    "section": _SEC, "key": "dp_dev_last_log", "type": "text_display_item",
-    "title": lambda: tr("Last Errors"),
-    "condition": _DASHY,
-  },
-
   # dp - Longitudinal Mode, one entry per dp_lon_mode_caps (see selfdrive/controls/lib/lon_mode.py):
   #   0 no car identified yet, 1 stock only, 2 openpilot only, 3 both / default stock, 4 both / default openpilot
   # Alpha cars (3) use the upstream param directly, so the mici developer toggle always agrees; index 0/1
@@ -138,5 +103,39 @@ ITEMS = [
     "options": [lambda: tr("No car yet")],
     "condition": "DASHY and dpLonCaps == 0",
     "fixed": True,
+  },
+  {
+    "section": _SEC, "key": "ShowDebugInfo", "type": "toggle_item",
+    "title": lambda: tr("UI Debug Mode"),
+    "condition": _DASHY,
+  },
+
+  # SSH Keys — typed input + display + clear. github.com fetch lives in the
+  # dashy ssh_key_set action; see dragonpilot/dashy/serverd.py.
+  {
+    "section": _SEC, "key": "GithubUsername", "type": "text_input_item",
+    "title": lambda: tr("GitHub Username (SSH Keys)"),
+    "description": lambda: tr(_DEV_DESC["ssh_key"]),
+    "action": "ssh_key_set",
+    "condition": _DASHY,
+  },
+  {
+    "section": _SEC, "key": "GithubSshKeys", "type": "text_display_item",
+    "title": lambda: tr("Stored SSH Keys"),
+    "condition": _DASHY,
+  },
+  {
+    "section": _SEC, "key": "ssh_key_clear", "type": "action_item",
+    "title": lambda: tr("Clear SSH Keys"),
+    "action": "ssh_key_clear",
+    "condition": _DASHY,
+  },
+
+  # Last error log — read-only display of dp_dev_last_log (already declared by
+  # core-feat/panel). Device side still has the "Show Last Errors" modal button.
+  {
+    "section": _SEC, "key": "dp_dev_last_log", "type": "text_display_item",
+    "title": lambda: tr("Last Errors"),
+    "condition": _DASHY,
   },
 ]

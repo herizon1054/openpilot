@@ -97,9 +97,9 @@ class DeveloperLayout(Widget):
       self._joystick_toggle,
       self._long_maneuver_toggle,
       self._lat_maneuver_toggle,
+      self._lon_mode.item,
       self._ui_debug_toggle,
       button_item(lambda: tr("Show Last Errors"), lambda: tr("Show"), callback=self._on_show_last_errors),
-      self._lon_mode.item,
     ], line_separator=True, spacing=0)
 
     # Toggles should be not available to change in onroad state
