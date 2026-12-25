@@ -500,11 +500,61 @@ def _approach_with_parked_lead(jitter=0.0, gap=9.0, steps=60):
 
 
 def test_parked_lead_just_past_the_plan_is_left_to_the_lead_mpc():
-  ts = _approach_with_parked_lead(gap=11.0)      # 08 段：模型停止點在前車後約 11 m
-  assert ts.state == lts.CRUISE and ts.obstacle_m is None
+  ts = _approach_with_parked_lead(gap=8.0)       # 08 段：模型停止點在前車後約 7～10 m
+  assert ts.state == lts.CRUISE
+  assert ts.obstacle_m == pytest.approx(80.0 - 12.0 * 0.05 * 60 + 8.0, abs=1.0)      # D28：= 前車位置，不是停止線
   assert ts.wants_e2e                            # 交接時不讓 LBM 鬆煞車
 
 
 def test_jumping_radar_target_does_not_take_over():
   ts = _approach_with_parked_lead(gap=16.0, jitter=5.0)      # 012 段：雷達目標前後亂跳
   assert ts.state == lts.STOPPING and ts.obstacle_m is not None
+
+
+def test_brief_radar_dropouts_still_hand_over_to_the_parked_lead():
+  # D27：雷達每 0.7 s 斷 3 幀，v5.4 會一直重新計時、不交給跟車
+  ts, rem, v = lts.TrafficStop(), 80.0, 12.0
+  for i in range(60):
+    rem -= v * 0.05
+    ts.update(enabled=True, model=make_model(rem, v), car_state=cs(), v_ego=v, a_ego=0.0, v_cruise=14.0,
+              lead_one=NO_LEAD if i % 14 < 3 else lead(rem + 8.0, 0.0))
+  assert ts.state == lts.CRUISE and ts.wants_e2e
+  assert ts.obstacle_m == pytest.approx(rem + 8.0, abs=1.0)
+
+
+def test_parked_lead_far_past_the_plan_keeps_the_line():
+  ts = _approach_with_parked_lead(gap=28.0)      # 路口對面的車：停止線要保留
+  assert ts.state == lts.STOPPING and ts.obstacle_m is not None
+
+
+@pytest.mark.parametrize("gap", [12.5, 15.0, 19.0])
+def test_mpc_line_stays_as_a_guard_when_the_parked_lead_is_further(gap):
+  # D27：e2e 煞不夠時要有 MPC 停止線，但不能比模型停止點早停
+  ts = _approach_with_parked_lead(gap=gap, steps=100)
+  assert ts.state == lts.STOPPING and ts.parked_guard and ts.wants_e2e
+  rem = 80.0 - 12.0 * 0.05 * 100
+  assert rem < ts.obstacle_m < rem + 6.0 + 2.5
+
+
+def test_handed_over_lead_does_not_flap():
+  ts, rem, v, enters = lts.TrafficStop(), 80.0, 12.0, 0
+  for i in range(110):
+    rem -= v * 0.05
+    prev = ts.state
+    ts.update(enabled=True, model=make_model(rem, v), car_state=cs(), v_ego=v, a_ego=0.0, v_cruise=14.0,
+              lead_one=lead(rem + (8.0 if i < 40 or i % 10 < 5 else 13.0), 0.0))
+    enters += prev == lts.CRUISE and ts.state == lts.STOPPING
+  assert enters <= 1
+
+
+def test_lead_position_is_held_through_a_dropout_and_released_when_it_drives_off():
+  # D28：100329 段 log 加斷訊：交給跟車後雷達斷訊，MPC 不能沒有目標
+  ts = _approach_with_parked_lead(gap=8.0)
+  rem, v = 80.0 - 12.0 * 0.05 * 60, 8.0
+  for _ in range(4):                             # 斷訊 0.2 s
+    rem -= v * 0.05
+    ts.update(enabled=True, model=make_model(rem, v), car_state=cs(), v_ego=v, a_ego=0.0, v_cruise=14.0, lead_one=NO_LEAD)
+    assert ts.obstacle_m == pytest.approx(rem + 8.0, abs=1.0)
+  for i in range(12):                            # 前車開走
+    ts.update(enabled=True, model=make_model(200.0, 8.0), car_state=cs(), v_ego=v, a_ego=0.0, v_cruise=14.0, lead_one=lead(rem + 8.0 + i, 5.0))
+  assert ts.obstacle_m is None
