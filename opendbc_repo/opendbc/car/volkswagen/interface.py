@@ -129,7 +129,8 @@ class CarInterface(CarInterfaceBase):
       ret.openpilotLongitudinalControl = True
       ret.longitudinalActuatorDelay = 0.3
     else:
-      ret.alphaLongitudinalAvailable = ret.networkLocation == NetworkLocation.gateway or docs
+      # dp - MLB is stock ACC only: mlbcan has no ACC messages (card crashes on the first one) and panda has no MLB long mode
+      ret.alphaLongitudinalAvailable = (ret.networkLocation == NetworkLocation.gateway or docs) and not ret.flags & VolkswagenFlags.MLB
       if alpha_long and ret.alphaLongitudinalAvailable:  # dp - never on a camera harness
         ret.openpilotLongitudinalControl = True
         safety_configs[0].safetyParam |= VolkswagenSafetyFlags.LONG_CONTROL.value
