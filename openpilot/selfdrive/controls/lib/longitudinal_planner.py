@@ -32,11 +32,6 @@ J_CRUISE_VALS = [1.6, 1.2, 0.8, 0.6]
 J_CRUISE_BP = [0., 10.0, 25., 40.]
 A_CRUISE_MIN = -0.5
 A_FORCE_DECEL_MIN = -1.2  # unresponsive driver, soft disable
-# dp - [與 Candy-OSM 的刻意分歧] 目標消失後加快放煞車（只在加速個性化開啟時）。Candy 的巡航加速從實際輸出慢慢往上放
-# （高速約 0.8 m/s^3），假目標 / 前車轉走後會拖煞數秒。MPC 連續想放煞車才加快，且只加快到 0；0 以上照 Candy。
-RELEASE_MARGIN = 0.3     # m/s^2：MPC 比前一幀實際輸出高這麼多 = MPC 已經不需要這個煞車
-RELEASE_CONFIRM_S = 0.6  # 連續這麼久才算目標真的消失；雷達短暫斷訊仍照 Candy 慢放
-RELEASE_JERK = 4.0       # m/s^3
 CONTROL_N_T_IDX = ModelConstants.T_IDXS[:CONTROL_N]
 
 # dp - accel logger: flat-ground coast baseline; subtract to isolate the grade term
@@ -56,16 +51,12 @@ def _sm_has(sm, service):
 
 def get_cruise_accel(v_cruise, v_ego, a_cruise_prev, a_target_prev, dt, a_min=A_CRUISE_MIN,
                      max_accel_override=None,  # dp - accel personality supplies its own max
-                     jerk_up_from_target=False,  # dp - Candy-OSM: accel recovers from the actual output, not from a_cruise
-                     release_jerk=None):  # dp - faster recovery up to 0 once MPC no longer needs the brake
+                     jerk_up_from_target=False):  # dp - Candy-OSM: accel recovers from the actual output, not from a_cruise
   a_max = ACCEL_MAX if max_accel_override is None else min(ACCEL_MAX, max_accel_override)
   target_accel = np.clip(v_cruise - v_ego, a_min, a_max)
   j_cruise = np.interp(v_ego, J_CRUISE_BP, J_CRUISE_VALS)
   a_upper_prev = min(a_cruise_prev, a_target_prev) if jerk_up_from_target else a_cruise_prev
-  a_upper = a_upper_prev + j_cruise * dt
-  if release_jerk is not None:
-    a_upper = max(a_upper, min(0.0, a_upper_prev + release_jerk * dt))
-  target_accel = float(np.clip(target_accel, min(a_cruise_prev, a_target_prev) - j_cruise * dt, a_upper))
+  target_accel = float(np.clip(target_accel, min(a_cruise_prev, a_target_prev) - j_cruise * dt, a_upper_prev + j_cruise * dt))
 
   return target_accel
 
@@ -94,7 +85,6 @@ class LongitudinalPlanner:
     self.v_desired_filter = FirstOrderFilter(init_v, 2.0, self.dt)
     self.a_cruise = init_a
     self.output_a_target = init_a
-    self.release_t = 0.0  # dp - how long MPC has wanted to release the brake
     self.stop_hold = StopHold()  # must exist before the output_should_stop setter runs
     self.output_should_stop = False
 
@@ -155,7 +145,6 @@ class LongitudinalPlanner:
       self.curve_speed.reset()
       self.accel_personality.reset()
       self.accel_personality.acm.reset()
-      self.release_t = 0.0
 
     # Prevent divergence, smooth in current v_ego
     self.v_desired_filter.x = max(0.0, self.v_desired_filter.update(v_ego))
@@ -220,13 +209,8 @@ class LongitudinalPlanner:
     # dp - accel personality + ACM: same call order as Candy-OSM (limits used below are from the previous frame)
     self.accel_personality.update_target(sm, self.v_desired_filter.x, self.output_a_target, v_cruise)
     self.accel_personality.acm.update_target(sm, self.v_desired_filter.x, self.output_a_target, v_cruise)
-    # dp - MPC no longer needs the brake that is still being applied: target gone, release faster
-    releasing = self.output_a_target < 0.0 and output_a_target_mpc > self.output_a_target + RELEASE_MARGIN
-    self.release_t = self.release_t + self.dt if releasing else 0.0
     self.a_cruise = get_cruise_accel(v_cruise, self.v_desired_filter.x, self.a_cruise, self.output_a_target, self.dt, a_cruise_min,
-                                     max_accel_override=a_cruise_max, jerk_up_from_target=self.accel_personality.is_enabled(),
-                                     release_jerk=RELEASE_JERK if self.release_t >= RELEASE_CONFIRM_S - 1e-6 and
-                                     self.accel_personality.is_enabled() else None)
+                                     max_accel_override=a_cruise_max, jerk_up_from_target=self.accel_personality.is_enabled())
     cruise_should_stop = should_stop(v_ego, self.a_cruise)
 
     # dp - APM: 把 APM 調整後的 personality 也交給 accel boost（v1.0 新增的 e2e 加速），起步時 e2e 路徑才會跟著變積極。
