@@ -26,6 +26,9 @@ if TYPE_CHECKING:
   from openpilot.system.ui.widgets import Widget
 
 _DEFAULT_FPS = int(os.getenv("FPS", {'tici': 20, 'tizi': 20}.get(HARDWARE.get_device_type(), 60)))  # dp - c3 (tici) too
+# dp - tici/tizi: frame rate while a finger is on the screen or a list is still moving, offroad only. 0 keeps it off
+SCROLL_FPS = int(os.getenv("SCROLL_FPS", "60"))
+SCROLL_FPS_HOLD = 0.3  # seconds to keep it after the last touch or movement
 MOUSE_THREAD_RATE = 140  # touch controller runs at 140Hz
 MAX_TOUCH_SLOTS = 2
 TOUCH_HISTORY_TIMEOUT = 3.0  # Seconds before touch points fade out
@@ -225,6 +228,10 @@ class GuiApplication:
     self._ffmpeg_stop_event: threading.Event | None = None
     self._textures: dict[str, rl.Texture] = {}
     self._target_fps: int = _DEFAULT_FPS
+    self._smooth_scroll_allowed = False  # dp - set by the UI, off while onroad
+    self._smooth_scroll_until = 0.0
+    self._vblank_control = False
+    self._current_fps: int = _DEFAULT_FPS
     self._frame = 0
     self._window_close_requested = False
     self._nav_stack: list[Widget] = []
@@ -268,6 +275,25 @@ class GuiApplication:
   @property
   def target_fps(self):
     return self._target_fps
+
+  def set_smooth_scroll_allowed(self, allowed: bool):
+    self._smooth_scroll_allowed = allowed
+
+  def request_smooth_scroll(self):
+    """dp - keep the higher frame rate a little longer, while something is moving"""
+    self._smooth_scroll_until = time.monotonic() + SCROLL_FPS_HOLD
+
+  def _update_frame_rate(self):
+    # dp - target_fps stays the base rate: the filters built on it don't follow a change
+    if self._vblank_control or OFFSCREEN or RECORD or SCROLL_FPS <= self._target_fps:
+      return
+    if self._last_mouse_event.left_down:
+      self.request_smooth_scroll()
+    smooth = self._smooth_scroll_allowed and time.monotonic() < self._smooth_scroll_until
+    fps = SCROLL_FPS if smooth else self._target_fps
+    if fps != self._current_fps:
+      self._current_fps = fps
+      rl.set_target_fps(fps)
 
   def request_close(self):
     self._window_close_requested = True
@@ -326,10 +352,11 @@ class GuiApplication:
         self._ffmpeg_thread.start()
 
       # four display runs slightly faster than 60 FPS, let it dictate rate so we don't drift and drop frames
-      vblank_control = HARDWARE.get_device_type() == 'mici'
-      rl.set_target_fps(0 if OFFSCREEN or vblank_control else fps)
+      self._vblank_control = HARDWARE.get_device_type() == 'mici'
+      rl.set_target_fps(0 if OFFSCREEN or self._vblank_control else fps)
 
       self._target_fps = fps
+      self._current_fps = fps
       self._load_fonts()
       self._patch_text_functions()
       self._patch_scissor_mode()
@@ -603,6 +630,8 @@ class GuiApplication:
         for mouse_event in self._mouse_events:
           if mouse_event.slot == 0:
             self._last_mouse_event = mouse_event
+
+        self._update_frame_rate()  # dp
 
         # Skip rendering when screen is off
         if not self._should_render:
