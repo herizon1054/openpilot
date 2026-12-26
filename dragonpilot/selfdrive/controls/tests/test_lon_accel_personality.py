@@ -52,6 +52,17 @@ class TestAccelPersonality(OpenpilotTestCase):
     assert np.isclose(get_cruise_accel(*args), 1.0 + step, atol=1e-4)
     assert np.isclose(get_cruise_accel(*args, jerk_up_from_target=True), -1.0 + step, atol=1e-4)
 
+  def test_release_faster_only_up_to_zero(self):
+    kw = dict(jerk_up_from_target=True, release_jerk=4.0)
+    step = 0.93333 * DT
+    # 還在煞車：照 release_jerk 放
+    assert np.isclose(get_cruise_accel(30.0, 20.0, 1.0, -1.0, DT, -0.1, 1.5, **kw), -1.0 + 4.0 * DT, atol=1e-4)
+    # 快到 0：最多加快到 0，0 以上照 Candy 的斜率
+    assert np.isclose(get_cruise_accel(30.0, 20.0, 1.0, -0.1, DT, -0.1, 1.5, **kw), 0.0, atol=1e-4)
+    assert np.isclose(get_cruise_accel(30.0, 20.0, 0.2, 0.2, DT, -0.1, 1.5, **kw), 0.2 + step, atol=1e-4)
+    # 超速時的巡航目標仍然有效，不會因為放煞車而加速
+    assert get_cruise_accel(10.0, 20.0, -1.0, -1.0, DT, -0.1, 1.5, **kw) <= -0.1
+
 
 class TestACM(OpenpilotTestCase):
   def _run(self, c, lead, a_mpc=0.3, source=LongitudinalPlanSource.lead0, two=NO_LEAD, n=60):
