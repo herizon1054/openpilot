@@ -231,8 +231,8 @@ class VolkswagenFlags(IntFlag):
   MEB = 16
   MEB_GEN2 = 128
 
-  A0SnG = 2 ** 8
-  AVOID_EPS_LOCKOUT = 2 ** 9
+  A0SnG = 2 ** 9  # dp - 256 is upstream's HAS_BSM since 1.0
+  AVOID_EPS_LOCKOUT = 2 ** 10
 
 @dataclass
 class VolkswagenMLBPlatformConfig(PlatformConfig):
