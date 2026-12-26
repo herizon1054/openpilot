@@ -81,6 +81,7 @@ FW_VERSIONS = {
       b'57114-TWA-B520\x00\x00',
       b'57114-TWA-C510\x00\x00',
       b'57114-TWB-H030\x00\x00',
+      b'57114-TWD-A030\x00\x00',
     ],
     (Ecu.eps, 0x18da30f1, None): [
       b'39990-TBX-H120\x00\x00',
@@ -91,6 +92,7 @@ FW_VERSIONS = {
       b'39990-TVA-X030\x00\x00',
       b'39990-TVA-X040\x00\x00',
       b'39990-TVE-H130\x00\x00',
+      b'39990-TVL-U030\x00\x00',
       b'39990-TWB-H120\x00\x00',
     ],
     (Ecu.srs, 0x18da53f1, None): [
@@ -103,6 +105,7 @@ FW_VERSIONS = {
       b'77959-TWA-A440\x00\x00',
       b'77959-TWA-L420\x00\x00',
       b'77959-TWB-H220\x00\x00',
+      b'77959-TWD-Z020\x00\x00',
     ],
     (Ecu.hud, 0x18da61f1, None): [
       b'78209-TVA-A010\x00\x00',
@@ -114,15 +117,18 @@ FW_VERSIONS = {
       b'36802-TVA-A160\x00\x00',
       b'36802-TVA-A170\x00\x00',
       b'36802-TVA-A180\x00\x00',
+      b'36802-TVA-A190\x00\x00',
       b'36802-TVA-A330\x00\x00',
       b'36802-TVC-A330\x00\x00',
       b'36802-TVE-H070\x00\x00',
       b'36802-TWA-A070\x00\x00',
       b'36802-TWA-A080\x00\x00',
+      b'36802-TWA-A090\x00\x00',
       b'36802-TWA-A210\x00\x00',
       b'36802-TWA-A220\x00\x00',
       b'36802-TWA-A330\x00\x00',
       b'36802-TWB-H060\x00\x00',
+      b'36802-TWD-T020\x00\x00',
     ],
     (Ecu.fwdCamera, 0x18dab5f1, None): [
       b'36161-TBX-H130\x00\x00',
@@ -133,6 +139,7 @@ FW_VERSIONS = {
       b'36161-TWA-A070\x00\x00',
       b'36161-TWA-A330\x00\x00',
       b'36161-TWB-H040\x00\x00',
+      b'36161-TWD-T030\x00\x00',
     ],
     (Ecu.gateway, 0x18daeff1, None): [
       b'38897-TVA-A010\x00\x00',
@@ -504,6 +511,7 @@ FW_VERSIONS = {
     (Ecu.fwdRadar, 0x18dab0f1, None): [
       b'36161-T5R-A040\x00\x00',
       b'36161-T5R-A240\x00\x00',
+      b'36161-T5R-A250\x00\x00',
       b'36161-T5R-A340\x00\x00',
       b'36161-T5R-A520\x00\x00',
     ],
@@ -591,7 +599,9 @@ FW_VERSIONS = {
     ],
     (Ecu.srs, 0x18da53f1, None): [
       b'77959-THR-A010\x00\x00',
+      b'77959-THR-A020\x00\x00',
       b'77959-THR-A110\x00\x00',
+      b'77959-THR-A120\x00\x00',
       b'77959-THR-X010\x00\x00',
     ],
     (Ecu.fwdRadar, 0x18dab0f1, None): [
@@ -638,6 +648,7 @@ FW_VERSIONS = {
     (Ecu.eps, 0x18da30f1, None): [
       b'39990-T6A-J210\x00\x00',
       b'39990-T6A-J420\x00\x00',
+      b'39990-T6D-H220\x00\x00',
     ],
     (Ecu.srs, 0x18da53f1, None): [
       b'77959-T6A-J130\x00\x00',
@@ -646,8 +657,10 @@ FW_VERSIONS = {
     (Ecu.fwdRadar, 0x18dab0f1, None): [
       b'36161-T6A-P040\x00\x00',
       b'36161-T6A-U230\x00\x00',
+      b'36161-T6C-J340\x00\x00',
     ],
     (Ecu.gateway, 0x18daeff1, None): [
+      b'38897-T6A-J010\x00\x00',
       b'38897-T6A-J110\x00\x00',
     ],
     (Ecu.transmission, 0x18da1ef1, None): [
@@ -656,6 +669,7 @@ FW_VERSIONS = {
   },
   CAR.HONDA_ODYSSEY_5G_MMR: {
     (Ecu.vsa, 0x18da28f1, None): [
+      b'57114-THR-A230\x00\x00',
       b'57114-THR-A240\x00\x00',
       b'57114-THR-A520\x00\x00',
     ],
@@ -686,6 +700,7 @@ FW_VERSIONS = {
     ],
     (Ecu.gateway, 0x18daeff1, None): [
       b'38897-THR-A130\x00\x00',
+      b'38897-THR-A220\x00\x00',
       b'38897-THR-A320\x00\x00',
       b'38897-THR-A410\x00\x00',
     ],
@@ -704,6 +719,7 @@ FW_VERSIONS = {
       b'28101-5EY-A040\x00\x00',
       b'28101-5EY-A050\x00\x00',
       b'28101-5EY-A100\x00\x00',
+      b'28101-5EY-A210\x00\x00',
       b'28101-5EY-A330\x00\x00',
       b'28101-5EY-A430\x00\x00',
       b'28101-5EY-A500\x00\x00',
@@ -717,6 +733,8 @@ FW_VERSIONS = {
       b'28101-5EZ-A600\x00\x00',
       b'28101-5EZ-A700\x00\x00',
       b'28101-5EZ-A800\x00\x00',
+      b'28101-5EZ-C330\x00\x00',
+      b'28101-5EZ-C500\x00\x00',
       b'28103-5EY-A110\x00\x00',
       b'28103-5EZ-A010\x00\x00',
     ],
@@ -862,12 +880,14 @@ FW_VERSIONS = {
     ],
     (Ecu.fwdRadar, 0x18dab0f1, None): [
       b'36161-T6Z-A020\x00\x00',
+      b'36161-T6Z-A030\x00\x00',
       b'36161-T6Z-A220\x00\x00',
       b'36161-T6Z-A310\x00\x00',
       b'36161-T6Z-A420\x00\x00',
       b'36161-T6Z-A520\x00\x00',
       b'36161-T6Z-A620\x00\x00',
       b'36161-T6Z-A720\x00\x00',
+      b'36161-T6Z-A820\x00\x00',
       b'36161-TJZ-A120\x00\x00',
     ],
     (Ecu.gateway, 0x18daeff1, None): [
@@ -943,6 +963,7 @@ FW_VERSIONS = {
       b'38897-3M0-M210\x00\x00',
       b'38897-3M0-T610\x00\x00',
       b'38897-3M0-Z010\x00\x00',
+      b'38897-3W0-A010\x00\x00',
       b'38897-3W1-A010\x00\x00',
       b'38897-3W1-A620\x00\x00',
     ],
@@ -973,6 +994,7 @@ FW_VERSIONS = {
       b'57114-3W0-A110\x00\x00',
     ],
     (Ecu.transmission, 0x18da1ef1, None): [
+      b'28101-6EG-A110\x00\x00',
       b'28101-6EH-A010\x00\x00',
       b'28101-6EH-A110\x00\x00',
       b'28101-6EH-A520\x00\x00',
@@ -1054,6 +1076,8 @@ FW_VERSIONS = {
       b'38897-T20-A210\x00\x00',
       b'38897-T20-A310\x00\x00',
       b'38897-T20-A510\x00\x00',
+      b'38897-T20-AA20\x00\x00',
+      b'38897-T20-AB20\x00\x00',
       b'38897-T21-A010\x00\x00',
       b'38897-T22-A110\x00\x00',
       b'38897-T22-A520\x00\x00',
@@ -1062,6 +1086,7 @@ FW_VERSIONS = {
       b'38897-T50-E310\x00\x00',
       b'38897-T50-EA10\x00\x00',
       b'38897-T60-A110\x00\x00',
+      b'38897-T61-A020\x00\x00',
       b'38897-T61-A320\x00\x00',
       b'38897-T61-Z110\x00\x00',
       b'38897-T64-A220\x00\x00',
@@ -1079,8 +1104,10 @@ FW_VERSIONS = {
       b'77959-T56-A920\x00\x00',
       b'77959-T60-A920\x00\x00',
       b'77959-T61-A920\x00\x00',
+      b'77959-T61-A930\x00\x00',
       b'77959-T64-A930\x00\x00',
       b'77959-T65-A920\x00\x00',
+      b'77959-T65-A930\x00\x00',
     ],
     (Ecu.fwdRadar, 0x18dab0f1, None): [
       b'36161-T20-A060\x00\x00',
@@ -1125,6 +1152,8 @@ FW_VERSIONS = {
       b'28101-65D-A120\x00\x00',
       b'28101-65H-A020\x00\x00',
       b'28101-65H-A120\x00\x00',
+      b'28101-65H-A210\x00\x00',
+      b'28101-65H-A310\x00\x00',
       b'28101-65J-N010\x00\x00',
       b'28101-6J4-A110\x00\x00',
     ],
@@ -1142,14 +1171,17 @@ FW_VERSIONS = {
   CAR.HONDA_PILOT_4G_MMR: {
     (Ecu.fwdCamera, 0x18dab5f1, None): [
       b'8S102-T90-A120\x00\x00',
+      b'8S102-T90-A130\x00\x00',
     ],
     (Ecu.fwdRadar, 0x18dab0f1, None): [
       b'8S302-T90-A120\x00\x00',
+      b'8S302-T90-A130\x00\x00',
     ],
   },
   CAR.HONDA_ACCORD_11G: {
     (Ecu.fwdRadar, 0x18dab0f1, None): [
       b'8S302-30A-A040\x00\x00',
+      b'8S302-30A-A050\x00\x00',
     ],
     (Ecu.fwdCamera, 0x18dab5f1, None): [
       b'8S102-30A-A050\x00\x00',
@@ -1271,6 +1303,30 @@ FW_VERSIONS = {
     ],
     (Ecu.srs, 0x18da53f1, None): [
       b'77959-3BH-A830\x00\x00',
+    ],
+  },
+  CAR.HONDA_FIT_4G: {
+    (Ecu.fwdRadar, 0x18dab0f1, None): [
+      b'36161-TZK-P140\x00\x00',
+      b'8S102-TZK-PA20\x00\x00',
+      b'8S102-TZK-PB10\x00\x00',
+    ],
+    (Ecu.transmission, 0x18da1ef1, None): [
+      b'28101-60E-F010\x00\x00',
+    ],
+    (Ecu.gateway, 0x18daeff1, None): [
+      b'38897-TZA-Q010\x00\x00',
+      b'38897-TZB-U010\x00\x00',
+    ],
+    (Ecu.eps, 0x18da30f1, None): [
+      b'39990-TZA-E910\x00\x00',
+    ],
+    (Ecu.vsa, 0x18da28f1, None): [
+      b'57114-TZK-F010\x00\x00',
+      b'57114-TZL-F010\x00\x00',
+    ],
+    (Ecu.srs, 0x18da53f1, None): [
+      b'77959-TZA-F120\x00\x00',
     ],
   },
 }
