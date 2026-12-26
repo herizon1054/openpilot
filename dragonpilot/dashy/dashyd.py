@@ -183,7 +183,8 @@ def extract_selfdrive_state(sm):
   return {
     'enabled': bool(ss.enabled),
     'activeOverride': int(safe_get(ss, 'activeOverride', 0)),
-    'experimentalMode': bool(ss.experimentalMode),
+    # v1.0 moved experimentalMode into the deprecated group (e2e is always blended); the frontend still reads the key
+    'experimentalMode': bool(safe_get(ss, 'experimentalMode', False)),
     'alertText1': str(ss.alertText1),
     'alertText2': str(ss.alertText2),
     'alertSize': str(ss.alertSize),
