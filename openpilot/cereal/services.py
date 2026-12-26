@@ -115,7 +115,7 @@ _services: dict[str, tuple] = {
 
   "longitudinalPlanExt": (True, 20.),  # dp - traffic stop state (plannerd)
 
-  # dp_service_6
+  "alpamayoPlan": (True, 5., 1),  # dp - NVIDIA Alpamayo
 
   # dp_service_7
 

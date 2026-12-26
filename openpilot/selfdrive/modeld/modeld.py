@@ -7,6 +7,10 @@ import gc
 from functools import cached_property, partial
 import os
 os.environ['GMMU'] = '0' # for chestnut fast loading, noop for qcom
+from dragonpilot.selfdrive.modeld.big_model import store as big_model_store
+if big_model_store.cache_dir().is_dir():
+  # dp - the GPU firmware and kernels big_modeld fetched while parked; tinygrad reads this once, at import
+  os.environ.setdefault('XDG_CACHE_HOME', str(big_model_store.cache_dir()))
 os.environ.setdefault('AM_POWER_LIMIT', '100')
 from tinygrad.device import Buffer, Device
 from tinygrad.dtype import DType, dtypes
@@ -158,10 +162,62 @@ def compile_copy(tensor: Tensor) -> Callable[[], Tensor]:
   return lambda: jit([], {})
 
 
+def load_warp(cam_w: int, cam_h: int):
+  path = MODELS_DIR / f'driving_warp_{cam_w}x{cam_h}_tinygrad.pkl'
+  if not path.is_file():
+    raise FileNotFoundError(f"no camera warp for {cam_w}x{cam_h}")
+  with open(path, 'rb') as f:
+    artifact = pickle.load(f)
+  frames, size = artifact['input_specs']['input_frame'][0]
+  stride, y_height, uv_height, _ = get_nv12_info(cam_w, cam_h)
+  if (frames, size) != (2, stride * (y_height + uv_height)):  # a warp of another camera would read the wrong rows
+    raise ValueError(f"the camera warp for {cam_w}x{cam_h} takes {(frames, size)}")
+  run = artifact['run']
+  run.captured._linear = lower_and_compile(run.captured._linear)
+  return run, artifact['input_specs']['input_frame'][2]
+
+
+class CommaWarp:
+  """dp - the big model's camera warp, on the comma's own GPU, as AmyJeanes' port of commaai/openpilot#38862 for sunnypilot.
+
+  Upstream copies both camera frames to the chestnut and warps them there. The crop the model sees is 2x6x128x256 bytes
+  (0.4 MB) for every camera, the frames are 7.5 MB at 1928x1208 (comma three, 3X) and 3.2 MB at 1344x760 (comma four),
+  every 50 ms over 5 Gbps USB. This is the small model's warp, which scons compiles for both cameras, so the big model
+  sees the exact bytes the small model would, and no eGPU warp has to match the camera, this tinygrad or the GPU.
+  """
+  def __init__(self, cam_w: int, cam_h: int):
+    self.run_warp, device = load_warp(cam_w, cam_h)
+    stride, y_height, uv_height, _ = get_nv12_info(cam_w, cam_h)
+    self.frame_copy_size = stride * (y_height + uv_height)
+    tfm_size = round_up(2 * 3 * 3 * 4, 128)
+    self.packed = np.zeros(tfm_size + 2 * self.frame_copy_size, dtype=np.uint8)
+    self.tfm = np.ndarray((2, 3, 3), dtype=np.float32, buffer=self.packed)
+    self.frames = self.packed[tfm_size:].reshape(2, self.frame_copy_size)
+    self.host = Tensor(self.packed, device='NPY')
+    on_device = self.host.to(device)
+    self.copy = compile_copy(on_device)
+    self.copy()
+    self.inputs = {'input_frame': input_view(on_device._buffer(), self.frames.shape, dtypes.uint8, tfm_size),
+                   'M_inv': input_view(on_device._buffer(), self.tfm.shape, dtypes.float32, 0)}
+    # the warp writes the same buffer every time, so one compiled copy reads it back
+    self.read = compile_copy(self.run_warp(**self.inputs).to('CPU'))
+
+  def __call__(self) -> np.ndarray:
+    self.copy()
+    self.run_warp(**self.inputs)
+    return self.read().numpy()
+
+
 class ModelState:
   prev_desire: np.ndarray  # for tracking the rising edge of the pulse
 
   def __init__(self, cam_w: int, cam_h: int, chestnut: bool):
+    self.constant_inputs: dict[str, float] = {}
+    if chestnut:
+      model_id = big_model_store.ready_model()
+      assert model_id is not None
+      self.constant_inputs = big_model_store.compiled_info(model_id).get('input_values', {})
+      cloudlog.warning(f"big model {model_id}")
     jits = load_oob(modeld_pkl_path(chestnut), chestnut)
     self.model_device = jits['input_specs']['new_img'][2]
     self.input_shapes = {name: (shape, np.dtype(dtype)) for name, (shape, dtype, _) in jits['input_specs'].items()}
@@ -174,10 +230,11 @@ class ModelState:
 
     stride, y_height, uv_height, _ = get_nv12_info(cam_w, cam_h)
     self.frame_copy_size = stride * (y_height + uv_height)
+    # dp - big model: warp on the comma, only the warped images go over USB
+    self.comma_warp = CommaWarp(cam_w, cam_h) if chestnut else None
     self.pack_inputs()
-    with open(MODELS_DIR / f'{"big_" if chestnut else ""}driving_warp_{cam_w}x{cam_h}_tinygrad.pkl', 'rb') as f:
-      self.run_warp = pickle.load(f)['run']
-    self.run_warp.captured._linear = lower_and_compile(self.run_warp.captured._linear)
+    if self.comma_warp is None:
+      self.run_warp, _ = load_warp(cam_w, cam_h)
     self.run_model = jits['run']
     self.run_model.captured._linear = lower_and_compile(self.run_model.captured._linear)
     self.outputs = {name: Tensor(np.zeros(shape, dtype=dtype), device=device).realize() for name, (shape, dtype, device) in jits['output_specs'].items()}
@@ -191,7 +248,9 @@ class ModelState:
     shapes = {'tfm': (2, 3, 3)} | {name: shape for name, (shape, _) in self.input_shapes.items()
                                    if name not in self.state_pairs and name != 'new_img'}
     npy_size = sum(round_up(math.prod(shape) * 4, 128) for shape in shapes.values())
-    self.packed_input = np.zeros(npy_size + 2 * self.frame_copy_size, dtype=np.uint8)
+    img_shape = self.input_shapes['new_img'][0]
+    image_size = 2 * self.frame_copy_size if self.comma_warp is None else math.prod(img_shape)
+    self.packed_input = np.zeros(npy_size + image_size, dtype=np.uint8)
     self.input_host = Tensor(self.packed_input, device='NPY')
     self.input_device = self.input_host.to(self.model_device)
     self.copy_inputs = compile_copy(self.input_device)
@@ -202,9 +261,22 @@ class ModelState:
       self.npy[name] = np.ndarray(shape, dtype=np.float32, buffer=self.packed_input, offset=offset)
       self.input_queues[name] = input_view(self.input_device._buffer(), shape, dtypes.float32, offset)
       offset += round_up(self.npy[name].nbytes, 128)
+    self.set_constant_inputs()
+    if self.comma_warp is not None:
+      self.input_queues.pop('tfm')
+      self.frames, self.npy['tfm'] = self.comma_warp.frames, self.comma_warp.tfm
+      self.warped = self.packed_input[npy_size:].reshape(img_shape)
+      self.input_queues['new_img'] = input_view(self.input_device._buffer(), img_shape, dtypes.uint8, npy_size)
+      return
     self.frames = self.packed_input[npy_size:].reshape(2, self.frame_copy_size)
     self.warp_inputs = {'input_frame': input_view(self.input_device._buffer(), self.frames.shape, dtypes.uint8, npy_size),
                         'M_inv': self.input_queues.pop('tfm')}
+
+  def set_constant_inputs(self) -> None:
+    # dp - e.g. behavior_cond of comma's Behavior Conditioning Model, which its modeld always sets to 1
+    for name, value in self.constant_inputs.items():
+      if name in self.npy:
+        self.npy[name][:] = value
 
   def slice_outputs(self, model_outputs: np.ndarray, output_slices: dict[str, slice]) -> dict[str, np.ndarray]:
     return {k: model_outputs[np.newaxis, v] for k,v in output_slices.items()}
@@ -222,8 +294,12 @@ class ModelState:
     self.npy['traffic_convention'][:] = inputs['traffic_convention']
     self.npy['action_t'][:] = inputs['action_t']
 
-    self.copy_inputs()
-    self.input_queues['new_img'] = self.run_warp(**self.warp_inputs)
+    if self.comma_warp is not None:
+      np.copyto(self.warped, self.comma_warp())
+      self.copy_inputs()
+    else:
+      self.copy_inputs()
+      self.input_queues['new_img'] = self.run_warp(**self.warp_inputs)
     self.run_model(output_buffers=self.outputs, **self.input_queues)
     if self.chestnut and (err := Device[cast(str, self.outputs['outputs'].device)].error_state.host.view(fmt='q')[0]):
       raise RuntimeError(f"chestnut failed with {err}")
@@ -246,6 +322,7 @@ class ModelState:
     dims = {'desire_pulse': ModelConstants.DESIRE_LEN, 'traffic_convention': 2, 'action_t': 2}
     self.run(dummy_frames, dict.fromkeys(self.vision_input_names, eye), {k: np.zeros(v, dtype=np.float32) for k, v in dims.items()})
     self.packed_input[:] = 0
+    self.set_constant_inputs()
     for key in self.state_pairs:
       self.input_queues[key].assign(0).realize()
     self.prev_desire[:] = 0
@@ -254,13 +331,16 @@ class ModelState:
 def main(demo=False):
   cloudlog.warning("modeld init")
 
+  # dp - NVIDIA Alpamayo has its own process (alpamayod) for the chestnut; here its plans are followed
+  use_alpamayo = big_model_store.ready_model() in big_model_store.ALPAMAYO_IDS and chestnut_present()
   # a cable is a chestnut on its way, unless a USB host is on it
-  CHESTNUT = chestnut_compiled() and (chestnut_present() or (cable_connected() and not usb_host_connected()))
+  CHESTNUT = chestnut_compiled() and big_model_store.ready_model() not in big_model_store.ALPAMAYO_IDS and \
+             (chestnut_present() or (cable_connected() and not usb_host_connected()))
   if CHESTNUT:
     from tinygrad.runtime.ops_amd import AMDDevice
     AMDDevice.wait_timeout_ms = 3000
   params = Params()
-  params.put_bool("ChestnutLoading", CHESTNUT)
+  params.put_bool("ChestnutLoading", CHESTNUT or use_alpamayo)
   params.remove("ChestnutActive")
 
   gc.disable()
@@ -320,16 +400,20 @@ def main(demo=False):
   if model is None:
     model = small_model
   assert model is not None
-  params.put_bool("ChestnutLoading", False)
+  params.put_bool("ChestnutLoading", use_alpamayo)  # Alpamayo loads in its own process while the small model runs
   cloudlog.warning(f"models loaded in {time.monotonic() - st:.1f}s, modeld starting")
 
   config_realtime_process(7, 54)
 
   # messaging
-  pub_socks = ["modelV2", "drivingModelData", "cameraOdometry", "modelExt"] + (["chestnutGpuState"] if CHESTNUT else [])
+  pub_socks = ["modelV2", "drivingModelData", "cameraOdometry", "modelExt"] + (["chestnutGpuState"] if CHESTNUT or use_alpamayo else [])
   pm = PubMaster(pub_socks)
+  alpamayo = None
+  if use_alpamayo:
+    from openpilot.selfdrive.alpamayo.planner import AlpamayoDriver
+    alpamayo = AlpamayoDriver()
   sm = SubMaster(["deviceState", "carState", "narrowRoadCameraState", "extrinsicsCalibration", "driverMonitoringState",
-                  "carControl", "controlsState", "lateralDelay"])
+                  "carControl", "controlsState", "lateralDelay"] + (["deviceMotion"] if alpamayo is not None else []))
 
   publish_state = PublishState()
   params = Params()
@@ -405,6 +489,8 @@ def main(demo=False):
       meta_extra = meta_main
 
     sm.update(0)
+    if alpamayo is not None:
+      alpamayo.receive(sm)
     desire = DH.desire
     is_rhd = dp_dev_is_rhd if LITE else sm["driverMonitoringState"].isRHD
     frame_id = sm["narrowRoadCameraState"].frameId
@@ -494,6 +580,19 @@ def main(demo=False):
                      publish_state, meta_main.frame_id, meta_extra.frame_id, frame_id,
                      frame_drop_ratio, meta_main.timestamp_eof, model_execution_time, extrinsics_calibration_seen)
       modelv2_send.modelV2.big = model.chestnut
+      if alpamayo is not None:
+        # perception, odometry and the desire stay the small model's
+        planned = alpamayo.action(sm, v_ego, lat_delay + action_delay, long_delay + action_delay)
+        if planned is not None:
+          # prev_action too: it is what the small model's smoothing continues from when a plan is missing
+          modelv2_send.modelV2.action = prev_action = log.ModelDataV2.Action(**planned)
+        modelv2_send.modelV2.big = alpamayo.active
+        if alpamayo.changed():
+          cloudlog.warning(f"alpamayo {alpamayo.state.state}")
+          params.put_bool("ChestnutLoading", False)
+          params.put_bool("ChestnutActive", alpamayo.active)
+        if run_count % round(ModelConstants.MODEL_RUN_FREQ / SERVICE_LIST['chestnutGpuState'].frequency) == 0:
+          pm.send('chestnutGpuState', alpamayo.gpu_state())
 
       desire_state = modelv2_send.modelV2.meta.desireState
       l_lane_change_prob = desire_state[log.Desire.laneChangeLeft]

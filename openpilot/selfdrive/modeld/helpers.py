@@ -4,13 +4,19 @@ from pathlib import Path
 
 from openpilot.common.hardware import AGNOS
 from openpilot.common.hardware.usb import CHESTNUT_USB_PRODUCT, USB_DEVICES_PATH, is_chestnut_usb_id
+from dragonpilot.selfdrive.modeld.big_model import store as big_model
 
 MODELS_DIR = Path(__file__).resolve().parent / 'models'
 
 
 def modeld_pkl_path(chestnut: bool):
-  prefix = 'big_' if chestnut else ''
-  return MODELS_DIR / f'{prefix}driving_tinygrad.pkl'
+  if chestnut:
+    # dp - the picked big model, compiled on this device (dragonpilot/selfdrive/modeld/big_model)
+    model_id = big_model.ready_model()
+    if model_id is None:
+      raise FileNotFoundError("no compiled big model is selected")
+    return big_model.pkl_path(model_id)
+  return MODELS_DIR / 'driving_tinygrad.pkl'
 
 def load_oob(path, chestnut=False):
   from tinygrad import Context
@@ -39,4 +45,5 @@ def wait_for_chestnut(timeout: float = 10.) -> None:
     time.sleep(0.1)
 
 def chestnut_compiled() -> bool:
-  return False
+  # dp - upstream answers this at release time; here it is whether the picked big model can drive
+  return big_model.ready_model() is not None

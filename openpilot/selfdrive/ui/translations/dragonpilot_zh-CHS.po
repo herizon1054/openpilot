@@ -791,3 +791,161 @@ msgstr "请先启动车辆一次，识别到车型后，这里会显示可用的
 #: dragonpilot/settings/openpilot.developer.py
 msgid "No car yet"
 msgstr "待识别车型"
+
+#: dragonpilot/settings/min-feat.dev.big-model.py
+msgid "Big Models (eGPU)"
+msgstr "大模型 (eGPU)"
+
+#: dragonpilot/settings/min-feat.dev.big-model.py
+msgid "Download, compile, use and delete the big driving models that run on an external GPU (chestnut)."
+msgstr "下载、编译、选用与删除在外接显卡 (chestnut) 上运行的大型驾驶模型。"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Download"
+msgstr "下载"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Resume"
+msgstr "继续下载"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Compile"
+msgstr "编译"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Recompile"
+msgstr "重新编译"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Use"
+msgstr "使用"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "In use"
+msgstr "使用中"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Delete"
+msgstr "删除"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Not downloaded"
+msgstr "未下载"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Download paused"
+msgstr "下载已暂停"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Starting"
+msgstr "准备开始"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Downloading"
+msgstr "下载中"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Checking the download"
+msgstr "检查下载文件"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Downloaded, not compiled"
+msgstr "已下载，尚未编译"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Downloaded, compiles once the eGPU is connected"
+msgstr "已下载，接上 eGPU 后自动编译"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Compiling"
+msgstr "编译中"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Installing"
+msgstr "安装中"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Compile again, openpilot was updated"
+msgstr "openpilot 已更新，需重新编译"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Ready"
+msgstr "可使用"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "preparing the compiler"
+msgstr "准备编译器"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "reading the model"
+msgstr "读取模型"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "building the GPU kernels"
+msgstr "生成 GPU 程序"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "saving"
+msgstr "保存中"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "checking the result"
+msgstr "验证结果"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "done"
+msgstr "完成"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+#, python-brace-format
+msgid "Failed: {}"
+msgstr "失败：{}"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "recommended"
+msgstr "推荐"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "preview"
+msgstr "预览版"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Runs on the comma itself, no eGPU"
+msgstr "在 comma 上运行，不需要 eGPU"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Refresh List"
+msgstr "更新列表"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+#, python-brace-format
+msgid "Delete {}? To use it again, it has to be downloaded and compiled again."
+msgstr "要删除 {} 吗？之后要再使用，必须重新下载并编译。"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "NVIDIA Alpamayo needs a Radeon RX 9060 or 9060 XT (gfx1200) and about 7 GB of free space. It was tuned on the comma four camera. Once picked with Use, it drives. Download it?"
+msgstr "NVIDIA Alpamayo 需要 Radeon RX 9060 或 9060 XT (gfx1200) 以及约 7 GB 可用空间。它是以 comma 4 相机微调的。按「使用」选用后就由它驾驶。要下载吗？"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Connect the eGPU to compile the downloaded model. The next one can be downloaded after that."
+msgstr "请接上 eGPU，先编译已下载的模型，完成后才能下载下一个。"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Built-in small model"
+msgstr "内置小模型"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Park the car and turn it off to change the big model."
+msgstr "请停车并熄火后再更改大模型。"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "The model list could not be updated, check the internet connection."
+msgstr "无法更新模型列表，请检查网络连接。"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "No eGPU found. Models can be downloaded, compiling starts once it is connected and has power."
+msgstr "未检测到 eGPU。可先下载模型，接上并供电后会开始编译。"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "eGPU connected. A change applies from the next drive."
+msgstr "eGPU 已连接。更改于下次行车生效。"

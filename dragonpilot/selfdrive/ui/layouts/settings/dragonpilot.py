@@ -73,6 +73,8 @@ class DragonpilotLayout(Widget):
     self._build_dependency_maps(settings_data)
 
     for i, section in enumerate(settings_data):
+      if section["title"] == "EGPU":  # its own panel, see big_model.py
+        continue
       if not self._check_condition(section.get("condition")):
         continue
 

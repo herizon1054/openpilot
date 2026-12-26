@@ -1,0 +1,168 @@
+"""
+dp - big driving models for the eGPU (chestnut): files on the device, selection and readiness.
+
+Everything lives outside the git checkout, so an update never deletes a model:
+
+  <root>/index.json              the model list as downloaded (catalog.py)
+  <root>/<id>/model.onnx         the download, checked by SHA-256 (its id)
+  <root>/<id>/model.pkl          compiled on this device, for this device's tinygrad (compile_model.py)
+  <root>/<id>/compiled.json      what model.pkl was compiled with; written last, so it marks a complete compile
+  <root>/alpamayo/               NVIDIA Alpamayo's own runtime, weights and caches
+  <root>/cache/                  tinygrad's cache: GPU firmware and compiled kernels
+
+modeld, the UI and dashy import this module: standard library and Params only, nothing heavy.
+"""
+import functools
+import hashlib
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+
+from openpilot.common.basedir import BASEDIR
+from openpilot.common.hardware import PC
+
+SELECTED_PARAM = "dp_dev_big_model"              # the picked model's id, empty = small model only
+REQUEST_PARAM = "dp_dev_big_model_request"       # what the UI asks big_modeld to do
+STATUS_PARAM = "dp_dev_big_model_status"         # what big_modeld is doing
+
+ALPAMAYO_R1 = "alpamayo2-c4-r1"  # TonyBinheWu's fine-tunes of NVIDIA Alpamayo 2 Edge lat2v
+ALPAMAYO_R2 = "alpamayo2-c4-r2"
+ALPAMAYO_IDS = (ALPAMAYO_R2, ALPAMAYO_R1)
+# raise when compile_model.py's output changes in a way modeld cannot read
+ARTIFACT_VERSION = 1
+
+_ID = re.compile(r"[0-9a-f]{64}")
+
+
+def root() -> Path:
+  if override := os.environ.get("DP_BIG_MODEL_ROOT"):
+    return Path(override)
+  return Path.home() / ".comma" / "dp_big_models" if PC else Path("/data/media/0/dp_big_models")
+
+
+def alpamayo_root() -> Path:
+  """r1 and r2 share the base weights and the runtime (4.3 GB), each adds a few KB."""
+  return root() / "alpamayo"
+
+
+def valid_id(model_id) -> bool:
+  return isinstance(model_id, str) and (model_id in ALPAMAYO_IDS or _ID.fullmatch(model_id) is not None)
+
+
+def model_dir(model_id: str) -> Path:
+  if not valid_id(model_id):  # the id becomes a path, and dashy passes it on from the network
+    raise ValueError(f"invalid model id {model_id!r}")
+  return alpamayo_root() if model_id in ALPAMAYO_IDS else root() / model_id
+
+
+def onnx_path(model_id: str) -> Path:
+  return model_dir(model_id) / "model.onnx"
+
+
+def pkl_path(model_id: str) -> Path:
+  return model_dir(model_id) / "model.pkl"
+
+
+def cache_dir() -> Path:
+  return root() / "cache"
+
+
+@functools.cache
+def tinygrad_id() -> str:
+  """Identifies the tinygrad in this checkout. A pickle only loads in the tinygrad that wrote it."""
+  tree = subprocess.run(["git", "-C", BASEDIR, "rev-parse", "HEAD:tinygrad_repo"], capture_output=True, text=True, check=False).stdout.strip()
+  if re.fullmatch(r"[0-9a-f]{40}", tree):
+    return tree
+  # no git (a prebuilt copy): names and sizes, as reading every file takes seconds
+  source = Path(BASEDIR) / "tinygrad_repo" / "tinygrad"
+  digest = hashlib.sha256()
+  for path in sorted(source.rglob("*.py")):
+    digest.update(f"{path.relative_to(source)}:{path.stat().st_size};".encode())
+  return digest.hexdigest()[:40]
+
+
+def read_json(path: Path) -> dict:
+  try:
+    value = json.loads(path.read_bytes())
+  except (OSError, ValueError):
+    return {}
+  return value if isinstance(value, dict) else {}
+
+
+def write_json(path: Path, value: dict) -> None:
+  path.parent.mkdir(parents=True, exist_ok=True)
+  tmp = path.with_name(path.name + ".tmp")
+  with open(tmp, "w") as f:
+    json.dump(value, f)
+    f.flush()
+    os.fsync(f.fileno())
+  os.replace(tmp, path)
+
+
+def compiled_info(model_id: str) -> dict:
+  return read_json(model_dir(model_id) / "compiled.json")
+
+
+def downloaded(model_id: str) -> bool:
+  if model_id in ALPAMAYO_IDS:
+    return alpamayo_installed(model_id)
+  return onnx_path(model_id).is_file()  # it only takes this name once its hash was right
+
+
+def compiled(model_id: str) -> bool:
+  """Ready to drive with: compiled completely, by this checkout's tinygrad."""
+  if model_id in ALPAMAYO_IDS:
+    return alpamayo_installed(model_id)
+  info = compiled_info(model_id)
+  try:
+    return (info.get("version") == ARTIFACT_VERSION and info.get("tinygrad") == tinygrad_id()
+            and pkl_path(model_id).stat().st_size == info.get("size"))
+  except OSError:
+    return False
+
+
+def stale(model_id: str) -> bool:
+  """Compiled once, but by another tinygrad: compile it again."""
+  return model_id not in ALPAMAYO_IDS and bool(compiled_info(model_id)) and not compiled(model_id)
+
+
+def alpamayo_installed(model_id: str) -> bool:
+  try:
+    from openpilot.selfdrive.alpamayo import edge_c4, install
+    return edge_c4.ready(model_id) and install.ready()
+  except Exception:
+    return False
+
+
+def selected(params) -> str | None:
+  value = params.get(SELECTED_PARAM)
+  return value if valid_id(value) else None
+
+
+def ready_model(params=None) -> str | None:
+  """The picked model, if it can drive."""
+  if params is None:
+    from openpilot.common.params import Params
+    params = Params()
+  model_id = selected(params)
+  return model_id if model_id is not None and compiled(model_id) else None
+
+
+def on_disk(model_id: str) -> bool:
+  if model_id in ALPAMAYO_IDS:
+    from openpilot.selfdrive.alpamayo import edge_c4
+    return edge_c4.path(model_id).is_file()
+  return model_dir(model_id).is_dir()
+
+
+def disk_usage(model_id: str) -> int:
+  total = 0
+  for path in model_dir(model_id).rglob("*"):
+    try:
+      if path.is_file() and not path.is_symlink():
+        total += path.stat().st_blocks * 512
+    except OSError:
+      pass
+  return total

@@ -119,3 +119,21 @@ class TestDashyEndpoints(OpenpilotTestCase):
     assert st in (200, 409)
     if st == 409:
       assert "error" in body
+
+  def test_big_models_endpoint(self, server_factory):  # noqa: F811
+    # dp - big model manager: the list, and requests only while parked
+    model_id = "ab" * 32
+    server = server_factory(params={"IsOffroad": False})
+    body = server.get_json("/api/big_models")
+    assert {"models", "selected", "offroad", "egpu", "busy"} <= body.keys()
+    assert body["models"][0]["id"] == "alpamayo2-c4-r2" and "download" in body["models"][0]["actions"]
+    assert server.post_json("/api/big_models", {"action": "download", "id": model_id})[0] == 409
+
+    server = server_factory(params={"IsOffroad": True})
+    for bad in ({"action": "download"}, {"action": "download", "id": "../../etc"}, {"action": "format", "id": model_id}, {}):
+      assert server.post_json("/api/big_models", bad)[0] == 400, bad
+    assert server.post_json("/api/big_models", {"action": "download", "id": model_id})[0] == 200
+    assert server.post_json("/api/big_models", {"action": "select", "id": model_id})[0] == 200
+    assert server.poll_json("/api/big_models", lambda d: d["selected"] == model_id)["selected"] == model_id
+    assert server.post_json("/api/big_models", {"action": "select", "id": ""})[0] == 200
+    assert server.poll_json("/api/big_models", lambda d: d["selected"] == "")["selected"] == ""

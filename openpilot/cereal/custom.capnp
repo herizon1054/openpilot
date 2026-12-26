@@ -103,7 +103,16 @@ struct LongitudinalPlanExt @0xa5cd762cd951a455 {
   }
 }
 
-struct CustomReserved6 @0xf98d843bfd7004a3 {
+# dp - NVIDIA Alpamayo's plan (selfdrive/alpamayo), logged whether it drives or not
+struct AlpamayoPlan @0xf98d843bfd7004a3 {
+  queryMonoTime @0 :UInt64;   # exposure of the newest camera frame
+  readyMonoTime @1 :UInt64;
+  slotDeadline @2 :UInt64;
+  # future positions in forward/left metres and yaw in left-positive radians, every 100 ms
+  x @3 :List(Float32);
+  y @4 :List(Float32);
+  yaw @5 :List(Float32);
+  reasoning @6 :Text;
 }
 
 struct CustomReserved7 @0xb86e6369214c01c8 {

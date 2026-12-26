@@ -36,6 +36,8 @@ from urllib.parse import quote
 from dragonpilot.settings import SETTINGS
 from opendbc.car.common.conversions import Conversions
 
+from dragonpilot.selfdrive.modeld.big_model import big_modeld
+
 from .cache import AppCache
 from .config import DEFAULT_DIR, DP_LOG_DIR, WEB_DIST_PATH, logger
 from .http import HTTPError, api_handler, get_safe_path, json_response, route_regex, text_response
@@ -427,6 +429,35 @@ def save_model_selection_api(request):
   return json_response({'status': 'success'})
 
 
+# dp - big models for the eGPU: the list with states and progress, and download, compile, select, delete, cancel, refresh.
+# big_modeld does the work while parked, see dragonpilot/selfdrive/modeld/big_model.
+@api_handler
+def get_big_models_api(request):
+  cache: AppCache = request.app['cache']
+  return json_response(big_modeld.snapshot(cache.params))
+
+
+@api_handler
+def set_big_models_api(request):
+  cache: AppCache = request.app['cache']
+  try:
+    data = request.json()
+    action, model_id = data.get('action'), data.get('id') or ''
+  except (ValueError, AttributeError):
+    return json_response({'error': 'invalid json'}, status=400)
+  if not cache.params.get_bool('IsOffroad'):
+    return json_response({'error': 'Only while parked'}, status=409)
+  if action not in ('refresh', 'cancel', 'select') and not model_id:
+    return json_response({'error': 'id is required'}, status=400)
+  try:
+    big_modeld.request(cache.params, action, model_id)
+  except ValueError as e:
+    return json_response({'error': str(e)}, status=400)
+  cache.invalidate()
+  logger.info(f"big model: {action} {model_id}")
+  return json_response({'status': 'success'})
+
+
 @api_handler
 def get_auto_hold_api(request):
   cache: AppCache = request.app['cache']
@@ -471,6 +502,8 @@ def build_routes():
     ('POST', '/api/settings/params/{param_name}', save_param_api),
     ('GET', '/api/models', get_model_list_api),
     ('POST', '/api/models/select', save_model_selection_api),
+    ('GET', '/api/big_models', get_big_models_api),
+    ('POST', '/api/big_models', set_big_models_api),
     ('GET', '/api/auto_hold', get_auto_hold_api),
     ('POST', '/api/auto_hold', set_auto_hold_api),
     ('POST', '/api/opview/exp_command', set_opview_exp_command_api),  # opview 動態E2E模式-OSM判定

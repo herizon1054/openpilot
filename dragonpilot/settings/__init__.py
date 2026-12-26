@@ -53,6 +53,7 @@ SECTION_ORDER = [
   "Longitudinal",
   "UI",
   "Device",
+  "EGPU",  # dp - big models; its own panel on the device, below dp
   # Upstream openpilot toggle mirrors (dashy-only, gated by `condition: "DASHY"`).
   "Openpilot",
   "Developer",
