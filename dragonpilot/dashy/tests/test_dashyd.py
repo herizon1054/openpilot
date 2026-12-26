@@ -37,3 +37,27 @@ class TestDashyd(OpenpilotTestCase):
     from dragonpilot.dashy import dashyd
     unknown = (set(dashyd.TOPICS) - DP_OPTIONAL_TOPICS) - set(SERVICE_LIST)
     assert not unknown, f"dashyd.TOPICS has unknown cereal service(s): {sorted(unknown)}"
+
+  def test_extractors_match_schema(self):
+    # run every extractor on a real message: a field renamed or deprecated upstream crashes dashyd on the road
+    from collections import defaultdict
+    from openpilot.cereal import messaging
+    from openpilot.cereal.services import SERVICE_LIST
+    from dragonpilot.dashy import dashyd
+
+    class SM(dict):
+      valid = defaultdict(lambda: True)
+
+      def __missing__(self, service):
+        msg = messaging.new_message(service)
+        if service == 'radarState':
+          msg.radarState.leadOne.present = True
+        elif service == 'radarTracks':
+          msg.radarTracks.init('points', 1)[0].vRel = 5.
+        self[service] = getattr(msg.as_reader(), service)
+        return self[service]
+
+    for topic, cfg in dashyd.TOPICS.items():
+      if 'extractor' in cfg and topic in SERVICE_LIST:
+        with self.subTest(topic=topic):
+          assert cfg['extractor'](SM()) is not None
