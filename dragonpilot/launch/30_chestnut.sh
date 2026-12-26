@@ -34,6 +34,13 @@ set_chestnut_hw() {
     fi
   done
 
+  # dp - a big model is picked or on its way: keep host mode. The eGPU's 12 V often only comes with the ignition, long
+  # after this ran, and on the comma three nothing would find it then. "none" again once no big model is used.
+  if [ -s /data/params/d/dp_dev_big_model ] || ls /data/media/0/dp_big_models/*/model.json >/dev/null 2>&1; then
+    echo "no chestnut yet, but a big model is set up (USB host mode kept)"
+    return 0
+  fi
+
   # Nothing there: hand the port back so it still works as a USB device (PC connect).
   echo "no chestnut found; reverting USB-C port to device mode"
   echo none | sudo tee "$mode" >/dev/null 2>&1

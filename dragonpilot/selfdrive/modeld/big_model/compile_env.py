@@ -22,7 +22,12 @@ from dragonpilot.selfdrive.modeld.big_model import store
 from dragonpilot.selfdrive.modeld.big_model.download import Cancelled
 
 DEVICE = "USB+AMD:LLVM"
-FLAGS = {"FLOAT16": "1", "JIT_BATCH_SIZE": "0", "GMMU": "0", "CHECK_OOB": "0", "TC_OPT": "2", "TC_MIN_GLOBALS": "32", "AM_POWER_LIMIT": "100"}
+FLAGS = {"FLOAT16": "1", "JIT_BATCH_SIZE": "0", "GMMU": "0", "CHECK_OOB": "0", "TC_OPT": "2", "TC_MIN_GLOBALS": "32",
+         # 100 W and the clocks left to the GPU, as when driving. Without a limit tinygrad pins the top clocks, which a car's 12 V
+         # may not supply: chx2025 measured the eGPU dropping out after about 165 s of compiling
+         "AM_POWER_LIMIT": "100",
+         # one compiler process. The default is one per core, which took 0.5 GB instead of 0.2 GB and was not faster
+         "PARALLEL": "0"}
 MIN_LLVM = 19  # the first release with a complete gfx1200
 
 LLVM_NAME = "libLLVM.so.22.1"

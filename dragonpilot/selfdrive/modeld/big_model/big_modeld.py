@@ -23,13 +23,15 @@ from pathlib import Path
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
-from dragonpilot.selfdrive.modeld.big_model import catalog, compile_env, download, store
+from dragonpilot.selfdrive.modeld.big_model import catalog, compile_env, download, egpu, store
 
 ACTIONS = ("refresh", "download", "compile", "select", "delete", "cancel")
 REFRESH_INTERVAL = 6 * 3600.
 REFRESH_RETRY = 60.
 STATUS_INTERVAL = 1.0
-COMPILE_TIMEOUT = 45 * 60.
+COMPILE_TIMEOUT = 3 * 3600.  # one core of the comma
+PCIE_WAIT = 15.
+POWER_RETRY = 60.
 COMPILE_SPACE = 2.2  # the pickle, and its weights once more while it is written
 
 
@@ -80,9 +82,10 @@ def snapshot(params: Params) -> dict:
            "run_ms": store.compiled_info(model.id).get("run_ms")}
     if job.get("id") == model.id:
       row |= {k: job[k] for k in ("progress", "speed", "text") if k in job}
-    row["actions"] = actions(state, model.alpamayo, row["on_disk"])
+    row["builtin"] = store.builtin(model.id)
+    row["actions"] = ["select"] if row["builtin"] else actions(state, model.alpamayo, row["on_disk"])
     rows.append(row)
-  return {"models": rows, "selected": selected or "", "offroad": params.get_bool("IsOffroad"), "egpu": bool(status.get("egpu")),
+  return {"models": rows, "selected": selected or "", "offroad": params.get_bool("IsOffroad"), "egpu": bool(status.get("egpu")), "powered": status.get("powered", True),
           "busy": bool(job), "waiting": bool(status.get("waiting")), "list_error": status.get("list_error", "")}
 
 
@@ -98,13 +101,15 @@ class BigModeld:
     self.list_error = ""
     self.next_refresh = 0.
     self.egpu = False
+    self.powered = True  # False: the last compile found the eGPU without power
+    self.next_power_check = 0.
     self.child: subprocess.Popen | None = None
     self.published: dict | None = None
     self.published_time = 0.
 
   # --- status ---
   def publish(self, force: bool = False) -> None:
-    status = {"job": dict(self.job), "errors": dict(self.errors), "waiting": sorted(self.waiting), "egpu": self.egpu, "list_error": self.list_error}
+    status = {"job": dict(self.job), "errors": dict(self.errors), "waiting": sorted(self.waiting), "egpu": self.egpu, "powered": self.powered, "list_error": self.list_error}
     now = time.monotonic()
     if status != self.published and (force or now - self.published_time >= STATUS_INTERVAL):
       self.params.put(store.STATUS_PARAM, status, block=True)
@@ -120,7 +125,7 @@ class BigModeld:
         if compile_only:
           raise FileNotFoundError("download it first")
         self._download(model)
-      if self._egpu_ready():
+      if self._egpu_ready() and self._pcie_ready(model):
         self.waiting.discard(model.id)
         self._compile(model)
       else:
@@ -239,6 +244,15 @@ class BigModeld:
     from openpilot.selfdrive.modeld.helpers import chestnut_present
     return chestnut_present()
 
+  def _pcie_ready(self, model: catalog.BigModel) -> bool:
+    """The bridge is on USB before the GPU works. Without its 12 V the compile waits, as without an eGPU."""
+    self.job = {"id": model.id, "state": "compiling", "text": "power"}
+    self.powered = egpu.wait_for_pcie(PCIE_WAIT, self.cancel.is_set)
+    if self.cancel.is_set():
+      raise download.Cancelled
+    self.next_power_check = time.monotonic() + POWER_RETRY
+    return self.powered
+
   def busy(self) -> bool:
     return self.worker is not None and self.worker.is_alive()
 
@@ -308,7 +322,7 @@ class BigModeld:
 
   def compile_waiting(self) -> None:
     """A compile that was wanted before the eGPU was connected, or before this openpilot brought another tinygrad."""
-    if self.busy() or not self.egpu:
+    if self.busy() or not self.egpu or (not self.powered and time.monotonic() < self.next_power_check):
       return
     selected = store.selected(self.params)
     for path in sorted(store.root().glob("*/model.json")):
@@ -321,6 +335,10 @@ class BigModeld:
 
   def update(self) -> None:
     self.egpu = self._egpu_ready()
+    if not self.egpu:
+      self.powered = True  # nothing is known about the next one
+      if self.job or self.waiting or store.selected(self.params):
+        egpu.use_port_as_host()
     self.handle_request()
     self.refresh()
     self.compile_waiting()

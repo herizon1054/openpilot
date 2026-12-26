@@ -8,6 +8,7 @@ from functools import cached_property, partial
 import os
 os.environ['GMMU'] = '0' # for chestnut fast loading, noop for qcom
 from dragonpilot.selfdrive.modeld.big_model import store as big_model_store
+from dragonpilot.selfdrive.modeld.big_model.egpu import wait_for_pcie
 if big_model_store.cache_dir().is_dir():
   # dp - the GPU firmware and kernels big_modeld fetched while parked; tinygrad reads this once, at import
   os.environ.setdefault('XDG_CACHE_HOME', str(big_model_store.cache_dir()))
@@ -58,7 +59,8 @@ SEND_RAW_PRED = os.getenv('SEND_RAW_PRED')
 LAT_SMOOTH_SECONDS = 0.0
 LONG_SMOOTH_SECONDS = 0.3
 MIN_LAT_CONTROL_SPEED = 0.3
-BIG_MODEL_TIMEOUT = 60
+BIG_MODEL_TIMEOUT = 120  # dp - was 60. chx2025 cites 72 to 76 s on a comma 3X clone; includes the wait for PCIe
+PCIE_TIMEOUT = 15
 
 LITE = os.getenv("LITE") is not None
 BLENDFUL_KEYS = ('lane_lines', 'lane_lines_stds', 'lane_lines_prob', 'plan')
@@ -379,6 +381,9 @@ def main(demo=False):
       nonlocal big_model
       try:
         wait_for_chestnut()
+        # dp - on USB before the GPU has its 12 V and its link; opening it too early fails the load
+        if not wait_for_pcie(PCIE_TIMEOUT):
+          raise TimeoutError("the eGPU has no PCIe link, check its 12 V supply")
         m = ModelState(cam_w, cam_h, True)
         m.warmup()
         big_model = m

@@ -137,6 +137,9 @@ def main():
     raise KeyboardInterrupt
   signal.signal(signal.SIGTERM, stop)
   boot = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+  # dp - the eGPU is on USB before its GPU has 12 V and a link; the three attempts below are for real failures
+  from dragonpilot.selfdrive.modeld.big_model.egpu import wait_for_pcie
+  wait_for_pcie(60.)
   failures, resource_delay = 0, 15
   while True:
     root = output/f'{boot}-{time.monotonic_ns()}'

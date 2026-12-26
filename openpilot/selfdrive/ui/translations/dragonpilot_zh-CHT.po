@@ -949,3 +949,15 @@ msgstr "未偵測到 eGPU。可先下載模型，接上並供電後會開始編�
 #: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
 msgid "eGPU connected. A change applies from the next drive."
 msgstr "eGPU 已連接。變更於下次行車生效。"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "waiting for the eGPU to power up"
+msgstr "等待 eGPU 供電"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "The eGPU has no power. Check its 12 V supply; compiling starts by itself once it has."
+msgstr "eGPU 沒有電源，請檢查 12 V 供電。供電後會自動開始編譯。"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "comes with openpilot"
+msgstr "openpilot 內建，免下載"

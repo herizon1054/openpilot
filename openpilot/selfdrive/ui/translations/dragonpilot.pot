@@ -909,3 +909,15 @@ msgstr ""
 #: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
 msgid "eGPU connected. A change applies from the next drive."
 msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "waiting for the eGPU to power up"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "The eGPU has no power. Check its 12 V supply; compiling starts by itself once it has."
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "comes with openpilot"
+msgstr ""

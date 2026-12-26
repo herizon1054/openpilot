@@ -27,6 +27,14 @@ SELECTED_PARAM = "dp_dev_big_model"              # the picked model's id, empty 
 REQUEST_PARAM = "dp_dev_big_model_request"       # what the UI asks big_modeld to do
 STATUS_PARAM = "dp_dev_big_model_status"         # what big_modeld is doing
 
+# The big model openpilot itself ships, already compiled for the eGPU: the installer and the updater fetch it with git LFS.
+# It is the index's Springbock Model (its model_checkpoint is that model's export), so that one needs no download and no
+# compile. Only with the tinygrad it was made for.
+BUILTIN_ID = "833d8f965c5db6dcfdf4ef6a5ac29e1470283b3e10bb6c0fd9094c3cca5b6432"
+BUILTIN_PKL = Path(BASEDIR) / "openpilot/selfdrive/modeld/models/big_driving_tinygrad.pkl"
+BUILTIN_SIZE = 764648487  # a checkout without LFS has a pointer of 134 bytes there
+BUILTIN_TINYGRAD = "ac0ee6edb5e4878a527cc8f3c23b72914d3527ba"
+
 ALPAMAYO_R1 = "alpamayo2-c4-r1"  # TonyBinheWu's fine-tunes of NVIDIA Alpamayo 2 Edge lat2v
 ALPAMAYO_R2 = "alpamayo2-c4-r2"
 ALPAMAYO_IDS = (ALPAMAYO_R2, ALPAMAYO_R1)
@@ -62,7 +70,16 @@ def onnx_path(model_id: str) -> Path:
 
 
 def pkl_path(model_id: str) -> Path:
-  return model_dir(model_id) / "model.pkl"
+  return BUILTIN_PKL if builtin(model_id) else model_dir(model_id) / "model.pkl"
+
+
+def builtin(model_id: str) -> bool:
+  if model_id != BUILTIN_ID:
+    return False
+  try:
+    return BUILTIN_PKL.stat().st_size == BUILTIN_SIZE and tinygrad_id() == BUILTIN_TINYGRAD
+  except OSError:
+    return False
 
 
 def cache_dir() -> Path:
@@ -115,6 +132,8 @@ def compiled(model_id: str) -> bool:
   """Ready to drive with: compiled completely, by this checkout's tinygrad."""
   if model_id in ALPAMAYO_IDS:
     return alpamayo_installed(model_id)
+  if builtin(model_id):
+    return True
   info = compiled_info(model_id)
   try:
     return (info.get("version") == ARTIFACT_VERSION and info.get("tinygrad") == tinygrad_id()

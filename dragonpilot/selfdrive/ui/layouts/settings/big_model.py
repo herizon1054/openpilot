@@ -61,6 +61,7 @@ STATES = {
 }
 STAGES = {
   "prepare": tr_noop("preparing the compiler"),
+  "power": tr_noop("waiting for the eGPU to power up"),
   "load": tr_noop("reading the model"),
   "compile": tr_noop("building the GPU kernels"),
   "capture": tr_noop("building the GPU kernels"),
@@ -90,6 +91,8 @@ def size_text(row: dict) -> str:
   parts = [f"{row['size'] / 1e9:.1f} GB"] if row.get("size") else []
   if row.get("date"):
     parts.append(row["date"][:10])
+  if row.get("builtin"):
+    parts.append(tr("comes with openpilot"))
   if row.get("recommended"):
     parts.append(tr("recommended"))
   if row.get("preview"):
@@ -157,7 +160,7 @@ class BigModelLayout(Widget):
   def __init__(self):
     super().__init__()
     self._params = ui_state.params
-    self._data: dict = {"models": [], "selected": "", "offroad": False, "egpu": False, "busy": False, "waiting": False, "list_error": ""}
+    self._data: dict = {"models": [], "selected": "", "offroad": False, "egpu": False, "powered": True, "busy": False, "waiting": False, "list_error": ""}
     self._update_time = 0.
     self._rows: dict[str, ModelRow] = {}
     self._scroller = Scroller([], spacing=0, line_separator=True)
@@ -215,6 +218,8 @@ class BigModelLayout(Widget):
       return tr("Park the car and turn it off to change the big model."), ORANGE
     if self._data["list_error"]:
       return tr("The model list could not be updated, check the internet connection."), ORANGE
+    if self._data["egpu"] and not self._data["powered"]:
+      return tr("The eGPU has no power. Check its 12 V supply; compiling starts by itself once it has."), ORANGE
     if self._data["waiting"] and not self._data["egpu"]:
       return tr("Connect the eGPU to compile the downloaded model. The next one can be downloaded after that."), ORANGE
     if not self._data["egpu"]:

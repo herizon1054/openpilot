@@ -50,6 +50,16 @@ class TestAutoShutdown(unittest.TestCase):
     pm.params.values["dp_dev_auto_shutdown_in"] = 30
     self.assertTrue(self.shutdown(pm, 60 * 60))
 
+  def test_waits_for_a_big_model_but_not_for_the_battery(self):
+    pm = self.pm(dp_dev_auto_shutdown_in=10, dp_dev_big_model_status={"job": {"id": "x", "state": "compiling"}})
+    self.assertFalse(self.shutdown(pm, 60 * 60))
+    self.assertTrue(self.shutdown(pm, MAX_TIME_OFFROAD_S + 1))
+    pm.car_voltage_mV = 11.0e3
+    self.assertTrue(self.shutdown(pm, 60 * 60))
+    pm.car_voltage_mV = 12.5e3
+    pm.params.values["dp_dev_big_model_status"] = {"job": {}}
+    self.assertTrue(self.shutdown(pm, 60 * 60))
+
   def test_upstream_guards_still_apply(self):
     pm = self.pm(dp_dev_auto_shutdown_in=5)
     self.assertFalse(self.shutdown(pm, 60 * 60, ignition=True))  # force-offroad / blocked startup: car running

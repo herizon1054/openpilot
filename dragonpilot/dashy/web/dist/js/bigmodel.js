@@ -23,7 +23,7 @@
     stale: ["Compile again, openpilot was updated", "warn"], ready: ["Ready", "good"],
   };
   const STAGES = {
-    prepare: "preparing the compiler", load: "reading the model", compile: "building the GPU kernels", capture: "building the GPU kernels",
+    prepare: "preparing the compiler", power: "waiting for the eGPU to power up", load: "reading the model", compile: "building the GPU kernels", capture: "building the GPU kernels",
     save: "saving", verify: "checking the result", done: "done",
   };
 
@@ -70,6 +70,7 @@
     const parts = [];
     if (row.size) parts.push(`${(row.size / 1e9).toFixed(1)} GB`);
     if (row.date) parts.push(row.date.slice(0, 10));
+    if (row.builtin) parts.push(tr("comes with openpilot"));
     if (row.recommended) parts.push(tr("recommended"));
     if (row.preview) parts.push(tr("preview"));
     return parts.join(" | ");
@@ -78,6 +79,7 @@
   function note(data) {
     if (!data.offroad) return [tr("Park the car and turn it off to change the big model."), "warn"];
     if (data.list_error) return [tr("The model list could not be updated, check the internet connection."), "warn"];
+    if (data.egpu && !data.powered) return [tr("The eGPU has no power. Check its 12 V supply; compiling starts by itself once it has."), "warn"];
     if (data.waiting && !data.egpu) return [tr("Connect the eGPU to compile the downloaded model. The next one can be downloaded after that."), "warn"];
     if (!data.egpu) return [tr("No eGPU found. Models can be downloaded, compiling starts once it is connected and has power."), "warn"];
     return [tr("eGPU connected. A change applies from the next drive."), "good"];

@@ -184,6 +184,11 @@ def main() -> int:
   parser.add_argument("--input-values", type=json.loads, default={})
   parser.add_argument("--benchmark-runs", type=int, default=10)
   args = parser.parse_args()
+  if os.path.isfile("/TICI") and (os.cpu_count() or 0) >= 8:
+    try:
+      os.sched_setaffinity(0, {7})  # AGNOS keeps core 7 free of everything else, so the UI and Wi-Fi stay responsive (as zoompilot)
+    except OSError:
+      pass
   try:
     compile_onnx(args.onnx, args.output, args.input_values, args.benchmark_runs)
   except Unsupported as e:

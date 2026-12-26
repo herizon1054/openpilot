@@ -8,7 +8,7 @@ from unittest import mock
 
 from openpilot.common.params import Params
 from openpilot.common.prefix import OpenpilotPrefix
-from dragonpilot.selfdrive.modeld.big_model import big_modeld, catalog, store
+from dragonpilot.selfdrive.modeld.big_model import big_modeld, catalog, compile_env, egpu, store
 
 ID = "ab" * 32
 
@@ -108,6 +108,66 @@ class TestBigModel(unittest.TestCase):
       self.assertTrue(root.is_dir())
       daemon.delete(store.ALPAMAYO_R2)
       self.assertFalse(root.exists())
+
+  def test_comma_three_port_becomes_a_host_only_when_idle(self):
+    mode, model = os.path.join(self.root, "mode"), os.path.join(self.root, "model")
+    runs = []
+    with mock.patch.object(egpu, "PORT_MODE", egpu.Path(mode)), mock.patch.object(egpu, "MODEL_PATH", egpu.Path(model)), \
+         mock.patch.object(egpu.subprocess, "run", lambda *a, **k: runs.append(k["input"]) or mock.Mock(returncode=0)):
+      for device, state, pc, expected in (("comma tici", "none", False, True), ("comma tici", "host", False, False),
+                                          ("comma tici", "none", True, False), ("comma tizi", "none", False, False), ("comma mici", "none", False, False)):
+        with open(mode, "w") as f, open(model, "w") as g:
+          f.write(state + "\n")
+          g.write(device)
+        with mock.patch.object(egpu, "usb_host_connected", lambda pc=pc: pc):
+          self.assertEqual(egpu.use_port_as_host(), expected, (device, state, pc))
+    self.assertEqual(runs, [b"host"])
+
+  def test_waits_for_the_pcie_link(self):
+    with mock.patch.object(egpu.time, "sleep", lambda s: None):
+      states = [None, 0x10, egpu.LTSSM_L0]  # does not answer yet, training, up
+      with mock.patch.object(egpu, "pcie_state", lambda: states.pop(0)):
+        self.assertTrue(egpu.wait_for_pcie(60.))
+      with mock.patch.object(egpu, "pcie_state", lambda: None):
+        self.assertFalse(egpu.wait_for_pcie(0.))
+
+  def test_compile_waits_without_power(self):
+    store.model_dir(ID).mkdir(parents=True)
+    store.onnx_path(ID).write_bytes(b"onnx")
+    daemon = big_modeld.BigModeld(self.params)
+    with mock.patch.object(daemon, "_egpu_ready", lambda: True), mock.patch.object(egpu, "wait_for_pcie", lambda *a: False), \
+         mock.patch.object(daemon, "_compile") as compiled:
+      daemon._run(self.model, True)
+      compiled.assert_not_called()
+    self.assertEqual((daemon.waiting, daemon.errors, daemon.powered), ({ID}, {}, False))
+    self.assertGreater(daemon.next_power_check, 0)
+
+  def test_compile_limits(self):
+    self.assertEqual((compile_env.FLAGS["AM_POWER_LIMIT"], compile_env.FLAGS["PARALLEL"]), ("100", "0"))
+
+  def test_builtin_is_ready_only_with_its_file_and_tinygrad(self):
+    path = store.Path(self.root) / "big_driving_tinygrad.pkl"
+    self.model = catalog.BigModel(id=store.BUILTIN_ID, name="Springbock", size=10)
+    with mock.patch.object(store, "BUILTIN_PKL", path), mock.patch.object(store, "BUILTIN_SIZE", 6), \
+         mock.patch.object(store, "BUILTIN_TINYGRAD", store.tinygrad_id()):
+      path.write_bytes(b"version https://git-lfs")  # LFS pointer
+      self.assertEqual(self.state(), "none")
+      path.write_bytes(b"pickle")
+      row = big_modeld.snapshot(self.params)["models"][0]
+      self.assertEqual((row["state"], row["actions"]), ("ready", ["select"]))
+      big_modeld.request(self.params, "select", store.BUILTIN_ID)
+      self.assertEqual((store.ready_model(self.params), store.pkl_path(store.BUILTIN_ID)), (store.BUILTIN_ID, path))
+      with mock.patch.object(store, "BUILTIN_TINYGRAD", "0" * 40):
+        self.assertIsNone(store.ready_model(self.params))
+
+  def test_builtin_matches_the_checkout(self):
+    from openpilot.common.basedir import BASEDIR
+    pointer = store.subprocess.run(["git", "-C", BASEDIR, "cat-file", "blob", f"HEAD:{store.BUILTIN_PKL.relative_to(BASEDIR)}"],
+                                   capture_output=True, text=True, check=False).stdout
+    if not pointer:
+      self.skipTest("no git")
+    self.assertIn(f"size {store.BUILTIN_SIZE}", pointer)
+    self.assertEqual(store.tinygrad_id(), store.BUILTIN_TINYGRAD)
 
   def test_every_state_has_buttons(self):
     self.assertEqual(big_modeld.actions("ready", False, True), ["select", "recompile", "delete"])

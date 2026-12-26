@@ -119,7 +119,10 @@ class PowerMonitoring:
     # change applies without a reboot; only a missing param means off, since `or -5` turned 0 into off.
     dp_auto_shutdown_in = self.params.get("dp_dev_auto_shutdown_in")
     dp_auto_shutdown_in = -5 if dp_auto_shutdown_in is None else int(dp_auto_shutdown_in)
-    should_shutdown |= started_seen and 0 <= dp_auto_shutdown_in and offroad_time > dp_auto_shutdown_in * 60
+    # a big model being downloaded or compiled is finished first; low voltage, the battery estimate and 30 h still apply
+    big_model = self.params.get("dp_dev_big_model_status")
+    big_model_busy = isinstance(big_model, dict) and bool(big_model.get("job"))
+    should_shutdown |= started_seen and 0 <= dp_auto_shutdown_in and offroad_time > dp_auto_shutdown_in * 60 and not big_model_busy
     should_shutdown &= not ignition
     should_shutdown &= (not self.params.get_bool("DisablePowerDown"))
     should_shutdown &= in_car
