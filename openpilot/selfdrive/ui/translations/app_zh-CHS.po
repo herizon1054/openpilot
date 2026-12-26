@@ -1848,11 +1848,11 @@ msgstr "常开驾驶员监控"
 msgid "Monitor the driver even when openpilot is not engaged."
 msgstr "即使 openpilot 未启用也监控驾驶员。"
 
-msgid "accel personality"
-msgstr "加速风格"
+msgid "accel personality + acm"
+msgstr "加速风格＋ACM"
 
-msgid "Limit cruise acceleration with Eco/Normal/Sport curves.\nRamp-off near cruise speed for smoother approach."
-msgstr "以 Eco/Normal/Sport 曲线限制巡航加速。\n接近巡航速度时渐减，使接近更平顺。"
+msgid "Limit cruise acceleration with Eco/Normal/Sport curves.\nACM: slows down early and gently for a slower lead."
+msgstr "以 Eco/Normal/Sport 曲线限制巡航加速。\nACM：接近较慢前车时提早温和减速。"
 
 msgid "accel personality mode"
 msgstr "加速风格模式"

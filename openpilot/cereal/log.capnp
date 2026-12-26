@@ -1261,6 +1261,8 @@ struct LongitudinalPlan @0xe00b5b3eba12876c {
     lead1 @2;
     lead2 @3;
     e2e @4;
+    blend @5;  # dp - unused here, keeps acm on the same number as Candy-OSM
+    acm @6;    # dp - Candy-OSM adaptive coasting mode
   }
 
 

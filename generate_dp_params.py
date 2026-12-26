@@ -22,7 +22,7 @@ A feature declares which consumers may read its param, on the settings item it
 already ships:
 
     {"key": "dp_toyota_tss1_sng", "param_type": "BOOL", "car_param": True}
-    {"key": "dp_lon_acm",         "param_type": "BOOL", "lon_param": True}
+    {"key": "dp_lon_apm",         "param_type": "BOOL", "lon_param": True}
     {"key": "dp_ui_lead",         "param_type": "INT",  "ui_param":  True}
 
 This script AST-walks dragonpilot/settings/*.py and writes each declaration set

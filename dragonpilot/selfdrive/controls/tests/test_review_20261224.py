@@ -1,4 +1,4 @@
-"""2026-12-24 橫向／縱向檢查修正的回歸測試：DTSC 彎中煞車、DTSC 出彎時間、HTD 停車、煞停蠕行、ACM 下坡。"""
+"""2026-12-24 橫向／縱向檢查修正的回歸測試：DTSC 彎中煞車、DTSC 出彎時間、HTD 停車、煞停蠕行。"""
 from types import SimpleNamespace as NS
 from unittest.mock import patch
 
@@ -12,7 +12,6 @@ from openpilot.selfdrive.controls.lib.longcontrol import LongControl
 from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import T_IDXS as T_IDXS_MPC
 from openpilot.selfdrive.modeld.constants import ModelConstants
 from dragonpilot.selfdrive.controls.lib import lat_htd
-from dragonpilot.selfdrive.controls.lib.lon_acm import ACM
 from dragonpilot.selfdrive.controls.lib import lon_dtsc
 from dragonpilot.selfdrive.controls.lib.lon_dtsc import DTSC
 
@@ -87,13 +86,6 @@ class TestReview20261224(OpenpilotTestCase):
     assert np.allclose(out[5:140], -0.20)      # 前 1.5 s 與原本相同
     assert np.isclose(out[-1], -2.0)           # 之後加深到 stopAccel
     assert min(out) >= -2.0
-
-  def test_acm_never_accelerates_when_overspeed_downhill(self):
-    a = ACM()
-    for grade, expect_max in ((0.0, -0.29), (0.10, 0.0)):
-      a.update_states(NS(orientationNED=[0., -np.arctan(grade), 0.]), NS(leadOne=NS(present=False)), False, 20.0, 16.0)
-      assert a.active
-      assert a.coast(-0.5) <= expect_max
 
   def test_ltd_does_not_replace_running_lane_change(self):
     with patch('dragonpilot.selfdrive.controls.lib.lat_ltd.Params', lambda: NS(get_bool=lambda _: True, get=lambda _: 30)):

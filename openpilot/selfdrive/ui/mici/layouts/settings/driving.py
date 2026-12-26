@@ -25,9 +25,9 @@ class DrivingLayoutMici(NavScroller):
                                  description="Warn when you drift across a detected lane line.\n" +
                                              "Only above 31 mph (50 km/h), with no turn signal.")
     always_on_dm_toggle = BigParamControl("always-on driver monitor", "AlwaysOnDM", description="Monitor the driver even when openpilot is not engaged.")
-    accel_personality_toggle = BigParamControl("accel personality", "dp_lon_accel_personality_enabled",
+    accel_personality_toggle = BigParamControl("accel personality + acm", "dp_lon_accel_personality_enabled",
                                                description="Limit cruise acceleration with Eco/Normal/Sport curves.\n" +
-                                                           "Ramp-off near cruise speed for smoother approach.")
+                                                           "ACM: slows down early and gently for a slower lead.")
     accel_personality_mode = BigMultiParamToggle("accel personality mode", "dp_lon_accel_personality", ["eco", "normal", "sport"],
                                                  description="Eco: gentlest acceleration.\n" +
                                                              "Normal: balanced.\n" +
