@@ -1,10 +1,12 @@
 """dp - big model manager: paths, states and requests. No network and no eGPU needed."""
+import io
 import json
 import os
 import pickle
 import shutil
 import struct
 import tempfile
+import types
 import unittest
 from unittest import mock
 
@@ -145,6 +147,28 @@ class TestBigModel(unittest.TestCase):
       compiled.assert_not_called()
     self.assertEqual((daemon.waiting, daemon.errors, daemon.powered), ({ID}, {}, False))
     self.assertGreater(daemon.next_power_check, 0)
+
+  def test_modeld_cache_survives_a_reboot_without_a_compile(self):
+    self.assertIsNone(store.persistent_cache(self.params))  # no big model: nothing is created
+    self.assertFalse(store.cache_dir().exists())
+    big_modeld.request(self.params, "select", store.BUILTIN_ID)
+    self.assertEqual(store.persistent_cache(self.params), store.cache_dir())
+    self.assertTrue(store.cache_dir().is_dir())
+    self.params.remove(store.SELECTED_PARAM)
+    self.assertEqual(store.persistent_cache(self.params), store.cache_dir())  # as before: a cache that exists is used
+
+  def test_reads_gpu_firmware_without_a_content_size(self):
+    class Decompressor:
+      def stream_reader(self, data):
+        return io.BytesIO(b"firmware from " + data)
+
+    def decompress(data):  # what zstandard does for a frame without its content size
+      raise RuntimeError("could not determine content size in frame header")
+    fake = types.SimpleNamespace(ZstdDecompressor=Decompressor, decompress=decompress)
+    with mock.patch.dict("sys.modules", {"zstandard": fake}):
+      egpu.patch_fetch_fw()
+      from zstandard import decompress as used_by_tinygrad
+      self.assertEqual(used_by_tinygrad(b"zst"), b"firmware from zst")
 
   def test_compile_limits(self):
     self.assertEqual((compile_env.FLAGS["AM_POWER_LIMIT"], compile_env.FLAGS["PARALLEL"]), ("100", "0"))

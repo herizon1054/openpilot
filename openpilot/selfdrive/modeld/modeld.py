@@ -8,10 +8,10 @@ from functools import cached_property, partial
 import os
 os.environ['GMMU'] = '0' # for chestnut fast loading, noop for qcom
 from dragonpilot.selfdrive.modeld.big_model import store as big_model_store
-from dragonpilot.selfdrive.modeld.big_model.egpu import wait_for_pcie
-if big_model_store.cache_dir().is_dir():
-  # dp - the GPU firmware and kernels big_modeld fetched while parked; tinygrad reads this once, at import
-  os.environ.setdefault('XDG_CACHE_HOME', str(big_model_store.cache_dir()))
+from dragonpilot.selfdrive.modeld.big_model.egpu import patch_fetch_fw, wait_for_pcie
+if big_model_cache := big_model_store.persistent_cache():
+  # dp - the GPU firmware and kernels, kept across reboots; tinygrad reads this once, at import
+  os.environ.setdefault('XDG_CACHE_HOME', str(big_model_cache))
 os.environ.setdefault('AM_POWER_LIMIT', '100')
 from tinygrad.device import Buffer, Device
 from tinygrad.dtype import DType, dtypes
@@ -337,6 +337,7 @@ def main(demo=False):
   # a cable is a chestnut on its way, unless a USB host is on it
   CHESTNUT = chestnut_compiled() and (chestnut_present() or (cable_connected() and not usb_host_connected()))
   if CHESTNUT:
+    patch_fetch_fw()
     from tinygrad.runtime.ops_amd import AMDDevice
     AMDDevice.wait_timeout_ms = 3000
   params = Params()

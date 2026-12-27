@@ -86,6 +86,23 @@ def cache_dir() -> Path:
   return root() / "cache"
 
 
+def persistent_cache(params=None) -> Path | None:
+  """cache_dir() for modeld. Compiling makes it, but the built-in model needs no compile: without it tinygrad would keep the
+  GPU firmware in ~/.cache, which AGNOS empties on every boot. None while no big model was ever used."""
+  folder = cache_dir()
+  try:
+    if not folder.is_dir():
+      if params is None:
+        from openpilot.common.params import Params
+        params = Params()
+      if selected(params) is None:
+        return None
+      folder.mkdir(parents=True, exist_ok=True)
+  except OSError:
+    return None
+  return folder
+
+
 @functools.cache
 def tinygrad_id() -> str:
   """Identifies the tinygrad in this checkout. A pickle only loads in the tinygrad that wrote it."""

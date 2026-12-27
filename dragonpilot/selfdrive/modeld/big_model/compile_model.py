@@ -244,7 +244,8 @@ def main() -> int:
     except OSError:
       pass
   try:
-    from dragonpilot.selfdrive.modeld.big_model import plain_model
+    from dragonpilot.selfdrive.modeld.big_model import egpu, plain_model
+    egpu.patch_fetch_fw()
     if plain_model.is_plain(args.source):
       convert_plain(args.source, args.output, args.benchmark_runs)
     else:
