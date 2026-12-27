@@ -36,7 +36,7 @@ COMPILE_SPACE = 2.2  # the pickle, and its weights once more while it is written
 
 def request(params: Params, action: str, model_id: str = "") -> None:
   """Asks big_modeld for something. Selecting only writes the choice, so it also works while it is busy."""
-  if action not in ACTIONS or (model_id and not store.valid_id(model_id)) or (model_id in store.ALPAMAYO_IDS and action != "delete"):
+  if action not in ACTIONS or (model_id and not store.valid_id(model_id)):
     raise ValueError(f"invalid request {action} {model_id}")
   if action == "select":
     if model_id:
@@ -53,8 +53,6 @@ def actions(state: str, on_disk: bool) -> list[str]:
     return ["cancel"]
   if state == "ready":
     return ["select", "recompile", "delete"]
-  if state == "unsupported":
-    return ["delete"]
   if state in ("downloaded", "waiting_egpu", "stale"):
     return ["compile", "delete"]
   return ["resume" if on_disk else "download"] + (["delete"] if on_disk else [])
@@ -69,8 +67,6 @@ def snapshot(params: Params) -> dict:
   for model in catalog.models():
     if job.get("id") == model.id:
       state = job.get("state", "")
-    elif model.alpamayo:
-      state = "unsupported"
     elif store.compiled(model.id):
       state = "ready"
     elif store.downloaded(model.id):
@@ -234,7 +230,7 @@ class BigModeld:
 
   def start(self, model_id: str, compile_only: bool = False) -> None:
     model = catalog.find(model_id)
-    if model is None or model.alpamayo or self.busy():
+    if model is None or self.busy():
       return
     if not compile_only and self.waiting - {model_id}:
       return  # one at a time: the last download has to be compiled (or deleted) first

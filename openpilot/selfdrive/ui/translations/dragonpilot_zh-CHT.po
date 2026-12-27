@@ -953,6 +953,3 @@ msgstr "eGPU 沒有電源，請檢查 12 V 供電。供電後會自動開始編�
 msgid "comes with openpilot"
 msgstr "openpilot 內建，免下載"
 
-#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
-msgid "Not supported for now, can be deleted"
-msgstr "暫不支援，可刪除"

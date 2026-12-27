@@ -19,7 +19,7 @@
   const STATES = {
     none: ["Not downloaded", ""], partial: ["Download paused", "warn"], starting: ["Starting", "busy"], downloading: ["Downloading", "busy"],
     verifying: ["Checking the download", "busy"], downloaded: ["Downloaded, not compiled", "warn"],
-    waiting_egpu: ["Downloaded, compiles once the eGPU is connected", "warn"], compiling: ["Compiling", "busy"], unsupported: ["Not supported for now, can be deleted", "warn"],
+    waiting_egpu: ["Downloaded, compiles once the eGPU is connected", "warn"], compiling: ["Compiling", "busy"],
     stale: ["Compile again, openpilot was updated", "warn"], ready: ["Ready", "good"],
   };
   const STAGES = {

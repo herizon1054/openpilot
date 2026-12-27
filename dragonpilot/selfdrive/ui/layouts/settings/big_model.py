@@ -55,7 +55,6 @@ STATES = {
   "downloaded": (tr_noop("Downloaded, not compiled"), ORANGE),
   "waiting_egpu": (tr_noop("Downloaded, compiles once the eGPU is connected"), ORANGE),
   "compiling": (tr_noop("Compiling"), BLUE),
-  "unsupported": (tr_noop("Not supported for now, can be deleted"), ORANGE),
   "stale": (tr_noop("Compile again, openpilot was updated"), ORANGE),
   "ready": (tr_noop("Ready"), GREEN),
 }

@@ -101,6 +101,3 @@ TASK.md
 
 # dp v1.0 port - panda_tici/ and dragonpilot/selfdrive/pandad_tici/ are tracked here
 # (their own .gitignore files keep build output out)
-
-# dp - NVIDIA Alpamayo: a published, prebuilt library that the graph cache depends on
-!openpilot/selfdrive/alpamayo/selected/fresh-aarch64.so

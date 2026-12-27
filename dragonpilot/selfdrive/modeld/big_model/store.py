@@ -7,7 +7,6 @@ Everything lives outside the git checkout, so an update never deletes a model:
   <root>/<id>/model.onnx         the download, checked by SHA-256 (its id); model.plain for lat2v-2
   <root>/<id>/model.pkl          compiled on this device, for this device's tinygrad (compile_model.py)
   <root>/<id>/compiled.json      what model.pkl was compiled with; written last, so it marks a complete compile
-  <root>/alpamayo/               NVIDIA Alpamayo, no longer offered: only so that it can be deleted
   <root>/cache/                  tinygrad's cache: GPU firmware and compiled kernels
 
 modeld, the UI and dashy import this module: standard library and Params only, nothing heavy.
@@ -38,12 +37,6 @@ BUILTIN_TINYGRAD = "ac0ee6edb5e4878a527cc8f3c23b72914d3527ba"
 # TonyBinheWu's lat2v-2: published compiled, see plain_model.py
 LAT2V2_ID = "b42fec8f405c8f1d98c8a5ad8ca14c99d94b3de460461113f894f4366dd72520"
 
-# TonyBinheWu's fine-tunes of NVIDIA Alpamayo 2 Edge. Not supported for now: nobody has validated them on a car, and his
-# own branch only lets them drive after a parked replay on the same device, which this branch does not have. They never
-# count as ready, whatever is installed or picked, so neither modeld nor alpamayod uses them.
-ALPAMAYO_R1 = "alpamayo2-c4-r1"
-ALPAMAYO_R2 = "alpamayo2-c4-r2"
-ALPAMAYO_IDS = (ALPAMAYO_R2, ALPAMAYO_R1)
 # raise when compile_model.py's output changes in a way modeld cannot read
 ARTIFACT_VERSION = 1
 
@@ -56,18 +49,14 @@ def root() -> Path:
   return Path.home() / ".comma" / "dp_big_models" if PC else Path("/data/media/0/dp_big_models")
 
 
-def alpamayo_root() -> Path:
-  return root() / "alpamayo"
-
-
 def valid_id(model_id) -> bool:
-  return isinstance(model_id, str) and (model_id in ALPAMAYO_IDS or _ID.fullmatch(model_id) is not None)
+  return isinstance(model_id, str) and _ID.fullmatch(model_id) is not None
 
 
 def model_dir(model_id: str) -> Path:
   if not valid_id(model_id):  # the id becomes a path, and dashy passes it on from the network
     raise ValueError(f"invalid model id {model_id!r}")
-  return alpamayo_root() if model_id in ALPAMAYO_IDS else root() / model_id
+  return root() / model_id
 
 
 def source_path(model_id: str) -> Path:
@@ -139,8 +128,6 @@ def downloaded(model_id: str) -> bool:
 
 def compiled(model_id: str) -> bool:
   """Ready to drive with: compiled completely, by this checkout's tinygrad."""
-  if model_id in ALPAMAYO_IDS:
-    return False
   if builtin(model_id):
     return True
   info = compiled_info(model_id)
@@ -153,12 +140,12 @@ def compiled(model_id: str) -> bool:
 
 def stale(model_id: str) -> bool:
   """Compiled once, but by another tinygrad: compile it again."""
-  return model_id not in ALPAMAYO_IDS and bool(compiled_info(model_id)) and not compiled(model_id)
+  return bool(compiled_info(model_id)) and not compiled(model_id)
 
 
 def selected(params) -> str | None:
   value = params.get(SELECTED_PARAM)
-  return value if valid_id(value) and value not in ALPAMAYO_IDS else None
+  return value if valid_id(value) else None
 
 
 def ready_model(params=None) -> str | None:

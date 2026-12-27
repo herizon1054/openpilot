@@ -98,24 +98,11 @@ class TestBigModel(unittest.TestCase):
       daemon.start(ID)
       self.assertIsNotNone(daemon.worker)
 
-  def test_alpamayo_never_drives_and_can_only_be_deleted(self):
-    root = store.alpamayo_root()
-    self.model = catalog.BigModel(id=store.ALPAMAYO_R2, name="Alpamayo", size=0)
-    (root / "models").mkdir(parents=True)
-    for key in store.ALPAMAYO_IDS:
-      self.params.put(store.SELECTED_PARAM, key, block=True)  # picked before the update
-      self.assertIsNone(store.selected(self.params))
-      self.assertIsNone(store.ready_model(self.params))
-      for action in ("select", "download", "compile"):
-        with self.assertRaises(ValueError):
-          big_modeld.request(self.params, action, key)
-    row = big_modeld.snapshot(self.params)["models"][0]
-    self.assertEqual((row["state"], row["actions"]), ("unsupported", ["delete"]))
-    daemon = big_modeld.BigModeld(self.params)
-    daemon.start(store.ALPAMAYO_R2)
-    self.assertIsNone(daemon.worker)
-    daemon.delete(store.ALPAMAYO_R2)
-    self.assertFalse(root.exists())
+  def test_a_removed_model_picked_before_the_update_never_drives(self):
+    self.params.put(store.SELECTED_PARAM, "alpamayo2-c4-r2", block=True)
+    self.assertIsNone(store.selected(self.params))
+    self.assertIsNone(store.ready_model(self.params))
+    self.assertEqual(big_modeld.snapshot(self.params)["selected"], "")
 
   def test_lat2v2_is_downloaded_from_its_own_address(self):
     self.assertTrue(store.valid_id(store.LAT2V2_ID))
@@ -197,7 +184,7 @@ class TestBigModel(unittest.TestCase):
     for path in ("dragonpilot/selfdrive/ui/layouts/settings/big_model.py", "dragonpilot/dashy/web/dist/js/bigmodel.js"):
       with open(os.path.join(BASEDIR, path)) as f:
         text = f.read()
-      for word in ("none", "partial", "starting", "downloading", "verifying", "downloaded", "waiting_egpu", "compiling", "unsupported", "stale", "ready",
+      for word in ("none", "partial", "starting", "downloading", "verifying", "downloaded", "waiting_egpu", "compiling", "stale", "ready",
                    "download", "resume", "compile", "recompile", "select", "delete", "cancel"):
         self.assertTrue(f"{word}: [" in text or f'"{word}": (' in text, (path, word))
 
@@ -207,8 +194,6 @@ class TestBigModel(unittest.TestCase):
   def test_list_starts_with_lat2v2(self):
     store.model_dir(store.LAT2V2_ID).mkdir(parents=True)
     self.assertEqual([m.id for m in LIST()], [store.LAT2V2_ID])
-    store.alpamayo_root().mkdir()
-    self.assertEqual([m.id for m in LIST()], [store.LAT2V2_ID, store.ALPAMAYO_R2])
 
 
 class TestPlainModel(unittest.TestCase):

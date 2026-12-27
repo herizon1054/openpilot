@@ -32,7 +32,7 @@ _REF = re.compile(r"[0-9a-f]{40}")
 
 @dataclass(frozen=True)
 class BigModel:
-  id: str               # SHA-256 of the download, or store.ALPAMAYO_R2
+  id: str               # SHA-256 of the download
   name: str
   size: int             # bytes to download
   date: str = ""        # YYYY-MM-DD
@@ -40,10 +40,6 @@ class BigModel:
   recommended: bool = False
   input_values: dict = field(default_factory=dict)  # constant inputs beyond NATIVE_INPUTS
   url: str = ""         # where the download is, when it is not one of comma's LFS objects
-
-  @property
-  def alpamayo(self) -> bool:
-    return self.id in store.ALPAMAYO_IDS
 
 
 LAT2V2 = BigModel(id=store.LAT2V2_ID, name="lat2v-2 (NVIDIA) = ETCW Driving", size=798295893, date="2026-11-21", url=LAT2V2_URL)
@@ -99,8 +95,6 @@ def models() -> list[BigModel]:
         info = store.read_json(path / "model.json")
         extra.append(BigModel(id=path.name, name=info.get("name") or path.name[:12], size=_size(info.get("size")), date=info.get("date") or "",
                               input_values=info.get("input_values") or {}))
-  if store.on_disk(store.ALPAMAYO_R2):
-    extra.append(BigModel(id=store.ALPAMAYO_R2, name="NVIDIA Alpamayo 2 Edge C4 r1 / r2", size=0))
   return [LAT2V2, *(m for m in listed if m.id != LAT2V2.id), *extra]
 
 

@@ -334,16 +334,13 @@ class ModelState:
 def main(demo=False):
   cloudlog.warning("modeld init")
 
-  # dp - NVIDIA Alpamayo has its own process (alpamayod) for the chestnut; here its plans are followed
-  use_alpamayo = big_model_store.ready_model() in big_model_store.ALPAMAYO_IDS and chestnut_present()
   # a cable is a chestnut on its way, unless a USB host is on it
-  CHESTNUT = chestnut_compiled() and big_model_store.ready_model() not in big_model_store.ALPAMAYO_IDS and \
-             (chestnut_present() or (cable_connected() and not usb_host_connected()))
+  CHESTNUT = chestnut_compiled() and (chestnut_present() or (cable_connected() and not usb_host_connected()))
   if CHESTNUT:
     from tinygrad.runtime.ops_amd import AMDDevice
     AMDDevice.wait_timeout_ms = 3000
   params = Params()
-  params.put_bool("ChestnutLoading", CHESTNUT or use_alpamayo)
+  params.put_bool("ChestnutLoading", CHESTNUT)
   params.remove("ChestnutActive")
 
   gc.disable()
@@ -406,20 +403,16 @@ def main(demo=False):
   if model is None:
     model = small_model
   assert model is not None
-  params.put_bool("ChestnutLoading", use_alpamayo)  # Alpamayo loads in its own process while the small model runs
+  params.put_bool("ChestnutLoading", False)
   cloudlog.warning(f"models loaded in {time.monotonic() - st:.1f}s, modeld starting")
 
   config_realtime_process(7, 54)
 
   # messaging
-  pub_socks = ["modelV2", "drivingModelData", "cameraOdometry", "modelExt"] + (["chestnutGpuState"] if CHESTNUT or use_alpamayo else [])
+  pub_socks = ["modelV2", "drivingModelData", "cameraOdometry", "modelExt"] + (["chestnutGpuState"] if CHESTNUT else [])
   pm = PubMaster(pub_socks)
-  alpamayo = None
-  if use_alpamayo:
-    from openpilot.selfdrive.alpamayo.planner import AlpamayoDriver
-    alpamayo = AlpamayoDriver()
   sm = SubMaster(["deviceState", "carState", "narrowRoadCameraState", "extrinsicsCalibration", "driverMonitoringState",
-                  "carControl", "controlsState", "lateralDelay"] + (["deviceMotion"] if alpamayo is not None else []))
+                  "carControl", "controlsState", "lateralDelay"])
 
   publish_state = PublishState()
   params = Params()
@@ -496,8 +489,6 @@ def main(demo=False):
       meta_extra = meta_main
 
     sm.update(0)
-    if alpamayo is not None:
-      alpamayo.receive(sm)
     desire = DH.desire
     is_rhd = dp_dev_is_rhd if LITE else sm["driverMonitoringState"].isRHD
     frame_id = sm["narrowRoadCameraState"].frameId
@@ -588,19 +579,6 @@ def main(demo=False):
                      publish_state, meta_main.frame_id, meta_extra.frame_id, frame_id,
                      frame_drop_ratio, meta_main.timestamp_eof, model_execution_time, extrinsics_calibration_seen)
       modelv2_send.modelV2.big = model.chestnut
-      if alpamayo is not None:
-        # perception, odometry and the desire stay the small model's
-        planned = alpamayo.action(sm, v_ego, lat_delay + action_delay, long_delay + action_delay)
-        if planned is not None:
-          # prev_action too: it is what the small model's smoothing continues from when a plan is missing
-          modelv2_send.modelV2.action = prev_action = log.ModelDataV2.Action(**planned)
-        modelv2_send.modelV2.big = alpamayo.active
-        if alpamayo.changed():
-          cloudlog.warning(f"alpamayo {alpamayo.state.state}")
-          params.put_bool("ChestnutLoading", False)
-          params.put_bool("ChestnutActive", alpamayo.active)
-        if run_count % round(ModelConstants.MODEL_RUN_FREQ / SERVICE_LIST['chestnutGpuState'].frequency) == 0:
-          pm.send('chestnutGpuState', alpamayo.gpu_state())
 
       desire_state = modelv2_send.modelV2.meta.desireState
       l_lane_change_prob = desire_state[log.Desire.laneChangeLeft]

@@ -3,7 +3,7 @@ dp - the environment compile_model.py compiles for the chestnut in.
 
 The flags are those comma's chestnut models are built with (sunnypilot-build-model.yaml), on the real device instead of
 its mock. The compiler is LLVM's AMDGPU target: AGNOS' own LLVM when it knows the RX 9060's gfx1200, else LLVM 22 from
-apt.llvm.org, unpacked next to the models and checked by SHA-256 (the package TonyBinheWu's Alpamayo port pins).
+apt.llvm.org, unpacked next to the models and checked by SHA-256 (the package TonyBinheWu's sunnypilot fork pins).
 """
 import ctypes
 import hashlib

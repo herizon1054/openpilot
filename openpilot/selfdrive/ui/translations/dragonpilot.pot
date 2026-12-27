@@ -913,6 +913,3 @@ msgstr ""
 msgid "comes with openpilot"
 msgstr ""
 
-#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
-msgid "Not supported for now, can be deleted"
-msgstr ""

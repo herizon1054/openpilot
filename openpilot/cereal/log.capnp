@@ -2674,7 +2674,7 @@ struct Event {
 
     longitudinalPlanExt @112 :Custom.LongitudinalPlanExt;
 
-    alpamayoPlan @113 :Custom.AlpamayoPlan;
+    customReserved6 @113 :Custom.CustomReserved6;
 
     customReserved7 @114 :Custom.CustomReserved7;
 
