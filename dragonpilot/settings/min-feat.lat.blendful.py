@@ -13,7 +13,8 @@ ITEMS = [
     "type": "toggle_item",
     "title": lambda: tr("Lane Centering (Blendful)"),
     "description": lambda: tr("Adds a gentle nudge toward lane center on top of the model's own steering, stronger "
-                              "when lane lines are clear. Yields around obstacles. This project uses software from "
+                              "when lane lines are clear. Yields around obstacles. Turns on at 50 km/h and off at "
+                              "40 km/h. This project uses software from "
                               "Haibin Wen and SUNNYPILOT LLC and is licensed under a custom license requiring "
                               "permission for use."),
     "flags": "PERSISTENT",

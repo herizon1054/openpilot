@@ -687,8 +687,8 @@ msgstr "设定车道转弯意图的最高车速（预设 20 km/h）。"
 msgid "Lane Centering (Blendful)"
 msgstr "车道线居中(Blendful)"
 
-msgid "Adds a gentle nudge toward lane center on top of the model's own steering, stronger when lane lines are clear. Yields around obstacles. This project uses software from Haibin Wen and SUNNYPILOT LLC and is licensed under a custom license requiring permission for use."
-msgstr "在模型原本的转向之上，轻微往车道中央修正，车道线越清楚修正越明显；遇到障碍物会让出。This project uses software from Haibin Wen and SUNNYPILOT LLC and is licensed under a custom license requiring permission for use."
+msgid "Adds a gentle nudge toward lane center on top of the model's own steering, stronger when lane lines are clear. Yields around obstacles. Turns on at 50 km/h and off at 40 km/h. This project uses software from Haibin Wen and SUNNYPILOT LLC and is licensed under a custom license requiring permission for use."
+msgstr "在模型原本的转向之上，轻微往车道中央修正，车道线越清楚修正越明显；遇到障碍物会让出。车速 50 km/h 以上开启，降到 40 km/h 以下关闭。This project uses software from Haibin Wen and SUNNYPILOT LLC and is licensed under a custom license requiring permission for use."
 
 msgid "+ Lane Centering Strength"
 msgstr "+ 车道线居中强度"
