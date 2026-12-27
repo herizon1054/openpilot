@@ -52,6 +52,7 @@ from openpilot.selfdrive.modeld.helpers import MODELS_DIR, chestnut_present, che
 from dragonpilot.selfdrive.modeld.probe_desire import probe_desire_override
 from dragonpilot.selfdrive.controls.lib.lat_road_edge import RoadEdgeDetector
 from dragonpilot.selfdrive.modeld.blendful import Blendful
+from dragonpilot.selfdrive.modeld.blendful_speed_gate import BlendfulSpeedGate
 from dragonpilot.selfdrive.modeld.blendful_ratio import BlendfulRatio, PARAM_KEY as BLENDFUL_RATIO_KEY
 
 SEND_RAW_PRED = os.getenv('SEND_RAW_PRED')
@@ -454,6 +455,7 @@ def main(demo=False):
   RED = RoadEdgeDetector(params.get_bool("dp_lat_road_edge_detection"))
   # dp - LCA: sunnypilot Blendful (dp_lat_blendful toggle), refreshed every 60 frames like sunnypilot
   blendful = Blendful()
+  blendful_gate = BlendfulSpeedGate()  # dp: on >= 50 km/h, off <= 40 km/h
   blendful_enabled = params.get_bool("dp_lat_blendful")
   # dp - LCA: Blendful strength 50-100% (dp_lat_blendful_ratio, not in sunnypilot); 100% = unchanged
   blendful_ratio = BlendfulRatio(params.get(BLENDFUL_RATIO_KEY))
@@ -572,7 +574,8 @@ def main(demo=False):
 
       if not sm['carControl'].latActive:
         prev_action.desiredCurvature = sm['controlsState'].curvature
-      blendful_active = desire == log.Desire.none and DH.lane_change_state == log.LaneChangeState.off
+      blendful_speed_ok = blendful_gate.update(v_ego)
+      blendful_active = blendful_speed_ok and desire == log.Desire.none and DH.lane_change_state == log.LaneChangeState.off
       # dp: call-site guard (not in sunnypilot) - skip Blendful if this model's output lacks the keys it reads,
       # so an unexpected model variant cannot crash modeld with a KeyError
       blendful_fn = partial(blendful.update, model_output, v_ego, blendful_active, enabled=blendful_enabled) \
