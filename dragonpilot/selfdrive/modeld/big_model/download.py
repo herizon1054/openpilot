@@ -1,5 +1,5 @@
 """
-dp - download a big model's ONNX by its SHA-256.
+dp - download a big model by its SHA-256.
 
 comma keeps the objects in a Hugging Face bucket, read by hash, and in Git LFS servers. Which one has a model depends on
 its age, so each is asked in turn. The endpoints and the LFS request follow jetlink.registry.lfs (MIT, by Zeph Leggett).
@@ -119,7 +119,7 @@ def sha256(path: Path, cancel: threading.Event | None = None) -> str:
   return digest.hexdigest()
 
 
-def download(oid: str, size: int, dest: Path, progress: Progress, cancel: threading.Event) -> None:
+def download(oid: str, size: int, dest: Path, progress: Progress, cancel: threading.Event, address: str = "") -> None:
   part, state = dest.with_name(dest.name + ".part"), dest.with_name(dest.name + ".part.json")
   ranges = [(start, min(start + PIECE, size)) for start in range(0, size, PIECE)]
   layout = {"oid": oid, "size": size, "piece": PIECE}
@@ -137,7 +137,7 @@ def download(oid: str, size: int, dest: Path, progress: Progress, cancel: thread
       have += n
 
   error: Exception | None = None
-  for url in resolve(oid, size) if missing else [None]:
+  for url in ([address] if address else resolve(oid, size)) if missing else [None]:
     if url is None:
       break
     stop = threading.Event()  # this address only: one failed piece ends its others

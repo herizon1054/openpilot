@@ -1,16 +1,19 @@
 """dp - big model manager: paths, states and requests. No network and no eGPU needed."""
 import json
 import os
+import pickle
 import shutil
+import struct
 import tempfile
 import unittest
 from unittest import mock
 
 from openpilot.common.params import Params
 from openpilot.common.prefix import OpenpilotPrefix
-from dragonpilot.selfdrive.modeld.big_model import big_modeld, catalog, compile_env, egpu, store
+from dragonpilot.selfdrive.modeld.big_model import big_modeld, catalog, compile_env, egpu, plain_model, store
 
 ID = "ab" * 32
+LIST = catalog.models  # setUp replaces it
 
 
 class TestBigModel(unittest.TestCase):
@@ -34,7 +37,7 @@ class TestBigModel(unittest.TestCase):
 
   def compiled(self) -> None:
     store.model_dir(ID).mkdir(parents=True, exist_ok=True)
-    store.onnx_path(ID).write_bytes(b"onnx")
+    store.source_path(ID).write_bytes(b"onnx")
     store.pkl_path(ID).write_bytes(b"pickle")
     store.write_json(store.model_dir(ID) / "compiled.json", {"version": store.ARTIFACT_VERSION, "tinygrad": store.tinygrad_id(), "size": 6})
 
@@ -52,7 +55,7 @@ class TestBigModel(unittest.TestCase):
     store.model_dir(ID).mkdir(parents=True)
     (store.model_dir(ID) / "model.onnx.part.json").write_text("{}")
     self.assertEqual(self.state(), "partial")
-    store.onnx_path(ID).write_bytes(b"onnx")
+    store.source_path(ID).write_bytes(b"onnx")
     self.assertEqual(self.state(), "downloaded")
     self.compiled()
     self.assertEqual(self.state(), "ready")
@@ -95,19 +98,33 @@ class TestBigModel(unittest.TestCase):
       daemon.start(ID)
       self.assertIsNotNone(daemon.worker)
 
-  def test_alpamayo_fine_tunes_share_the_base(self):
-    from openpilot.selfdrive.alpamayo import edge_c4
+  def test_alpamayo_never_drives_and_can_only_be_deleted(self):
     root = store.alpamayo_root()
-    with mock.patch.object(edge_c4.install, "ROOT", root):
-      for key in store.ALPAMAYO_IDS:
-        edge_c4.path(key).parent.mkdir(parents=True, exist_ok=True)
-        edge_c4.path(key).write_bytes(b"x")
-        self.assertFalse(edge_c4.ready(key))
-      daemon = big_modeld.BigModeld(self.params)
-      daemon.delete(store.ALPAMAYO_R1)
-      self.assertTrue(root.is_dir())
-      daemon.delete(store.ALPAMAYO_R2)
-      self.assertFalse(root.exists())
+    self.model = catalog.BigModel(id=store.ALPAMAYO_R2, name="Alpamayo", size=0)
+    (root / "models").mkdir(parents=True)
+    for key in store.ALPAMAYO_IDS:
+      self.params.put(store.SELECTED_PARAM, key, block=True)  # picked before the update
+      self.assertIsNone(store.selected(self.params))
+      self.assertIsNone(store.ready_model(self.params))
+      for action in ("select", "download", "compile"):
+        with self.assertRaises(ValueError):
+          big_modeld.request(self.params, action, key)
+    row = big_modeld.snapshot(self.params)["models"][0]
+    self.assertEqual((row["state"], row["actions"]), ("unsupported", ["delete"]))
+    daemon = big_modeld.BigModeld(self.params)
+    daemon.start(store.ALPAMAYO_R2)
+    self.assertIsNone(daemon.worker)
+    daemon.delete(store.ALPAMAYO_R2)
+    self.assertFalse(root.exists())
+
+  def test_lat2v2_is_downloaded_from_its_own_address(self):
+    self.assertTrue(store.valid_id(store.LAT2V2_ID))
+    self.assertEqual(store.source_path(store.LAT2V2_ID).name, "model.plain")
+    daemon = big_modeld.BigModeld(self.params)
+    with mock.patch.object(big_modeld.download, "download") as download, mock.patch.object(daemon, "_egpu_ready", lambda: False):
+      daemon._run(catalog.LAT2V2, False)
+    self.assertEqual((download.call_args.args[0], download.call_args.args[-1]), (store.LAT2V2_ID, catalog.LAT2V2_URL))
+    self.assertEqual(daemon.waiting, {store.LAT2V2_ID})
 
   def test_comma_three_port_becomes_a_host_only_when_idle(self):
     mode, model = os.path.join(self.root, "mode"), os.path.join(self.root, "model")
@@ -133,7 +150,7 @@ class TestBigModel(unittest.TestCase):
 
   def test_compile_waits_without_power(self):
     store.model_dir(ID).mkdir(parents=True)
-    store.onnx_path(ID).write_bytes(b"onnx")
+    store.source_path(ID).write_bytes(b"onnx")
     daemon = big_modeld.BigModeld(self.params)
     with mock.patch.object(daemon, "_egpu_ready", lambda: True), mock.patch.object(egpu, "wait_for_pcie", lambda *a: False), \
          mock.patch.object(daemon, "_compile") as compiled:
@@ -170,22 +187,50 @@ class TestBigModel(unittest.TestCase):
     self.assertEqual(store.tinygrad_id(), store.BUILTIN_TINYGRAD)
 
   def test_every_state_has_buttons(self):
-    self.assertEqual(big_modeld.actions("ready", False, True), ["select", "recompile", "delete"])
-    self.assertEqual(big_modeld.actions("compiling", False, True), ["cancel"])
-    self.assertEqual(big_modeld.actions("none", False, False), ["download"])
-    self.assertIn("delete", big_modeld.actions("partial", False, True))
+    self.assertEqual(big_modeld.actions("ready", True), ["select", "recompile", "delete"])
+    self.assertEqual(big_modeld.actions("compiling", True), ["cancel"])
+    self.assertEqual(big_modeld.actions("none", False), ["download"])
+    self.assertIn("delete", big_modeld.actions("partial", True))
 
   def test_ui_and_dashy_know_every_button_and_state(self):
     from openpilot.common.basedir import BASEDIR
     for path in ("dragonpilot/selfdrive/ui/layouts/settings/big_model.py", "dragonpilot/dashy/web/dist/js/bigmodel.js"):
       with open(os.path.join(BASEDIR, path)) as f:
         text = f.read()
-      for word in ("none", "partial", "starting", "downloading", "verifying", "downloaded", "waiting_egpu", "compiling", "installing", "stale", "ready",
+      for word in ("none", "partial", "starting", "downloading", "verifying", "downloaded", "waiting_egpu", "compiling", "unsupported", "stale", "ready",
                    "download", "resume", "compile", "recompile", "select", "delete", "cancel"):
         self.assertTrue(f"{word}: [" in text or f'"{word}": (' in text, (path, word))
 
   def test_index(self):
     self.assertEqual(json.loads(json.dumps(big_modeld.snapshot(self.params)))["models"][0]["id"], ID)
+
+  def test_list_starts_with_lat2v2(self):
+    store.model_dir(store.LAT2V2_ID).mkdir(parents=True)
+    self.assertEqual([m.id for m in LIST()], [store.LAT2V2_ID])
+    store.alpamayo_root().mkdir()
+    self.assertEqual([m.id for m in LIST()], [store.LAT2V2_ID, store.ALPAMAYO_R2])
+
+
+class TestPlainModel(unittest.TestCase):
+  def file(self, data: bytes) -> str:
+    handle, path = tempfile.mkstemp()
+    self.addCleanup(os.unlink, path)
+    with os.fdopen(handle, "wb") as f:
+      f.write(data)
+    return path
+
+  def test_refuses_other_files_and_code(self):
+    onnx = self.file(b"\x08\x0aonnx")
+    self.assertFalse(plain_model.is_plain(onnx))
+    with self.assertRaises(plain_model.PlainFormatError):
+      plain_model.read(onnx)
+    extras = pickle.dumps(os.system)
+    header = json.dumps({"extras": [0, len(extras)], "parts": [{"key": "run", "header": {}, "blob": [0, 0]}]}).encode()
+    start = len(plain_model.MAGIC) + 8 + len(header)
+    path = self.file(plain_model.MAGIC + struct.pack("<Q", len(header)) + header + bytes(-start % plain_model.ALIGNMENT) + extras)
+    self.assertTrue(plain_model.is_plain(path))
+    with self.assertRaises(pickle.UnpicklingError):
+      plain_model.read(path)
 
 
 if __name__ == "__main__":

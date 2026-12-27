@@ -4,10 +4,10 @@ dp - big driving models for the eGPU (chestnut): files on the device, selection 
 Everything lives outside the git checkout, so an update never deletes a model:
 
   <root>/index.json              the model list as downloaded (catalog.py)
-  <root>/<id>/model.onnx         the download, checked by SHA-256 (its id)
+  <root>/<id>/model.onnx         the download, checked by SHA-256 (its id); model.plain for lat2v-2
   <root>/<id>/model.pkl          compiled on this device, for this device's tinygrad (compile_model.py)
   <root>/<id>/compiled.json      what model.pkl was compiled with; written last, so it marks a complete compile
-  <root>/alpamayo/               NVIDIA Alpamayo's own runtime, weights and caches
+  <root>/alpamayo/               NVIDIA Alpamayo, no longer offered: only so that it can be deleted
   <root>/cache/                  tinygrad's cache: GPU firmware and compiled kernels
 
 modeld, the UI and dashy import this module: standard library and Params only, nothing heavy.
@@ -35,7 +35,13 @@ BUILTIN_PKL = Path(BASEDIR) / "openpilot/selfdrive/modeld/models/big_driving_tin
 BUILTIN_SIZE = 764648487  # a checkout without LFS has a pointer of 134 bytes there
 BUILTIN_TINYGRAD = "ac0ee6edb5e4878a527cc8f3c23b72914d3527ba"
 
-ALPAMAYO_R1 = "alpamayo2-c4-r1"  # TonyBinheWu's fine-tunes of NVIDIA Alpamayo 2 Edge lat2v
+# TonyBinheWu's lat2v-2: published compiled, see plain_model.py
+LAT2V2_ID = "b42fec8f405c8f1d98c8a5ad8ca14c99d94b3de460461113f894f4366dd72520"
+
+# TonyBinheWu's fine-tunes of NVIDIA Alpamayo 2 Edge. Not supported for now: nobody has validated them on a car, and his
+# own branch only lets them drive after a parked replay on the same device, which this branch does not have. They never
+# count as ready, whatever is installed or picked, so neither modeld nor alpamayod uses them.
+ALPAMAYO_R1 = "alpamayo2-c4-r1"
 ALPAMAYO_R2 = "alpamayo2-c4-r2"
 ALPAMAYO_IDS = (ALPAMAYO_R2, ALPAMAYO_R1)
 # raise when compile_model.py's output changes in a way modeld cannot read
@@ -51,7 +57,6 @@ def root() -> Path:
 
 
 def alpamayo_root() -> Path:
-  """r1 and r2 share the base weights and the runtime (4.3 GB), each adds a few KB."""
   return root() / "alpamayo"
 
 
@@ -65,8 +70,14 @@ def model_dir(model_id: str) -> Path:
   return alpamayo_root() if model_id in ALPAMAYO_IDS else root() / model_id
 
 
-def onnx_path(model_id: str) -> Path:
-  return model_dir(model_id) / "model.onnx"
+def source_path(model_id: str) -> Path:
+  """The download."""
+  return model_dir(model_id) / ("model.plain" if model_id == LAT2V2_ID else "model.onnx")
+
+
+def partial(model_id: str) -> bool:
+  source = source_path(model_id)
+  return source.with_name(source.name + ".part.json").is_file()
 
 
 def pkl_path(model_id: str) -> Path:
@@ -123,15 +134,13 @@ def compiled_info(model_id: str) -> dict:
 
 
 def downloaded(model_id: str) -> bool:
-  if model_id in ALPAMAYO_IDS:
-    return alpamayo_installed(model_id)
-  return onnx_path(model_id).is_file()  # it only takes this name once its hash was right
+  return source_path(model_id).is_file()  # it only takes this name once its hash was right
 
 
 def compiled(model_id: str) -> bool:
   """Ready to drive with: compiled completely, by this checkout's tinygrad."""
   if model_id in ALPAMAYO_IDS:
-    return alpamayo_installed(model_id)
+    return False
   if builtin(model_id):
     return True
   info = compiled_info(model_id)
@@ -147,17 +156,9 @@ def stale(model_id: str) -> bool:
   return model_id not in ALPAMAYO_IDS and bool(compiled_info(model_id)) and not compiled(model_id)
 
 
-def alpamayo_installed(model_id: str) -> bool:
-  try:
-    from openpilot.selfdrive.alpamayo import edge_c4, install
-    return edge_c4.ready(model_id) and install.ready()
-  except Exception:
-    return False
-
-
 def selected(params) -> str | None:
   value = params.get(SELECTED_PARAM)
-  return value if valid_id(value) else None
+  return value if valid_id(value) and value not in ALPAMAYO_IDS else None
 
 
 def ready_model(params=None) -> str | None:
@@ -170,9 +171,6 @@ def ready_model(params=None) -> str | None:
 
 
 def on_disk(model_id: str) -> bool:
-  if model_id in ALPAMAYO_IDS:
-    from openpilot.selfdrive.alpamayo import edge_c4
-    return edge_c4.path(model_id).is_file()
   return model_dir(model_id).is_dir()
 
 

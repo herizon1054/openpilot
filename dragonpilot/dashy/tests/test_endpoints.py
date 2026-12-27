@@ -126,7 +126,7 @@ class TestDashyEndpoints(OpenpilotTestCase):
     server = server_factory(params={"IsOffroad": False})
     body = server.get_json("/api/big_models")
     assert {"models", "selected", "offroad", "egpu", "busy"} <= body.keys()
-    assert body["models"][0]["id"] == "alpamayo2-c4-r2" and "download" in body["models"][0]["actions"]
+    assert body["models"][0]["id"].startswith("b42fec8f") and "download" in body["models"][0]["actions"]
     assert server.post_json("/api/big_models", {"action": "download", "id": model_id})[0] == 409
 
     server = server_factory(params={"IsOffroad": True})

@@ -55,7 +55,7 @@ STATES = {
   "downloaded": (tr_noop("Downloaded, not compiled"), ORANGE),
   "waiting_egpu": (tr_noop("Downloaded, compiles once the eGPU is connected"), ORANGE),
   "compiling": (tr_noop("Compiling"), BLUE),
-  "installing": (tr_noop("Installing"), BLUE),
+  "unsupported": (tr_noop("Not supported for now, can be deleted"), ORANGE),
   "stale": (tr_noop("Compile again, openpilot was updated"), ORANGE),
   "ready": (tr_noop("Ready"), GREEN),
 }
@@ -181,9 +181,6 @@ class BigModelLayout(Widget):
     question = None
     if action == "delete":
       question = tr("Delete {}? To use it again, it has to be downloaded and compiled again.").format(row["name"]), tr("Delete")
-    elif row.get("alpamayo") and action in ("download", "resume"):
-      question = tr("NVIDIA Alpamayo needs a Radeon RX 9060 or 9060 XT (gfx1200) and about 7 GB of free space. "
-                    "It was tuned on the comma four camera. Once picked with Use, it drives. Download it?"), tr("Download")
     if question is None:
       self._send(REQUESTS.get(action, action), row["id"])
       return

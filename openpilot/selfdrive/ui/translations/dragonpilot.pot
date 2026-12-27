@@ -642,7 +642,6 @@ msgstr ""
 msgid "Sport"
 msgstr ""
 
-
 msgid "Dynamic Turn Speed Control (DTSC)"
 msgstr ""
 
@@ -821,10 +820,6 @@ msgid "Compiling"
 msgstr ""
 
 #: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
-msgid "Installing"
-msgstr ""
-
-#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
 msgid "Compile again, openpilot was updated"
 msgstr ""
 
@@ -883,10 +878,6 @@ msgid "Delete {}? To use it again, it has to be downloaded and compiled again."
 msgstr ""
 
 #: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
-msgid "NVIDIA Alpamayo needs a Radeon RX 9060 or 9060 XT (gfx1200) and about 7 GB of free space. It was tuned on the comma four camera. Once picked with Use, it drives. Download it?"
-msgstr ""
-
-#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
 msgid "Connect the eGPU to compile the downloaded model. The next one can be downloaded after that."
 msgstr ""
 
@@ -920,4 +911,8 @@ msgstr ""
 
 #: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
 msgid "comes with openpilot"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Not supported for now, can be deleted"
 msgstr ""

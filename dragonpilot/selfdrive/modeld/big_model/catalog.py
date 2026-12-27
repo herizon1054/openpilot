@@ -5,7 +5,8 @@ The list is jetlink's model index (zoompilot/jetlink-model-index, MIT, by Zeph L
 catalog, comma's master and comma's pull requests name, each with the SHA-256 of comma's own ONNX. sunnypilot's catalog
 itself holds pickles compiled for sunnypilot's loader and tinygrad, which this branch cannot load.
 
-NVIDIA Alpamayo 2 Edge is added here, as TonyBinheWu's r1 and r2 fine-tunes: it is not a comma model and has its own runtime (openpilot/selfdrive/alpamayo).
+lat2v-2 is added here: the NVIDIA entry of TonyBinheWu/sunnypilot carrot-wip. Its file is comma's ETCW Driving model as
+sunnypilot republishes it, unchanged; comma never published the ONNX, so the index does not have it.
 """
 import re
 import urllib.request
@@ -21,8 +22,9 @@ TIMEOUT = 15.0
 # the inputs this branch's modeld feeds. State inputs come in pairs with a next_ output
 NATIVE_INPUTS = {"new_img", "desire", "traffic_convention", "action_t"}
 
-ALPAMAYO_NAMES = {store.ALPAMAYO_R2: "NVIDIA Alpamayo 2 Edge C4 r2", store.ALPAMAYO_R1: "NVIDIA Alpamayo 2 Edge C4 r1"}
-ALPAMAYO_SIZE = 4_300_000_000  # weights 3.1 GB, its own Python runtime about 1.1 GB
+LAT2V2_URL = "/".join((
+  "https://huggingface.co/datasets/sunnypilot/sunnypilot_models_v1/resolve/e0039ca973595a16b35141511c9a62a4e7b90bd4/models/recompiled1",
+  "model-ETCW%20Driving%20%28November%2021%2C%202026%29-905/driving_etcw_driving_november_21_2026_tinygrad.pkl"))
 
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _REF = re.compile(r"[0-9a-f]{40}")
@@ -30,23 +32,21 @@ _REF = re.compile(r"[0-9a-f]{40}")
 
 @dataclass(frozen=True)
 class BigModel:
-  id: str               # SHA-256 of the ONNX, or one of store.ALPAMAYO_IDS
+  id: str               # SHA-256 of the download, or store.ALPAMAYO_R2
   name: str
   size: int             # bytes to download
   date: str = ""        # YYYY-MM-DD
   preview: bool = False  # a comma pull request, not merged
   recommended: bool = False
   input_values: dict = field(default_factory=dict)  # constant inputs beyond NATIVE_INPUTS
+  url: str = ""         # where the download is, when it is not one of comma's LFS objects
 
   @property
   def alpamayo(self) -> bool:
     return self.id in store.ALPAMAYO_IDS
 
 
-def alpamayo_models() -> list[BigModel]:
-  # the second one shares everything but a few KB with the first: size 0 is not shown
-  size = 0 if any(store.alpamayo_installed(m) for m in store.ALPAMAYO_IDS) else ALPAMAYO_SIZE
-  return [BigModel(id=m, name=ALPAMAYO_NAMES[m], size=size) for m in store.ALPAMAYO_IDS]
+LAT2V2 = BigModel(id=store.LAT2V2_ID, name="lat2v-2 (NVIDIA) = ETCW Driving", size=798295893, date="2026-11-21", url=LAT2V2_URL)
 
 
 def _size(value) -> int:
@@ -86,12 +86,12 @@ def refresh() -> list[BigModel]:
 
 
 def models() -> list[BigModel]:
-  """Everything to list: the last downloaded index, plus Alpamayo, plus models on disk the index no longer lists."""
+  """Everything to list: the last downloaded index, plus lat2v-2, plus models on disk the index no longer lists."""
   try:
     listed = parse(store.read_json(store.root() / "index.json"))
   except ValueError:
     listed = []
-  known = {m.id for m in listed}
+  known = {LAT2V2.id, *(m.id for m in listed)}
   extra = []
   if store.root().is_dir():
     for path in sorted(store.root().iterdir()):
@@ -99,7 +99,9 @@ def models() -> list[BigModel]:
         info = store.read_json(path / "model.json")
         extra.append(BigModel(id=path.name, name=info.get("name") or path.name[:12], size=_size(info.get("size")), date=info.get("date") or "",
                               input_values=info.get("input_values") or {}))
-  return [*alpamayo_models(), *listed, *extra]
+  if store.on_disk(store.ALPAMAYO_R2):
+    extra.append(BigModel(id=store.ALPAMAYO_R2, name="NVIDIA Alpamayo 2 Edge C4 r1 / r2", size=0))
+  return [LAT2V2, *(m for m in listed if m.id != LAT2V2.id), *extra]
 
 
 def find(model_id: str) -> BigModel | None:

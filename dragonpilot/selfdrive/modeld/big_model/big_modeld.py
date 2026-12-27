@@ -20,7 +20,6 @@ import time
 import traceback
 from pathlib import Path
 
-from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 from dragonpilot.selfdrive.modeld.big_model import catalog, compile_env, download, egpu, store
@@ -37,7 +36,7 @@ COMPILE_SPACE = 2.2  # the pickle, and its weights once more while it is written
 
 def request(params: Params, action: str, model_id: str = "") -> None:
   """Asks big_modeld for something. Selecting only writes the choice, so it also works while it is busy."""
-  if action not in ACTIONS or (model_id and not store.valid_id(model_id)):
+  if action not in ACTIONS or (model_id and not store.valid_id(model_id)) or (model_id in store.ALPAMAYO_IDS and action != "delete"):
     raise ValueError(f"invalid request {action} {model_id}")
   if action == "select":
     if model_id:
@@ -48,12 +47,14 @@ def request(params: Params, action: str, model_id: str = "") -> None:
   params.put(store.REQUEST_PARAM, {"action": action, "id": model_id}, block=True)
 
 
-def actions(state: str, alpamayo: bool, on_disk: bool) -> list[str]:
+def actions(state: str, on_disk: bool) -> list[str]:
   """The buttons a model gets, in order."""
-  if state in ("starting", "downloading", "verifying", "compiling", "installing"):
+  if state in ("starting", "downloading", "verifying", "compiling"):
     return ["cancel"]
   if state == "ready":
-    return ["select", "delete"] if alpamayo else ["select", "recompile", "delete"]
+    return ["select", "recompile", "delete"]
+  if state == "unsupported":
+    return ["delete"]
   if state in ("downloaded", "waiting_egpu", "stale"):
     return ["compile", "delete"]
   return ["resume" if on_disk else "download"] + (["delete"] if on_disk else [])
@@ -68,22 +69,24 @@ def snapshot(params: Params) -> dict:
   for model in catalog.models():
     if job.get("id") == model.id:
       state = job.get("state", "")
+    elif model.alpamayo:
+      state = "unsupported"
     elif store.compiled(model.id):
       state = "ready"
     elif store.downloaded(model.id):
       state = "stale" if store.stale(model.id) else "waiting_egpu" if model.id in status.get("waiting", []) else "downloaded"
-    elif (store.model_dir(model.id) / "model.onnx.part.json").is_file() or (model.alpamayo and store.on_disk(model.id)):
+    elif store.partial(model.id):
       state = "partial"
     else:
       state = "none"
     row = {"id": model.id, "name": model.name, "size": model.size, "date": model.date, "preview": model.preview,
-           "recommended": model.recommended, "alpamayo": model.alpamayo, "state": state, "selected": model.id == selected,
+           "recommended": model.recommended, "state": state, "selected": model.id == selected,
            "on_disk": store.on_disk(model.id), "error": status.get("errors", {}).get(model.id, ""),
            "run_ms": store.compiled_info(model.id).get("run_ms")}
     if job.get("id") == model.id:
       row |= {k: job[k] for k in ("progress", "speed", "text") if k in job}
     row["builtin"] = store.builtin(model.id)
-    row["actions"] = ["select"] if row["builtin"] else actions(state, model.alpamayo, row["on_disk"])
+    row["actions"] = ["select"] if row["builtin"] else actions(state, row["on_disk"])
     rows.append(row)
   return {"models": rows, "selected": selected or "", "offroad": params.get_bool("IsOffroad"), "egpu": bool(status.get("egpu")), "powered": status.get("powered", True),
           "busy": bool(job), "waiting": bool(status.get("waiting")), "list_error": status.get("list_error", "")}
@@ -118,9 +121,6 @@ class BigModeld:
   # --- jobs, on the worker thread ---
   def _run(self, model: catalog.BigModel, compile_only: bool) -> None:
     try:
-      if model.alpamayo:
-        self._install_alpamayo(model)
-        return
       if not store.downloaded(model.id):
         if compile_only:
           raise FileNotFoundError("download it first")
@@ -142,8 +142,6 @@ class BigModeld:
       self.job = {}
 
   def _save_info(self, model: catalog.BigModel, **extra) -> None:
-    if model.alpamayo:
-      return
     path = store.model_dir(model.id) / "model.json"
     if path.parent.is_dir() and not self.stopping:  # stopped by the car starting: a waiting compile stays wanted
       # the name too, so the model still has one if the index drops it
@@ -158,7 +156,7 @@ class BigModeld:
     def progress(have: int, size: int) -> None:
       state = "downloading" if have < size else "verifying"
       self.job = {"id": model.id, "state": state, "progress": int(100 * have / size), "speed": round(download.wait_speed(samples, have) / 1e6, 1)}
-    download.download(model.id, model.size, store.onnx_path(model.id), progress, self.cancel)
+    download.download(model.id, model.size, store.source_path(model.id), progress, self.cancel, model.url)
 
   def _compile(self, model: catalog.BigModel) -> None:
     folder = store.model_dir(model.id)
@@ -170,7 +168,7 @@ class BigModeld:
     if shutil.disk_usage(folder).free < COMPILE_SPACE * model.size:
       raise OSError(f"not enough space: {COMPILE_SPACE * model.size / 1e9:.1f} GB needed")
     env = compile_env.environment(self.cancel)
-    command = [sys.executable, str(Path(__file__).with_name("compile_model.py")), str(store.onnx_path(model.id)), str(output),
+    command = [sys.executable, str(Path(__file__).with_name("compile_model.py")), str(store.source_path(model.id)), str(output),
                "--input-values", json.dumps(model.input_values)]
     lines = self._child(command, env, folder, folder / "compile.log", "compiling", model.id, COMPILE_TIMEOUT)
     error = next((line.removeprefix("ERROR ") for line in lines if line.startswith("ERROR ")), None)
@@ -188,26 +186,7 @@ class BigModeld:
   def _last_error(lines: list[str]) -> str:
     return next((line.strip() for line in reversed(lines) if line.strip() and not line.startswith(("STAGE", "TIME", " "))), "no output, see compile.log")
 
-  def _install_alpamayo(self, model: catalog.BigModel) -> None:
-    from openpilot.selfdrive.alpamayo import install
-    self.job = {"id": model.id, "state": "installing", "text": "prepare"}
-    if shutil.disk_usage(store.root().parent).free < 1.5 * model.size:
-      raise OSError(f"not enough space: {1.5 * model.size / 1e9:.1f} GB needed")
-    install.ROOT.mkdir(parents=True, exist_ok=True)
-    install.STATUS.unlink(missing_ok=True)
-
-    def progress() -> None:
-      status = store.read_json(install.STATUS)
-      job = {"id": model.id, "state": "installing", "text": str(status.get("text", "prepare"))[:80]}
-      if status.get("total"):
-        job["progress"] = int(100 * status.get("received", 0) / status["total"])
-      self.job = job
-    lines = self._child([sys.executable, "-m", "openpilot.selfdrive.alpamayo.install", model.id], dict(os.environ), Path(BASEDIR), install.ROOT / "install.log",
-                        "installing", model.id, 3 * 3600., progress)
-    if not store.alpamayo_installed(model.id):
-      raise RuntimeError(store.read_json(install.STATUS).get("text") or self._last_error(lines))
-
-  def _child(self, command: list[str], env: dict, cwd: Path, log: Path, state: str, model_id: str, timeout: float, progress=None) -> list[str]:
+  def _child(self, command: list[str], env: dict, cwd: Path, log: Path, state: str, model_id: str, timeout: float) -> list[str]:
     """Runs a command in its own process group and returns its output. Cancelled ends the whole group."""
     end = time.monotonic() + timeout
     with open(log, "w") as f:
@@ -218,11 +197,8 @@ class BigModeld:
             raise download.Cancelled
           if time.monotonic() > end:
             raise TimeoutError(f"stopped after {timeout / 60:.0f} minutes")
-          if progress is not None:
-            progress()
-          else:
-            stages = [line[6:].strip() for line in _lines(log) if line.startswith("STAGE ")]
-            self.job = {"id": model_id, "state": state, "text": stages[-1] if stages else "prepare"}
+          stages = [line[6:].strip() for line in _lines(log) if line.startswith("STAGE ")]
+          self.job = {"id": model_id, "state": state, "text": stages[-1] if stages else "prepare"}
       finally:
         self.kill_child()
     return _lines(log)
@@ -258,7 +234,7 @@ class BigModeld:
 
   def start(self, model_id: str, compile_only: bool = False) -> None:
     model = catalog.find(model_id)
-    if model is None or self.busy():
+    if model is None or model.alpamayo or self.busy():
       return
     if not compile_only and self.waiting - {model_id}:
       return  # one at a time: the last download has to be compiled (or deleted) first
@@ -282,14 +258,8 @@ class BigModeld:
     self.waiting.discard(model_id)
     self.errors.pop(model_id, None)
     folder = store.model_dir(model_id)
-    if model_id in store.ALPAMAYO_IDS:
-      from openpilot.selfdrive.alpamayo import edge_c4
-      edge_c4.path(model_id).unlink(missing_ok=True)
-      if any(store.on_disk(m) for m in store.ALPAMAYO_IDS):
-        return  # the other one still needs the shared base
     if folder.is_dir():
       (folder / "compiled.json").unlink(missing_ok=True)  # first: a delete the car interrupts must not leave a model that looks ready
-      (folder / "installed").unlink(missing_ok=True)
       shutil.rmtree(folder)
 
   def handle_request(self) -> None:

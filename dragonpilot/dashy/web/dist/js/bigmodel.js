@@ -19,7 +19,7 @@
   const STATES = {
     none: ["Not downloaded", ""], partial: ["Download paused", "warn"], starting: ["Starting", "busy"], downloading: ["Downloading", "busy"],
     verifying: ["Checking the download", "busy"], downloaded: ["Downloaded, not compiled", "warn"],
-    waiting_egpu: ["Downloaded, compiles once the eGPU is connected", "warn"], compiling: ["Compiling", "busy"], installing: ["Installing", "busy"],
+    waiting_egpu: ["Downloaded, compiles once the eGPU is connected", "warn"], compiling: ["Compiling", "busy"], unsupported: ["Not supported for now, can be deleted", "warn"],
     stale: ["Compile again, openpilot was updated", "warn"], ready: ["Ready", "good"],
   };
   const STAGES = {
@@ -114,8 +114,6 @@
 
     async act(action, row) {
       if (action === "delete" && !confirm(tr("Delete {}? To use it again, it has to be downloaded and compiled again.").replace("{}", row.name))) return;
-      if (row.alpamayo && (action === "download" || action === "resume") &&
-          !confirm(tr("NVIDIA Alpamayo needs a Radeon RX 9060 or 9060 XT (gfx1200) and about 7 GB of free space. It was tuned on the comma four camera. Once picked with Use, it drives. Download it?"))) return;
       try {
         await window.Api.post("/api/big_models", { action: REQUESTS[action] || action, id: row.id });
         this.failed = "";

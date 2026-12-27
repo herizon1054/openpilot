@@ -642,7 +642,6 @@ msgstr "Normal"
 msgid "Sport"
 msgstr "Sport"
 
-
 msgid "Dynamic Turn Speed Control (DTSC)"
 msgstr "动态转弯速度控制 (DTSC)"
 
@@ -861,10 +860,6 @@ msgid "Compiling"
 msgstr "编译中"
 
 #: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
-msgid "Installing"
-msgstr "安装中"
-
-#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
 msgid "Compile again, openpilot was updated"
 msgstr "openpilot 已更新，需重新编译"
 
@@ -923,10 +918,6 @@ msgid "Delete {}? To use it again, it has to be downloaded and compiled again."
 msgstr "要删除 {} 吗？之后要再使用，必须重新下载并编译。"
 
 #: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
-msgid "NVIDIA Alpamayo needs a Radeon RX 9060 or 9060 XT (gfx1200) and about 7 GB of free space. It was tuned on the comma four camera. Once picked with Use, it drives. Download it?"
-msgstr "NVIDIA Alpamayo 需要 Radeon RX 9060 或 9060 XT (gfx1200) 以及约 7 GB 可用空间。它是以 comma 4 相机微调的。按「使用」选用后就由它驾驶。要下载吗？"
-
-#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
 msgid "Connect the eGPU to compile the downloaded model. The next one can be downloaded after that."
 msgstr "请接上 eGPU，先编译已下载的模型，完成后才能下载下一个。"
 
@@ -961,3 +952,7 @@ msgstr "eGPU 没有电源，请检查 12 V 供电。供电后会自动开始编�
 #: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
 msgid "comes with openpilot"
 msgstr "openpilot 内置，免下载"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Not supported for now, can be deleted"
+msgstr "暂不支持，可删除"

@@ -2,7 +2,10 @@
 """
 dp - compile a big driving model's ONNX on this device, into the artifact selfdrive/modeld loads.
 
-Same steps and same output as tinygrad's examples/openpilot/compile_onnx.py, which comma builds its own models with, plus:
+Two kinds of downloads: comma's ONNX, compiled here, and sunnypilot's plain files (plain_model.py), whose GPU programs are
+already built. Those are put into the same artifact, and have to reproduce the reference frame in the file.
+
+For an ONNX: same steps and same output as tinygrad's examples/openpilot/compile_onnx.py, which comma builds its own models with, plus:
  - models from before September 2026 get the new interface. Their ONNX takes the image, desire and feature history as
    inputs and modeld used to keep it; here that history becomes state_* inputs with next_* outputs, as in comma's newer
    models, so modeld runs both kinds alike. The sampling is sunnypilot's (modeld_v2/stock_dependencies.py, MIT).
@@ -11,7 +14,7 @@ Same steps and same output as tinygrad's examples/openpilot/compile_onnx.py, whi
 The camera warp is not part of it: modeld warps on the comma's own GPU and only the warped images go to the eGPU, see
 selfdrive/modeld/modeld.py. So an artifact fits every camera: 1928x1208 (comma three, 3X) and 1344x760 (comma four, 3X).
 
-  compile_model.py model.onnx model.pkl [--input-values '{"behavior_cond": 1.0}']
+  compile_model.py model.onnx|model.plain model.pkl [--input-values '{"behavior_cond": 1.0}']
 
 Run by big_modeld with the environment of compile_env.py.
 """
@@ -169,17 +172,68 @@ def compile_onnx(onnx: str, output: str, input_values: dict, benchmark_runs: int
   loaded = load_pickle(output, out_of_band=True)
   loaded["run"].captured._linear = lower_and_compile(loaded["run"].captured._linear)
   np.testing.assert_equal(benchmark(loaded["run"], **make_inputs(42)), expected)
-  fd = os.open(output, os.O_RDONLY)
+  _sync(output)
+  stage("done")
+
+
+def convert_plain(source: str, output: str, benchmark_runs: int) -> None:
+  from examples.openpilot.helpers import benchmark, dump_pickle, load_pickle
+  from tinygrad import Device, Tensor
+  from tinygrad.codegen.compile import lower_and_compile
+  from dragonpilot.selfdrive.modeld.big_model import plain_model
+
+  stage("load")
+  header, blob, extras = plain_model.read(source)
+  shapes = {k: tuple(shape) for k, (shape, _, _) in extras["input_specs"].items()}
+  if classify(shapes, set(extras["output_specs"]), {}) != "native":
+    raise Unsupported("this branch cannot run the model: an old model as a compiled file")
+  arch = getattr(Device.default, "arch", "")
+  if wrong := {c["target"].get("arch") for c in header["calls"] if c["kind"] == "program"} - {arch}:
+    raise Unsupported(f"the model is compiled for {', '.join(sorted(map(str, wrong)))}, this eGPU is {arch or Device.DEFAULT}")
+  input_specs = {k: (shape, dtype, Device.DEFAULT) for k, (shape, dtype, _) in extras["input_specs"].items()}
+  output_specs = {k: (shape, dtype, Device.DEFAULT) for k, (shape, dtype, _) in extras["output_specs"].items()}
+  arrays, reference = plain_model.reference(header, blob)
+
+  def make_inputs(change: bool = False) -> dict:
+    values = {k: np.zeros_like(v) if change and k == "new_img" else v for k, v in arrays.items() if k != "output_buffers"}
+    return {k: Tensor(v, device=Device.DEFAULT).realize() for k, v in values.items()} | \
+           {"output_buffers": {k: Tensor(v, device=Device.DEFAULT).realize() for k, v in arrays["output_buffers"].items()}}
+
+  stage("compile")
+  run = plain_model.build(header, blob, inputs := make_inputs())
+  expected = benchmark(run, **inputs)
+  for got, want in zip(expected, reference, strict=True):
+    np.testing.assert_allclose(got, want, rtol=plain_model.TOLERANCE, atol=plain_model.TOLERANCE, err_msg="the reference frame differs")
+  if np.array_equal(benchmark(run, **make_inputs(change=True))[0], expected[0]):
+    raise RuntimeError("the model ignores its inputs")
+  times: list[float] = []
+  for _ in range(max(1, benchmark_runs)):
+    np.testing.assert_equal(benchmark(run, cb=lambda t: times.append(t * 1e3), **inputs), expected)
+  print(f"TIME {np.median(times):.1f}", flush=True)
+
+  stage("save")
+  dump_pickle({"metadata": extras["metadata"], "run": run, "input_specs": input_specs, "output_specs": output_specs}, output)
+
+  stage("verify")
+  del run
+  loaded = load_pickle(output, out_of_band=True)
+  loaded["run"].captured._linear = lower_and_compile(loaded["run"].captured._linear)
+  np.testing.assert_equal(benchmark(loaded["run"], **make_inputs()), expected)
+  _sync(output)
+  stage("done")
+
+
+def _sync(path: str) -> None:
+  fd = os.open(path, os.O_RDONLY)
   try:
     os.fsync(fd)
   finally:
     os.close(fd)
-  stage("done")
 
 
 def main() -> int:
   parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-  parser.add_argument("onnx")
+  parser.add_argument("source")
   parser.add_argument("output")
   parser.add_argument("--input-values", type=json.loads, default={})
   parser.add_argument("--benchmark-runs", type=int, default=10)
@@ -190,7 +244,11 @@ def main() -> int:
     except OSError:
       pass
   try:
-    compile_onnx(args.onnx, args.output, args.input_values, args.benchmark_runs)
+    from dragonpilot.selfdrive.modeld.big_model import plain_model
+    if plain_model.is_plain(args.source):
+      convert_plain(args.source, args.output, args.benchmark_runs)
+    else:
+      compile_onnx(args.source, args.output, args.input_values, args.benchmark_runs)
   except Unsupported as e:
     print(f"ERROR {e}", flush=True)
     return 3
