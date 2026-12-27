@@ -22,6 +22,8 @@ CRUISE_NEAREST_FUNC = {
   ButtonType.accelCruise: math.ceil,
   ButtonType.decelCruise: math.floor,
 }
+# dp - HKG 短按 RES+/SET- 的設定車速幅度，index 對應 dp_hkg_cruise_step 選項（1 / 5 / 10）
+CRUISE_SHORT_PRESS_STEPS = (1, 5, 10)
 CRUISE_INTERVAL_SIGN = {
   ButtonType.accelCruise: +1,
   ButtonType.decelCruise: -1,
@@ -34,12 +36,20 @@ class VCruiseHelper:
     self.v_cruise_kph = V_CRUISE_UNSET
     self.v_cruise_cluster_kph = V_CRUISE_UNSET
     self.v_cruise_kph_last = 0
+    self.short_press_step = 1  # dp - 由 card.py 依 dp_hkg_cruise_step 更新
     self.button_timers = {ButtonType.decelCruise: 0, ButtonType.accelCruise: 0}
     self.button_change_states = {btn: {"standstill": False, "enabled": False} for btn in self.button_timers}
 
   @property
   def v_cruise_initialized(self):
     return self.v_cruise_kph != V_CRUISE_UNSET
+
+  def set_short_press_step(self, index):
+    # dp - 只作用於 HKG，且只在 openpilot 縱向控制（非 pcmCruise）時有意義；index 異常時退回 1
+    if self.CP.brand == "hyundai" and index is not None and 0 <= index < len(CRUISE_SHORT_PRESS_STEPS):
+      self.short_press_step = CRUISE_SHORT_PRESS_STEPS[index]
+    else:
+      self.short_press_step = 1
 
   def update_v_cruise(self, CS, enabled, is_metric):
     self.v_cruise_kph_last = self.v_cruise_kph
@@ -100,7 +110,14 @@ class VCruiseHelper:
       return
 
     v_cruise_delta = v_cruise_delta * (5 if long_press else 1)
-    if long_press and self.v_cruise_kph % v_cruise_delta != 0:  # partial interval
+    if not long_press and self.short_press_step > 1:
+      # dp - 同 CarrotPilot CruiseSpeedUnitBasic：短按跳到下一個整數倍（43 -> 50，不是 53）
+      # 先換算成「幾格」再取整，避免英制浮點誤差讓 32.0 / 16.0 之類的值多跳或少跳一格
+      v_cruise_delta *= self.short_press_step
+      steps = round(self.v_cruise_kph / v_cruise_delta, 3)
+      steps = math.floor(steps) + 1 if button_type == ButtonType.accelCruise else math.ceil(steps) - 1
+      self.v_cruise_kph = steps * v_cruise_delta
+    elif long_press and self.v_cruise_kph % v_cruise_delta != 0:  # partial interval
       self.v_cruise_kph = CRUISE_NEAREST_FUNC[button_type](self.v_cruise_kph / v_cruise_delta) * v_cruise_delta
     else:
       self.v_cruise_kph += v_cruise_delta * CRUISE_INTERVAL_SIGN[button_type]

@@ -222,6 +222,7 @@ class Car:
     self.params.put("CarParamsPersistent", cp_bytes)
 
     self.v_cruise_helper = VCruiseHelper(self.CP)
+    self.v_cruise_helper.set_short_press_step(self.params.get("dp_hkg_cruise_step", return_default=True))
 
     self.is_metric = self.params.get_bool("IsMetric")
     self.experimental_mode = self.params.get_bool("ExperimentalMode")
@@ -375,6 +376,7 @@ class Car:
   def params_thread(self, evt):
     while not evt.is_set():
       self.is_metric = self.params.get_bool("IsMetric")
+      self.v_cruise_helper.set_short_press_step(self.params.get("dp_hkg_cruise_step", return_default=True))
       self.experimental_mode = self.params.get_bool("ExperimentalMode") and self.CP.openpilotLongitudinalControl
       try:
         self.opview_auto_hold_update()

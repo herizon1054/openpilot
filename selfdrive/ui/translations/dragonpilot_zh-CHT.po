@@ -933,3 +933,11 @@ msgstr "<b>警告：此車款的 openpilot 縱向控制仍為 Alpha 版本，可
 # dp - beta 標示
 msgid "Auto Brake Hold (TSS2, Hybrid Only) Beta"
 msgstr "自動煞車維持（TSS2限油電）Beta版"
+
+#: dragonpilot/settings/brand.hyundai.cruise-step.py
+msgid "Cruise Button Step (Short Press)"
+msgstr "巡航按鍵幅度（短按）"
+
+#: dragonpilot/settings/brand.hyundai.cruise-step.py
+msgid "How much one short press of RES+ / SET- changes the set speed. 5 and 10 jump to the next multiple (43 becomes 50 with 10). Holding the button still changes by 5.<br>Requires openpilot longitudinal control; with the factory SCC the car decides the step. Takes effect immediately."
+msgstr "短按一次 RES+／SET- 時設定車速的變化幅度。選 5 或 10 會跳到下一個整數倍（選 10 時，43 會變成 50）。長按仍為每次 5。<br>需要使用 openpilot 縱向控制；使用原廠 SCC 時，幅度由車子決定。設定後立即生效。"

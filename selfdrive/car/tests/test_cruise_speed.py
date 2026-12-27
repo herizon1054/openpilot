@@ -76,6 +76,44 @@ class TestVCruiseHelper:
         self.v_cruise_helper.update_v_cruise(CS, enabled=True, is_metric=False)
         assert pressed == (self.v_cruise_helper.v_cruise_kph == self.v_cruise_helper.v_cruise_kph_last)
 
+  def test_hkg_short_press_step(self):
+    """
+    dp - dp_hkg_cruise_step: short press snaps to the next multiple, long press stays at 5.
+    """
+    def press(btn, metric=True, frames=1):
+      for i in range(frames + 1):
+        CS = car.CarState(cruiseState={"available": True})
+        if i in (0, frames):
+          CS.buttonEvents = [ButtonEvent(type=btn, pressed=i == 0)]
+        self.v_cruise_helper.update_v_cruise(CS, enabled=True, is_metric=metric)
+      return self.v_cruise_helper.v_cruise_kph
+
+    up, down = ButtonType.accelCruise, ButtonType.decelCruise
+    self.v_cruise_helper = VCruiseHelper(car.CarParams(pcmCruise=self.pcm_cruise, brand="hyundai"))
+    for index, start, btn, expected in ((0, 43, up, 44), (0, 43, down, 42), (1, 43, up, 45), (1, 45, down, 40),
+                                        (2, 43, up, 50), (2, 50, up, 60), (2, 43, down, 40), (2, 50, down, 40),
+                                        (2, 10, down, V_CRUISE_MIN), (2, 140, up, V_CRUISE_MAX),
+                                        (None, 43, up, 44), (9, 43, up, 44)):
+      self.v_cruise_helper.set_short_press_step(index)
+      self.v_cruise_helper.v_cruise_kph = start
+      assert press(btn) == expected, (index, start, btn)
+
+    # imperial: every press is exactly 10 mph, no skipped or repeated step
+    self.v_cruise_helper.set_short_press_step(2)
+    self.v_cruise_helper.v_cruise_kph = 32.0
+    speeds = [press(up, metric=False) for _ in range(6)] + [press(down, metric=False) for _ in range(6)]
+    assert speeds == [48, 64, 80, 96, 112, 128, 112, 96, 80, 64, 48, 32]
+
+    # long press is unchanged, and releasing it does not add a short press
+    self.v_cruise_helper.v_cruise_kph = 43
+    assert press(up, frames=60) == 45
+
+    # other brands are never affected
+    self.v_cruise_helper = VCruiseHelper(car.CarParams(pcmCruise=self.pcm_cruise, brand="toyota"))
+    self.v_cruise_helper.set_short_press_step(2)
+    self.v_cruise_helper.v_cruise_kph = 43
+    assert press(up) == 44
+
   def test_rising_edge_enable(self):
     """
     Some car interfaces may enable on rising edge of a button,

@@ -1,0 +1,15 @@
+settings:
+  - key: dp_hkg_cruise_step
+    type: text_spin_button_item
+    title: "巡航按鍵幅度（短按）"
+    description: "短按一次 RES+／SET- 時設定車速的變化幅度。選 5 或 10 會跳到下一個整數倍（選 10 時，43 會變成 50）。長按仍為每次 5。<br>需要使用 openpilot 縱向控制；使用原廠 SCC 時，幅度由車子決定。設定後立即生效。"
+    category: "HKG"
+    options:
+      - "1"
+      - "5"
+      - "10"
+    brands: ["hyundai"]
+    condition: "openpilotLongitudinalControl"
+    flags: PERSISTENT
+    param_type: INT
+    default: "0"

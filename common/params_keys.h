@@ -183,4 +183,5 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"OpviewAutoHoldPaused", {CLEAR_ON_MANAGER_START | CLEAR_ON_ONROAD_TRANSITION, BOOL, "0"}},
     // opview Auto Hold 按鈕：card 回報的實際狀態 bit0 = 可用、bit1 = 已暫停、bit2 = 保持中（webrtcd 轉給 opview）
     {"OpviewAutoHoldState", {CLEAR_ON_MANAGER_START | CLEAR_ON_ONROAD_TRANSITION | CLEAR_ON_OFFROAD_TRANSITION, INT, "0"}},
+    {"dp_hkg_cruise_step", {PERSISTENT, INT, "0"}},
 };
