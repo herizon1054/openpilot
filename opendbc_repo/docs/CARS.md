@@ -96,7 +96,7 @@
 |Honda|Accord Hybrid 2017|All|[Community](#community)|
 |Honda|Accord Hybrid 2018-22|All|[Upstream](#upstream)|
 |Honda|Accord Hybrid 2023-26|All|[Upstream](#upstream)|
-|Honda|City (Brazil only) 2023|All|[Upstream](#upstream)|
+|Honda|City (Brazil only) 2023-25|All|[Upstream](#upstream)|
 |Honda|Civic 2016-18|Honda Sensing|[Upstream](#upstream)|
 |Honda|Civic 2019-21|All|[Upstream](#upstream)|
 |Honda|Civic 2022-26|All|[Upstream](#upstream)|
@@ -179,7 +179,7 @@
 |Hyundai|Tucson 2023-24|All|[Upstream](#upstream)|
 |Hyundai|Tucson Diesel 2019|Smart Cruise Control (SCC)|[Upstream](#upstream)|
 |Hyundai|Tucson Hybrid 2022-24|All|[Upstream](#upstream)|
-|Hyundai|Tucson Plug-in Hybrid 2024|All|[Upstream](#upstream)|
+|Hyundai|Tucson Plug-in Hybrid 2023-24|All|[Upstream](#upstream)|
 |Hyundai|Veloster 2019-20|Smart Cruise Control (SCC)|[Upstream](#upstream)|
 |Jeep|Cherokee 2019-23|Adaptive Cruise Control (ACC)|[Dashcam mode](#dashcam)|
 |Jeep|Grand Cherokee 2016-18|Adaptive Cruise Control (ACC)|[Upstream](#upstream)|
@@ -203,6 +203,7 @@
 |Kia|Niro EV 2022|All|[Upstream](#upstream)|
 |Kia|Niro EV (with HDA II) 2024-25|Highway Driving Assist II|[Upstream](#upstream)|
 |Kia|Niro EV (without HDA II) 2023-25|All|[Upstream](#upstream)|
+|Kia|Niro Plus EV 2024|Smart Cruise Control (SCC)|[Upstream](#upstream)|
 |Kia|Niro Hybrid 2018|Smart Cruise Control (SCC)|[Upstream](#upstream)|
 |Kia|Niro Hybrid 2021|Smart Cruise Control (SCC)|[Upstream](#upstream)|
 |Kia|Niro Hybrid 2022|Smart Cruise Control (SCC)|[Upstream](#upstream)|
@@ -235,7 +236,7 @@
 |Lexus|ES Hybrid 2019-25|All|[Upstream](#upstream)|
 |Lexus|GS F 2016|All|[Upstream](#upstream)|
 |Lexus|IS 2017-19|All|[Upstream](#upstream)|
-|Lexus|IS 2022-24|All|[Upstream](#upstream)|
+|Lexus|IS 2022-25|All|[Upstream](#upstream)|
 |Lexus|LC 2024-25|All|[Upstream](#upstream)|
 |Lexus|LS 2018|All except Lexus Safety System+ A|[Upstream](#upstream)|
 |Lexus|NS 2022-25|All|[Not compatible](#can-bus-security)|
@@ -335,6 +336,7 @@
 |Toyota|Corolla Cross 2022-25|All|[Not compatible](#can-bus-security)|
 |Toyota|Corolla Cross (Non-US only) 2020-23|All|[Upstream](#upstream)|
 |Toyota|Corolla Cross Hybrid (Non-US only) 2020-22|All|[Upstream](#upstream)|
+|Toyota|Corolla Cross Hybrid (Taiwan only) 2026|All|[Upstream](#upstream)|
 |Toyota|Corolla Hatchback 2019-22|All|[Upstream](#upstream)|
 |Toyota|Corolla Hybrid 2020-22|All|[Upstream](#upstream)|
 |Toyota|Corolla Hybrid (South America only) 2020-23|All|[Upstream](#upstream)|
