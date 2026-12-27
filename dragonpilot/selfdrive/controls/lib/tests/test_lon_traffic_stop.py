@@ -558,3 +558,25 @@ def test_lead_position_is_held_through_a_dropout_and_released_when_it_drives_off
   for i in range(12):                            # 前車開走
     ts.update(enabled=True, model=make_model(200.0, 8.0), car_state=cs(), v_ego=v, a_ego=0.0, v_cruise=14.0, lead_one=lead(rem + 8.0 + i, 5.0))
   assert ts.obstacle_m is None
+
+
+def test_hard_stop_gets_the_mpc_gap_back_at_low_speed():
+  # D29：重煞時高速不補，8 -> 3 m/s 之間補滿；不重煞的停車不變
+  assert lts.mpc_gap(10.0, 3.0, 10.0) == 0.0
+  assert lts.mpc_gap(10.0, 3.0, 5.5) == pytest.approx(lts.MPC_GAP_M / 2)
+  assert lts.mpc_gap(5.0, 3.0, 2.0) == pytest.approx(lts.MPC_GAP_M)
+  assert lts.mpc_gap(10.0, 1.0, 10.0) == lts.mpc_gap(10.0, 1.0, 2.0) == pytest.approx(lts.MPC_GAP_M)
+  assert lts.mpc_gap(60.0, 3.0, 2.0) == 0.0
+
+
+def test_invalid_model_frame_keeps_the_line_while_stopping():
+  ts = lts.TrafficStop()
+  rem, v = 60.0, 10.0
+  for _ in range(20):
+    rem -= v * 0.05
+    ts.update(enabled=True, model=make_model(rem, v), car_state=cs(), lead_one=NO_LEAD, v_ego=v, a_ego=0.0, v_cruise=14.0)
+  before = ts.obstacle_m
+  assert ts.state == lts.STOPPING and before is not None
+  empty = NS(position=NS(x=[], y=[], z=[]), velocity=NS(x=[]), big=False, frameDropPerc=0.0)
+  ts.update(enabled=True, model=empty, car_state=cs(), lead_one=NO_LEAD, v_ego=v, a_ego=0.0, v_cruise=14.0)
+  assert ts.reason == "model_invalid" and ts.obstacle_m == pytest.approx(before - v * 0.05, abs=0.5)

@@ -57,6 +57,9 @@ self.obstacle_m（None = 不給），由 long_mpc.py 當第三欄障礙物（不
       沒有這一項會停在前車後 0 m，有則維持正常跟車距離。前車開走（1 s 內 30% 以上的幀不再是停著）就放掉。
   D25 MPC 對靜止障礙物本來就會留 4～6 m，把這段補回來（近處補 5 m）。004 / 3109 段用影像量到停止線，模型停止點誤差約 1 m，
       v5.3 微調 +1 時卻停在線前 8～9 m。需要重煞的停車（> 2.1 m/s^2）不補，寧近勿遠。A / B 都沒有這一項。
+  D29 重煞的停車只在速度還快時不補；車速 8 -> 3 m/s 之間補滿 D25 的距離（A / B 都沒有）。12-27 018 段實車：減速到 -2.7，
+      整段只補 0.7 m，車頭停在第一條線（機車停等區後緣）前約 4.5 m，駕駛踩油門補 3.9 m。
+      這時速度已低，補回來只會讓最後放鬆煞車，不影響前段煞車力道。用影像量過第一條線的 7 段閉迴路都沒有超過線。
   D18 保留 B 的距離比例但改成 0.85（B 0.7）：v3.1 / v4 整個拿掉過，用 29 段的真實誤差跑閉迴路會超過停止點約 6 m。
   D8 不移植 A 的 v_target 第二層（dp1.0 沒有 targets 字典）。cruise_v_limit 只算出來寫 log，
      不接 v_cruise（ACM 會把調低的 v_cruise 當超速改滑行，見文件 5.4）。
@@ -107,6 +110,7 @@ MPC_GAP_M = 5.0                      # D25：補回 MPC 自己留的距離
 GAP_NEED_MIN_M = 8.0                 # D25：太近時算出來的減速度不可靠，不列入
 MPC_GAP_BP_M = (20.0, 50.0)          # D25：20 m 內補滿，50 m 外不補
 MPC_GAP_DECEL_BP = (1.4, 2.1)        # D25：這次停車需要的最大減速度，越急補越少
+MPC_GAP_LOW_V_BP = (3.0, 8.0)        # D29：車速降到 3 m/s 時補滿，8 m/s 以上照 D25
 CAMERA_TO_FRONT_M = -1.5             # A / B 預設相同（B: TrafficStopDistanceAdjust -150）
 OBSTACLE_RELEASE_M = 50.0            # = B get_traffic_stop_obstacle_distance 的 release_distance
 CREST_GRADE_THRESHOLD = 0.015        # A 坡頂防護
@@ -149,9 +153,10 @@ def near_biased(x_end: float, v_ego: float) -> float:
   return float(x_end * np.interp(x_end, [0.0, 50.0], [1.0, ratio]))
 
 
-def mpc_gap(stop_dist: float, need: float) -> float:
+def mpc_gap(stop_dist: float, need: float, v_ego: float) -> float:
   """D25：MPC 會停在障礙物前 GAP 公尺，把這段補回來。遠處停止點不準，只在近處補滿。"""
-  return float(np.interp(stop_dist, MPC_GAP_BP_M, [MPC_GAP_M, 0.0]) * np.interp(need, MPC_GAP_DECEL_BP, [1.0, 0.0]))
+  ratio = max(np.interp(need, MPC_GAP_DECEL_BP, [1.0, 0.0]), np.interp(v_ego, MPC_GAP_LOW_V_BP, [1.0, 0.0]))   # D29
+  return float(np.interp(stop_dist, MPC_GAP_BP_M, [MPC_GAP_M, 0.0]) * ratio)
 
 
 def release_obstacle(stop_dist: float, v_ego: float) -> float:
@@ -454,7 +459,7 @@ class TrafficStop:
       self.latched = True
     give = self.state == STOPPED or self.latched
     self.wants_e2e = self.wants_e2e and (not give or self.parked_guard)     # D27：停止線與純 e2e 同時作用
-    gap = MPC_GAP_M + PARKED_SHIFT_M if self.parked_guard else mpc_gap(stop_dist, self.need_peak)
+    gap = MPC_GAP_M + PARKED_SHIFT_M if self.parked_guard else mpc_gap(stop_dist, self.need_peak, v_ego)
     self.obstacle_m = release_obstacle(stop_dist + gap, v_ego) if give else None
     if self.parked_guard and give:
       self.obstacle_m = min(self.obstacle_m, max(0.0, parked_d))            # D28
@@ -495,7 +500,7 @@ class TrafficStop:
     if self.stop_dist_m is not None:
       self.stop_dist_m = max(0.0, self.stop_dist_m - v_ego * dt)
       if self.obstacle_m is not None:
-        self.obstacle_m = release_obstacle(self.stop_dist_m + mpc_gap(self.stop_dist_m, self.need_peak), v_ego)
+        self.obstacle_m = release_obstacle(self.stop_dist_m + mpc_gap(self.stop_dist_m, self.need_peak, v_ego), v_ego)
 
   def _to_cruise(self, reason):
     self._reset_event()
