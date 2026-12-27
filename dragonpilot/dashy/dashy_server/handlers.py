@@ -34,6 +34,7 @@ from datetime import datetime
 from urllib.parse import quote
 
 from dragonpilot.settings import SETTINGS
+from dragonpilot.system.manager.vehicle_model_collector import pack_selection, selection_name
 from opendbc.car.common.conversions import Conversions
 
 from dragonpilot.selfdrive.modeld.big_model import big_modeld
@@ -407,7 +408,17 @@ def get_model_list_api(request):
   except Exception as e:
     logger.debug(f"Could not get dp_dev_model_selected: {e}")
 
-  return json_response({'model_list': model_list, 'selected_model': selected_model})
+  # {make: [[car name, platform], ...]}, model_list stays for older clients
+  model_options = {}
+  selected_name = selected_model
+  try:
+    model_options = params.get("dp_dev_model_options") or {}
+    selected_name = selection_name(selected_model, params.get("dp_dev_model_name"))
+  except Exception as e:
+    logger.debug(f"Could not get the vehicle names: {e}")
+
+  return json_response({'model_list': model_list, 'model_options': model_options,
+                        'selected_model': selected_model, 'selected_name': selected_name})
 
 
 @api_handler
@@ -421,8 +432,10 @@ def save_model_selection_api(request):
 
   if not selected_model or selected_model == "[AUTO]":
     params.put("dp_dev_model_selected", "")
+    params.put("dp_dev_model_name", "")
     logger.info("Model selection cleared (AUTO mode)")
   else:
+    params.put("dp_dev_model_name", pack_selection(selected_model, data.get('selected_name') or ""))
     params.put("dp_dev_model_selected", selected_model)
     logger.info(f"Model selection saved: {selected_model}")
 

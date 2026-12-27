@@ -164,6 +164,8 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"dp_dev_disable_connect", {PERSISTENT, BOOL, "0"}},
     {"dp_dev_model_selected", {PERSISTENT, STRING}},
     {"dp_dev_model_list", {PERSISTENT, JSON}},
+    {"dp_dev_model_options", {PERSISTENT, JSON}},
+    {"dp_dev_model_name", {PERSISTENT, STRING}},
     {"dp_dev_is_rhd", {PERSISTENT, BOOL, "0"}},
     {"dp_dev_beep", {PERSISTENT, BOOL, "0"}},
     {"dp_dev_opview", {PERSISTENT, BOOL, "0"}},

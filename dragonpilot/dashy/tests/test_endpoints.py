@@ -137,3 +137,23 @@ class TestDashyEndpoints(OpenpilotTestCase):
     assert server.poll_json("/api/big_models", lambda d: d["selected"] == model_id)["selected"] == model_id
     assert server.post_json("/api/big_models", {"action": "select", "id": ""})[0] == 200
     assert server.poll_json("/api/big_models", lambda d: d["selected"] == "")["selected"] == ""
+
+  def test_vehicle_model_names(self, server_factory):  # noqa: F811
+    name = "Toyota Corolla Cross Hybrid (Taiwan only) 2026"
+    srv = server_factory(params={"dp_dev_model_options": {"Toyota": [[name, "TOYOTA_COROLLA_TSS2"]]}})
+    d = srv.get_json("/api/models")
+    assert d["model_options"] == {"Toyota": [[name, "TOYOTA_COROLLA_TSS2"]]}
+    assert (d["selected_model"], d["selected_name"]) == ("", "")
+
+    srv.post_json("/api/models/select", {"selected_model": "TOYOTA_COROLLA_TSS2", "selected_name": name})
+    d = srv.poll_json("/api/models", lambda d: d["selected_name"] == name)
+    assert (d["selected_model"], d["selected_name"]) == ("TOYOTA_COROLLA_TSS2", name)
+
+    # an older client only sends the platform: the previous name must not stick
+    srv.post_json("/api/models/select", {"selected_model": "HONDA_FIT_4G"})
+    d = srv.poll_json("/api/models", lambda d: d["selected_model"] == "HONDA_FIT_4G")
+    assert d["selected_name"] == "HONDA_FIT_4G"
+
+    srv.post_json("/api/models/select", {"selected_model": ""})
+    d = srv.poll_json("/api/models", lambda d: d["selected_model"] == "")
+    assert d["selected_name"] == ""

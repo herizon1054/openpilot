@@ -18,6 +18,7 @@ from openpilot.system.ui.widgets.html_render import HtmlModal
 from openpilot.system.ui.widgets.list_view import text_item, button_item, dual_button_item
 from openpilot.system.ui.widgets.option_dialog import MultiOptionDialog
 from openpilot.system.ui.widgets.scroller_tici import Scroller
+from dragonpilot.system.manager.vehicle_model_collector import pack_selection, selection_name
 
 # Description constants
 DESCRIPTIONS = {
@@ -39,7 +40,7 @@ class DeviceLayout(Widget):
 
     # dp - vehicle selector
     self._dp_vehicle_selector_btn = button_item(lambda: tr("Vehicle Model"), lambda: tr("SELECT"), callback=self._on_vehicle_selector_btn_pressed)
-    self._dp_vehicle_selector_btn.action_item.set_value(ui_state.params.get("dp_dev_model_selected") or tr("[AUTO DETECT]"))
+    self._dp_vehicle_selector_btn.action_item.set_value(self._dp_vehicle_name() or tr("[AUTO DETECT]"))
     self._dp_vehicle_selector_make_dialog: MultiOptionDialog | None = None
     self._dp_vehicle_selector_model_dialog: MultiOptionDialog | None = None
 
@@ -206,29 +207,31 @@ class DeviceLayout(Widget):
     gui_app.push_widget(self._training_guide)
 
   def _update_state(self):
-    self._dp_vehicle_selector_btn.action_item.set_value(ui_state.params.get("dp_dev_model_selected") or tr("[AUTO DETECT]"))
+    self._dp_vehicle_selector_btn.action_item.set_value(self._dp_vehicle_name() or tr("[AUTO DETECT]"))
+
+  def _dp_vehicle_name(self) -> str:
+    return selection_name(self._params.get("dp_dev_model_selected"), self._params.get("dp_dev_model_name"))
 
   def _on_vehicle_selector_btn_pressed(self):
-    # dp_dev_model_list is declared as JSON, so params.get returns a parsed dict
-    # (auto-decoded by CPP_2_PYTHON[JSON]). Bad JSON in storage → params.get returns None.
-    models_by_make = self._params.get("dp_dev_model_list")
-    if not models_by_make:
+    # dp_dev_model_options: {make: [[car name, platform], ...]}, written by manager on every boot
+    options_by_make = self._params.get("dp_dev_model_options")
+    if not options_by_make:
       gui_app.push_widget(alert_dialog(tr("Vehicle Model list not found.")))
       return
-    if not isinstance(models_by_make, dict):
+    if not isinstance(options_by_make, dict):
       gui_app.push_widget(alert_dialog(tr("Vehicle Model list is not a valid format.")))
       return
 
-    makes = sorted(models_by_make.keys())
-    all_makes = [tr("[AUTO DETECT]")] + makes
+    all_makes = [tr("[AUTO DETECT]")] + list(options_by_make)
 
-    selected_model = self._params.get("dp_dev_model_selected")
+    selected_platform = self._params.get("dp_dev_model_selected")
     current_selection = tr("[AUTO DETECT]")
-    if selected_model:
-      for make, models in models_by_make.items():
-        if selected_model in models:
-          current_selection = make
-          break
+    if selected_platform:
+      selected = [self._dp_vehicle_name(), selected_platform]
+      makes = [make for make, options in options_by_make.items() if selected in options] or \
+              [make for make, options in options_by_make.items() if any(o[1] == selected_platform for o in options)]
+      # an unknown platform must not look like auto detect, that would block going back to it
+      current_selection = makes[0] if makes else ""
 
     def _on_vehicle_selector_make_selected(result: int):
       if result == DialogResult.CONFIRM and self._dp_vehicle_selector_make_dialog:
@@ -236,10 +239,11 @@ class DeviceLayout(Widget):
         if make == tr("[AUTO DETECT]"):
           if self._params.get("dp_dev_model_selected"):
             self._params.remove("dp_dev_model_selected")
+            self._params.remove("dp_dev_model_name")
             self._dp_vehicle_selector_btn.action_item.set_value(tr("[AUTO DETECT]"))
             self._params.put_bool("OnroadCycleRequested", True)
         else:
-          self._show_model_selection(make, models_by_make[make])
+          self._show_model_selection(make, options_by_make[make])
       self._dp_vehicle_selector_make_dialog = None
 
     self._dp_vehicle_selector_make_dialog = MultiOptionDialog(
@@ -250,24 +254,27 @@ class DeviceLayout(Widget):
     )
     gui_app.push_widget(self._dp_vehicle_selector_make_dialog)
 
-  def _show_model_selection(self, make, models):
-    selected_model = self._params.get("dp_dev_model_selected") or ""
+  def _show_model_selection(self, make, options):
+    platforms = {name: platform for name, platform in options}
+    selected_name = self._dp_vehicle_name()
 
     def _on_vehicle_selector_model_selected(result: int):
       if result == DialogResult.CONFIRM and self._dp_vehicle_selector_model_dialog:
         selection = self._dp_vehicle_selector_model_dialog.selection
-        self._params.put("dp_dev_model_selected", selection)
+        self._params.put("dp_dev_model_name", pack_selection(platforms[selection], selection))
+        self._params.put("dp_dev_model_selected", platforms[selection])
         self._dp_vehicle_selector_btn.action_item.set_value(selection)
         self._params.put_bool("OnroadCycleRequested", True)
       self._dp_vehicle_selector_model_dialog = None
 
     self._dp_vehicle_selector_model_dialog = MultiOptionDialog(
       tr("Select a Model") + f" ({make})",
-      models,
-      selected_model if selected_model in models else "",
+      list(platforms),
+      selected_name if selected_name in platforms else "",
       callback=_on_vehicle_selector_model_selected,
     )
     gui_app.push_widget(self._dp_vehicle_selector_model_dialog)
+
   def _dp_on_off_road_prompt(self):
     def on_off_road(result: int):
       if result != DialogResult.CONFIRM:

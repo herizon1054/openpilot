@@ -17,8 +17,58 @@ To purchase a commercial license, please contact ricklan@gmail.com.
 import os
 import importlib
 import json
+import re
+import unicodedata
 from openpilot.common.basedir import BASEDIR
 # from openpilot.common.params import Params
+
+
+# qualifiers used in opendbc's car docs, longest first ("without HDA II" contains "HDA II")
+QUALIFIERS = {
+  "zh-CHT": (
+    ("Southeast Asia and Europe only", "東南亞與歐洲"), ("Southeast Asia only", "東南亞"), ("South America only", "南美"),
+    ("Taiwan only", "台灣"), ("Taiwan", "台灣"), ("Korea only", "韓國"), ("China only", "中國"), ("Europe only", "歐洲"),
+    ("Brazil only", "巴西"), ("Singapore", "新加坡"), ("Australia only", "澳洲"), ("Non-US only", "非美規"),
+    ("without HDA II", "無 HDA II"), ("with HDA II", "有 HDA II"), ("with HW", "HW"),
+  ),
+  "zh-CHS": (
+    ("Southeast Asia and Europe only", "东南亚与欧洲"), ("Southeast Asia only", "东南亚"), ("South America only", "南美"),
+    ("Taiwan only", "台湾"), ("Taiwan", "台湾"), ("Korea only", "韩国"), ("China only", "中国"), ("Europe only", "欧洲"),
+    ("Brazil only", "巴西"), ("Singapore", "新加坡"), ("Australia only", "澳洲"), ("Non-US only", "非美规"),
+    ("without HDA II", "无 HDA II"), ("with HDA II", "有 HDA II"), ("with HW", "HW"),
+  ),
+}
+
+
+def localize_name(name, language):
+  """Translate the "(Taiwan only)" style qualifiers, model names stay in English"""
+  def translate(match):
+    text = match.group(1)
+    for src, dst in QUALIFIERS[language]:
+      text = re.sub(re.escape(src), dst, text, flags=re.IGNORECASE)
+    return f"({text})"
+
+  return re.sub(r"\(([^)]*)\)", translate, name) if language in QUALIFIERS else name
+
+
+def plain(text):
+  """Skoda instead of Škoda: the UI fonts don't load that glyph, and it is easier to search"""
+  return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+
+
+def natural_key(text):
+  return [(0, int(t), "") if t.isdigit() else (1, 0, t.lower()) for t in re.split(r"(\d+)", text) if t]
+
+
+def pack_selection(platform, name):
+  """dp_dev_model_name value. It carries the platform, so it is ignored once dp_dev_model_selected changes elsewhere."""
+  return f"{platform}|{name}"
+
+
+def selection_name(platform, packed):
+  """Car name to show for the selected platform: the picked name, or the platform itself if it is unknown"""
+  prefix, _, name = (packed or "").partition("|")
+  return name if platform and prefix == platform and name else (platform or "")
 
 
 class VehicleModelCollector:
@@ -143,6 +193,23 @@ class VehicleModelCollector:
         sorted_models[group_key] = sorted(models_list)
 
     return sorted_models
+
+  def collect_options(self, language="en"):
+    """{make: [[car name, platform], ...]} for the selectors. Platforms without a documented car show the platform."""
+    from opendbc.car.values import PLATFORMS
+
+    options = {}
+    for models in self.collect_models().values():
+      for platform in models:
+        docs = PLATFORMS[platform].config.car_docs
+        if docs:
+          for d in docs:
+            options.setdefault(plain(d.make), []).append([localize_name(plain(d.name), language), platform])
+        else:
+          make = platform.split("_")[0]
+          options.setdefault(make if len(make) <= 3 else make.title(), []).append([platform, platform])
+
+    return {make: sorted(options[make], key=lambda o: natural_key(o[0])) for make in sorted(options, key=natural_key)}
 
   # def save_to_params(self, output=None):
   #   """Save the collected model list to Params"""

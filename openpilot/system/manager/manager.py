@@ -66,6 +66,7 @@ def manager_init() -> None:
     if default_value is not None and params.get(k) is None:
       params.put(k, default_value, block=True)
   params.put("dp_dev_model_list", VehicleModelCollector().get_json())
+  params.put("dp_dev_model_options", VehicleModelCollector().collect_options((params.get("LanguageSetting") or "").removeprefix("main_")))
 
   # Create folders needed for msgq
   try:
