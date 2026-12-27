@@ -181,7 +181,6 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"dp_lat_road_edge_detection", {PERSISTENT, BOOL, "0"}},
     {"dp_lon_accel_personality", {PERSISTENT, INT, "1"}},
     {"dp_lon_accel_personality_enabled", {PERSISTENT, BOOL, "0"}},
-    {"dp_lon_acm", {PERSISTENT, BOOL, "0"}},
     {"dp_lon_lbm", {PERSISTENT, BOOL, "0"}},
     {"dp_lon_apm", {PERSISTENT, BOOL, "0"}},
     {"dp_lon_dtsc", {PERSISTENT, BOOL, "0"}},

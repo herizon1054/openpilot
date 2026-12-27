@@ -157,14 +157,6 @@ msgstr ""
 msgid "sec"
 msgstr ""
 
-#: dragonpilot/settings/min-feat.lon.acm.py
-msgid "Enable Adaptive Coasting Mode (ACM)"
-msgstr ""
-
-#: dragonpilot/settings/min-feat.lon.acm.py
-msgid "Adaptive Coasting Mode (ACM) reduces braking to allow smoother coasting when appropriate."
-msgstr ""
-
 #: dragonpilot/settings/min-feat.dev.auto-shutdown.py
 msgid "Auto Shutdown After"
 msgstr ""
@@ -629,10 +621,10 @@ msgstr ""
 msgid "No data from dashyd"
 msgstr ""
 
-msgid "Accel Personality"
+msgid "Accel Personality + ACM"
 msgstr ""
 
-msgid "Limit cruise acceleration with Eco/Normal/Sport curves, with ramp-off near cruise speed."
+msgid "Limit cruise acceleration with Eco/Normal/Sport curves, with ramp-off near cruise speed, and coast instead of braking when over the set speed.<br>Includes Adaptive Coasting Mode (ACM): slows down early and gently (up to 1 m/s²) when approaching a slower or stopped lead.<br>From Candy0707's openpilot."
 msgstr ""
 
 msgid "Accel Personality Mode"

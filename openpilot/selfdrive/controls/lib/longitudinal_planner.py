@@ -15,7 +15,6 @@ from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import T_IDX
 from openpilot.selfdrive.controls.lib.drive_helpers import CONTROL_N, get_accel_from_plan, should_stop
 from openpilot.selfdrive.car.cruise import V_CRUISE_MAX, V_CRUISE_UNSET
 from openpilot.common.swaglog import cloudlog
-from dragonpilot.selfdrive.controls.lib.lon_acm import ACM
 from dragonpilot.selfdrive.controls.lib.lon_lbm import LBM
 from dragonpilot.selfdrive.controls.lib.stop_hold import StopHold  # dp - sunnypilot b12d757 stop release debounce
 from dragonpilot.selfdrive.controls.lib.lon_apm import APM
@@ -43,7 +42,7 @@ COAST_FLAT_ACCEL = get_coast_accel(0.0)
 
 def _sm_has(sm, service):
   # dp - plannerd subscribes carControl, but test harnesses (longitudinal maneuvers) pass a
-  # plain dict without it; the dp logger/ACM only run when it is there
+  # plain dict without it; the dp logger only runs when it is there
   try:
     sm[service]
     return True
@@ -51,11 +50,13 @@ def _sm_has(sm, service):
     return False
 
 def get_cruise_accel(v_cruise, v_ego, a_cruise_prev, a_target_prev, dt, a_min=A_CRUISE_MIN,
-                     max_accel_override=None):  # dp - accel personality supplies its own max
+                     max_accel_override=None,  # dp - accel personality supplies its own max
+                     jerk_up_from_target=False):  # dp - Candy-OSM: accel recovers from the actual output, not from a_cruise
   a_max = ACCEL_MAX if max_accel_override is None else min(ACCEL_MAX, max_accel_override)
   target_accel = np.clip(v_cruise - v_ego, a_min, a_max)
   j_cruise = np.interp(v_ego, J_CRUISE_BP, J_CRUISE_VALS)
-  target_accel = float(np.clip(target_accel, min(a_cruise_prev, a_target_prev) - j_cruise * dt, a_cruise_prev + j_cruise * dt))
+  a_upper_prev = min(a_cruise_prev, a_target_prev) if jerk_up_from_target else a_cruise_prev
+  target_accel = float(np.clip(target_accel, min(a_cruise_prev, a_target_prev) - j_cruise * dt, a_upper_prev + j_cruise * dt))
 
   return target_accel
 
@@ -90,12 +91,11 @@ class LongitudinalPlanner:
     self.v_desired_trajectory = np.zeros(CONTROL_N)
     self.a_desired_trajectory = np.zeros(CONTROL_N)
     self.j_desired_trajectory = np.zeros(CONTROL_N)
-    self.acm = ACM()
     self.lbm = LBM()
     self.apm = APM()
 
-    # dp - accel personality
-    self.accel_personality = AccelPersonalityController()
+    # dp - accel personality + ACM (Candy0707 Candy-OSM), one switch
+    self.accel_personality = AccelPersonalityController(CP, self.mpc)
     self.accel_logger = AccelLogger(CP)
     self.dtsc = DTSC()  # dp - dynamic turn speed control
     # opview 動態E2E模式-OSM判定: 手機經 serverd :5088 /api/opview/exp_command 寫 /dev/shm, 有效時間內 'blended' = 要 E2E
@@ -121,9 +121,13 @@ class LongitudinalPlanner:
     v_cruise_kph = min(sm['carState'].vCruise, V_CRUISE_MAX)
     v_cruise = v_cruise_kph * CV.KPH_TO_MS
     a_cruise_min = A_CRUISE_MIN
+    a_cruise_max = None
+    self.accel_personality.update(sm)  # dp - accel personality
     if sm['controlsState'].forceDecel:
       v_cruise = 0.0
       a_cruise_min = A_FORCE_DECEL_MIN
+    elif self.accel_personality.is_enabled():
+      a_cruise_min, a_cruise_max = self.accel_personality.get_accel_limits(v_ego)
 
     long_control_off = sm['controlsState'].longControlState == LongCtrlState.off
 
@@ -139,6 +143,8 @@ class LongitudinalPlanner:
       self.a_cruise = self.output_a_target
       self.accel_boost.reset()
       self.curve_speed.reset()
+      self.accel_personality.reset()
+      self.accel_personality.acm.reset()
 
     # Prevent divergence, smooth in current v_ego
     self.v_desired_filter.x = max(0.0, self.v_desired_filter.update(v_ego))
@@ -149,8 +155,6 @@ class LongitudinalPlanner:
     if DP_LON["dp_lon_apm"]:
       personality = self.apm.get_personality(v_ego, personality)
 
-    # dp - accel personality
-    self.accel_personality.update(sm)
     if has_cc:
       self.accel_logger.update(sm, grade_accel)
     self.mpc.set_weights(prev_accel_constraint, personality=personality)
@@ -169,7 +173,7 @@ class LongitudinalPlanner:
                              mono_time=sm.logMonoTime['modelV2'] if hasattr(sm, 'logMonoTime') else None,
                              opview=ts_opview)
     self._log_traffic_stop(v_ego)
-    # 刻意不把 traffic_stop.cruise_v_limit 接到 v_cruise：ACM 會把「v_cruise 被調低」當成超速而改滑行，
+    # 刻意不把 traffic_stop.cruise_v_limit 接到 v_cruise：加速個性化會把「v_cruise 被調低」當成超速而改滑行，
     # 這層備援反而失效；且 a_cruise 下限只有 -0.5。MPC 第三欄 + 最後 min() 已足夠（文件 5.4）。
 
     if self.CP.openpilotLongitudinalControl:
@@ -184,9 +188,6 @@ class LongitudinalPlanner:
 
     self.v_desired_trajectory = np.interp(CONTROL_N_T_IDX, T_IDXS_MPC, self.mpc.v_solution)
     self.a_desired_trajectory = np.interp(CONTROL_N_T_IDX, T_IDXS_MPC, self.mpc.a_solution)
-    # ACM - Adaptive Coasting Module
-    if has_cc:
-      self.acm.log_coast(sm)   # collect-only coast/drag samples, regardless of ACM being enabled
     self.j_desired_trajectory = np.interp(CONTROL_N_T_IDX, T_IDXS_MPC[:-1], self.mpc.j_solution)
 
     # TODO counter is only needed because radar is glitchy, remove once radar is gone
@@ -205,15 +206,11 @@ class LongitudinalPlanner:
     output_a_target_e2e = sm['modelV2'].action.desiredAcceleration + curve_offset
     output_should_stop_e2e = sm['modelV2'].action.shouldStop
 
+    # dp - accel personality + ACM: same call order as Candy-OSM (limits used below are from the previous frame)
+    self.accel_personality.update_target(sm, self.v_desired_filter.x, self.output_a_target, v_cruise)
+    self.accel_personality.acm.update_target(sm, self.v_desired_filter.x, self.output_a_target, v_cruise)
     self.a_cruise = get_cruise_accel(v_cruise, self.v_desired_filter.x, self.a_cruise, self.output_a_target, self.dt, a_cruise_min,
-                                     max_accel_override=self.accel_personality.get_max_accel(v_ego) if self.accel_personality.is_enabled() else None)  # dp - accel personality
-    # dp - acm (port of dragonpilot/dev a018d81): over the set speed with no lead near, the cruise accel coasts
-    # instead of braking back down. Only cruise changes: min() below still takes whatever the lead MPC or the
-    # model ask for, and writing a_cruise itself lets upstream's jerk limit ramp the braking back in when ACM
-    # lets go. Force decel counts as user control: it sets v_cruise to 0, which would otherwise look like overspeed.
-    if DP_LON["dp_lon_acm"] and has_cc:
-      self.acm.update_states(sm['carControl'], sm['radarState'], reset_state or sm['controlsState'].forceDecel, v_ego, v_cruise)
-      self.a_cruise = self.acm.coast(self.a_cruise)
+                                     max_accel_override=a_cruise_max, jerk_up_from_target=self.accel_personality.is_enabled())
     cruise_should_stop = should_stop(v_ego, self.a_cruise)
 
     # dp - APM: 把 APM 調整後的 personality 也交給 accel boost（v1.0 新增的 e2e 加速），起步時 e2e 路徑才會跟著變積極。
@@ -222,6 +219,11 @@ class LongitudinalPlanner:
 
     candidates = [(output_a_target_mpc, self.mpc.source, output_should_stop_mpc),
                   (self.a_cruise, LongitudinalPlanSource.cruise, cruise_should_stop)]
+
+    # dp - ACM (Candy-OSM): early gentle decel towards a slower lead, extra candidate for min() below
+    if self.accel_personality.is_enabled():
+      output_a_target_acm = self.accel_personality.acm.get_acm_ctrl_acc(output_a_target_mpc)
+      candidates.append((output_a_target_acm, LongitudinalPlanSource.acm, should_stop(v_ego, output_a_target_acm)))
 
     # v1.0 always blends e2e; dp LBM (when enabled) replaces the e2e candidate
     # with a cruise/e2e blend ratio from brake-press predictions.

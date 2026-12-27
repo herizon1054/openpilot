@@ -1827,10 +1827,10 @@ msgstr ""
 msgid "Monitor the driver even when openpilot is not engaged."
 msgstr ""
 
-msgid "accel personality"
+msgid "accel personality + acm"
 msgstr ""
 
-msgid "Limit cruise acceleration with Eco/Normal/Sport curves.\nRamp-off near cruise speed for smoother approach."
+msgid "Limit cruise acceleration with Eco/Normal/Sport curves.\nACM: slows down early and gently for a slower lead."
 msgstr ""
 
 msgid "accel personality mode"

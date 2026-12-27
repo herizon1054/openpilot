@@ -50,10 +50,6 @@ msgstr "ALKA 僅在達到或超過此速度時啟用。關閉 = 無最低速度�
 msgid "Accel EQ"
 msgstr "加速等化器 (Accel EQ)"
 
-#: dragonpilot/settings/min-feat.lon.acm.py
-msgid "Adaptive Coasting Mode (ACM) reduces braking to allow smoother coasting when appropriate."
-msgstr "自適應滑行模式 (ACM) 在適當情況下減少煞車，實現更平順的滑行。"
-
 #: dragonpilot/settings/min-feat.lon.lbm.py
 msgid "Long Blend Mode (LBM)"
 msgstr "縱向混合模式 (LBM)"
@@ -223,10 +219,6 @@ msgstr "駕駛風格"
 #: dragonpilot/settings/openpilot.developer.py
 msgid "Enable ADB"
 msgstr "啟用 ADB"
-
-#: dragonpilot/settings/min-feat.lon.acm.py
-msgid "Enable Adaptive Coasting Mode (ACM)"
-msgstr "啟用自適應滑行模式 (ACM)"
 
 #: dragonpilot/settings/min-feat.dev.o3-v2.py
 msgid "Enable Beep (Warning)"
@@ -629,11 +621,11 @@ msgstr "掃描以存取"
 msgid "sec"
 msgstr "秒"
 
-msgid "Accel Personality"
-msgstr "加速個性化"
+msgid "Accel Personality + ACM"
+msgstr "加速個性化＋ACM 自適應滑行"
 
-msgid "Limit cruise acceleration with Eco/Normal/Sport curves, with ramp-off near cruise speed."
-msgstr "以 Eco/Normal/Sport 曲線限制巡航加速，接近巡航速時逐漸收油。"
+msgid "Limit cruise acceleration with Eco/Normal/Sport curves, with ramp-off near cruise speed, and coast instead of braking when over the set speed.<br>Includes Adaptive Coasting Mode (ACM): slows down early and gently (up to 1 m/s²) when approaching a slower or stopped lead.<br>From Candy0707's openpilot."
+msgstr "以 Eco/Normal/Sport 曲線限制巡航加速，接近巡航速時逐漸收油；超過設定速時以滑行減速，不煞車。<br>包含自適應滑行模式 (ACM)：接近較慢或停止的前車時，提早溫和減速（最多 1 m/s²）。<br>源自 Candy0707 的 openpilot。"
 
 msgid "Accel Personality Mode"
 msgstr "加速個性化模式"
