@@ -23,19 +23,23 @@ PERF_PADDING = 14
 PERF_MARGIN_BOTTOM = 0
 PERF_BG_COLOR = rl.Color(0, 0, 0, 160)
 
-# dp - eGPU (chestnut) HUD icon, bottom-left. Color carries the state, same
-# as the sidebar home-button icon (Candy0707 sunnypilot): green ready/active,
-# pulsing white loading, orange uncompiled/failed, hidden when disconnected.
-# Always visible while attached - no fade-out.
-EGPU_ICON_HEIGHT = 54        # mici HUD is 36px on the small screen; tici/tizi scale up
+# dp - eGPU (chestnut) HUD icon, right-middle (aligned with top-right badge
+# column, inside content rect to stay clear of the right blinker/BSM strip).
+# Color carries the state, same as the sidebar home-button icon (Candy0707
+# sunnypilot): green ready/active, pulsing white loading, orange
+# uncompiled/failed, hidden when disconnected. Always visible while attached.
+EGPU_ICON_HEIGHT = 108       # 2x the previous 54px (matches native chestnut textures)
 
 
 @dataclass(frozen=True)
 class UIConfig:
   header_height: int = 300
+  border_size: int = 30
+  button_size: int = 192
   set_speed_width_metric: int = 200
   set_speed_width_imperial: int = 172
   set_speed_height: int = 204
+  wheel_icon_size: int = 144
 
 
 @dataclass(frozen=True)
@@ -90,13 +94,20 @@ class HudRenderer(Widget):
     self._perf_thread = threading.Thread(target=self._perf_update_loop, daemon=True)
     self._perf_thread.start()
 
-    # dp - eGPU (chestnut) icon textures, mici HUD proportions scaled to tici/tizi
+    # dp - top-right dragonpilot circular badge (display-only, matches dplcc ExpButton slot)
+    self._dp_wheel_img = gui_app.texture(
+      "../../../dragonpilot/selfdrive/assets/icons/chffr_wheel.png",
+      UI_CONFIG.wheel_icon_size,
+      UI_CONFIG.wheel_icon_size,
+    )
+
+    # dp - eGPU (chestnut) icon textures, 2x size (native resolution)
     self._egpu_imgs = {
-      ChestnutState.LOADING: gui_app.texture("icons_mici/chestnut.png", 72, EGPU_ICON_HEIGHT),
-      ChestnutState.READY: gui_app.texture("icons_mici/chestnut_green.png", 72, EGPU_ICON_HEIGHT),
-      ChestnutState.ACTIVE: gui_app.texture("icons_mici/chestnut_green.png", 72, EGPU_ICON_HEIGHT),
-      ChestnutState.UNCOMPILED: gui_app.texture("icons_mici/chestnut_orange.png", 92, EGPU_ICON_HEIGHT),
-      ChestnutState.FAILED: gui_app.texture("icons_mici/chestnut_orange.png", 92, EGPU_ICON_HEIGHT),
+      ChestnutState.LOADING: gui_app.texture("icons_mici/chestnut.png", 144, EGPU_ICON_HEIGHT),
+      ChestnutState.READY: gui_app.texture("icons_mici/chestnut_green.png", 144, EGPU_ICON_HEIGHT),
+      ChestnutState.ACTIVE: gui_app.texture("icons_mici/chestnut_green.png", 144, EGPU_ICON_HEIGHT),
+      ChestnutState.UNCOMPILED: gui_app.texture("icons_mici/chestnut_orange.png", 184, EGPU_ICON_HEIGHT),
+      ChestnutState.FAILED: gui_app.texture("icons_mici/chestnut_orange.png", 184, EGPU_ICON_HEIGHT),
     }
 
   def _update_state(self) -> None:
@@ -148,11 +159,20 @@ class HudRenderer(Widget):
 
     self._draw_current_speed(rect)
 
+    # dp - top-right dragonpilot badge and right-middle eGPU (chestnut) status icon
+    self._draw_dp_logo(rect)
+    self._draw_egpu_icon(rect)
+
     # dp - perf info bar instead of torque bar (dplcc)
     self._draw_performance_info(rect)
 
-    # dp - eGPU (chestnut) status icon, bottom-left above the perf bar
-    self._draw_egpu_icon(rect)
+  def _draw_dp_logo(self, rect: rl.Rectangle) -> None:
+    """Draw the top-right dragonpilot circular badge (display-only)."""
+    center_x = int(rect.x + rect.width - UI_CONFIG.border_size - UI_CONFIG.button_size / 2)
+    center_y = int(rect.y + UI_CONFIG.border_size + UI_CONFIG.button_size / 2)
+    rl.draw_circle(center_x, center_y, UI_CONFIG.button_size / 2, COLORS.BLACK_TRANSLUCENT)
+    pos = rl.Vector2(center_x - self._dp_wheel_img.width / 2, center_y - self._dp_wheel_img.height / 2)
+    rl.draw_texture_ex(self._dp_wheel_img, pos, 0.0, 1.0, COLORS.WHITE)
 
   def _draw_egpu_icon(self, rect: rl.Rectangle) -> None:
     # dp - color = state, same mapping as the sidebar home-button icon
@@ -161,8 +181,9 @@ class HudRenderer(Widget):
     if img is None:  # disconnected
       return
     opacity = 0.35 + 0.65 * (0.5 - 0.5 * math.cos(rl.get_time() * 6.0)) if state == ChestnutState.LOADING else 1.0
-    perf_bar_height = PERF_FONT_SIZE + 2 * PERF_PADDING
-    pos = rl.Vector2(rect.x + 24, rect.y + rect.height - perf_bar_height - 14 - img.height)
+    badge_center_x = rect.x + rect.width - UI_CONFIG.border_size - UI_CONFIG.button_size / 2
+    y = rect.y + (rect.height - img.height) / 2
+    pos = rl.Vector2(badge_center_x - img.width / 2, y)
     rl.draw_texture_ex(img, pos, 0.0, 1.0, rl.Color(255, 255, 255, int(255 * opacity)))
 
   def _draw_set_speed(self, rect: rl.Rectangle) -> None:
