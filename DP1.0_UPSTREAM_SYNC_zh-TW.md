@@ -58,27 +58,40 @@ crazy 自有調整（和官方刻意分歧）：
 略過（crazy 已有）：
 - lca 66753dd「LCA: 修正自動變道會連續變兩個車道」：crazy 已有同樣修正（0b3d7d1），`desire_helper.py` 的 `dp_lat_lca_auto_done` 設定、自動觸發條件與關燈後重置邏輯一致。
 
+### 2026-12-29
+
+官方 12-27 重新 squash（`Squash all pre-brand features into pre`／`min-features into full`），`content` 與所有 `brand/*` 的 hash 都換了，但各 brand 分支自己的 commit 內容沒有新增（最新仍是 12-20 的 1.0 適配修正）。真正有新 commit 的只有 `min-feat/dev/opview`、`min-feat/lat/lca`、`min-feat/lat/road-edge-detection`。
+
+已移植並推送：
+- opview 10770b3「只有開啟 opview 時才忽略 webrtcd／stream_encoderd 掛掉」：crazy 原本不論開關一律從 processNotRunning 排除這兩個程序；改成判斷放在 `dragonpilot/selfdrive/selfdrived/opview.py`（附 unittest），opview 關閉時和 upstream 一致。
+- opview 9714d94「測試不依賴 pytest」：openpilot 1.0 沒有 pytest，`test_opview_shared.py`、webrtc `test_opview.py` 在 import 就失敗。crazy 的版本多了 Auto Hold、livePose 別名、tdx、alert 翻譯等自有測試，所以是照官方做法手動轉換 crazy 自己的檔案（順便轉換 `test_opview_alert_i18n.py`），斷言不變。
+
+略過：
+- lca e261f1f「test the one-change-per-blinker latch」：crazy 已有同樣涵蓋的 `selfdrive/controls/tests/test_auto_lane_change.py`（打燈只變一道、輕推再變、重新打燈、橫向中斷不重置、盲點延遲、自動關閉需輕推），註解也已是英文。
+- road-edge 81c8437「DesireHelper.update 的 edge 參數給預設值」：只為了讓三個參數的呼叫不出 TypeError；crazy 唯一的呼叫端（modeld）和測試都傳完整參數，沒有這個問題。
+- `brand/toyota/ars510`（6ce5473＋f77d92d）：只是 rebase，`ars510.py`、`radar_interface.py`、`test_ars510.py`、`toyota_tss2_ars510.dbc` 與 crazy 完全相同。
+
 ## 已比對的分支 head
 
 <!-- sync-heads:begin -->
-    1.0/brand/hkg/escc 4caa3bc1a3
-    1.0/brand/hkg/smdps 2564461733
-    1.0/brand/honda/eps-mod 8bb251dea6
-    1.0/brand/honda/nidec-stock-long 9b5b73e10a
-    1.0/brand/subaru/torque-3071 d094ae714f
-    1.0/brand/toyota/ars510 ae3e26b7b0
-    1.0/brand/toyota/door-auto-lock-unlock 25cf2d56b0
-    1.0/brand/toyota/dsu-bypass 31a2b4288a
-    1.0/brand/toyota/radar-filter 4979478241
-    1.0/brand/toyota/safety-common 63bbb05acb
-    1.0/brand/toyota/sdsu c5f614f71b
-    1.0/brand/toyota/stock-lon 97dbb8fd08
-    1.0/brand/toyota/tss1-sng 695cc3b5ba
-    1.0/brand/toyota/zss 629254b5b9
-    1.0/brand/vag/a0-sng ce7ad91902
-    1.0/brand/vag/avoid-eps-lockout 90beb7777f
-    1.0/brand/vag/pq-no-dashcam 18d734a4a2
-    1.0/content 4ad87b5cf5
+    1.0/brand/hkg/escc 4cb25bc374
+    1.0/brand/hkg/smdps f2a0b0e8cd
+    1.0/brand/honda/eps-mod faa7f47290
+    1.0/brand/honda/nidec-stock-long 87d8038176
+    1.0/brand/subaru/torque-3071 73b31c9c68
+    1.0/brand/toyota/ars510 f77d92dde0
+    1.0/brand/toyota/door-auto-lock-unlock 60921991ef
+    1.0/brand/toyota/dsu-bypass b6c7a1eeed
+    1.0/brand/toyota/radar-filter d7f6f7f11e
+    1.0/brand/toyota/safety-common 0336145971
+    1.0/brand/toyota/sdsu 4f9b0b5a52
+    1.0/brand/toyota/stock-lon 0a4fe3c42d
+    1.0/brand/toyota/tss1-sng 4f58d758d1
+    1.0/brand/toyota/zss 96c3d24234
+    1.0/brand/vag/a0-sng 338eb50276
+    1.0/brand/vag/avoid-eps-lockout 3f1c859b7e
+    1.0/brand/vag/pq-no-dashcam 69de5234c6
+    1.0/content 1ca5e58c0f
     1.0/core 4f2bc67049
     1.0/core-feat/hooks 183f301ceb
     1.0/core-feat/hooks-safety 24ba9c404e
@@ -93,10 +106,10 @@ crazy 自有調整（和官方刻意分歧）：
     1.0/min-feat/dev/go-alert 2ec80f561a
     1.0/min-feat/dev/gpsd aaccbf3768
     1.0/min-feat/dev/model-selector 62096b1c3c
-    1.0/min-feat/dev/opview a7ae7c6e89
+    1.0/min-feat/dev/opview 10770b3c75
     1.0/min-feat/dev/tether-on-boot 95f290db1b
-    1.0/min-feat/lat/lca 66753ddb27
-    1.0/min-feat/lat/road-edge-detection ff0001aa86
+    1.0/min-feat/lat/lca e261f1fd80
+    1.0/min-feat/lat/road-edge-detection 81c8437f24
     1.0/min-feat/lon/accel-eq cd18c06688
     1.0/min-feat/lon/acm a018d816dc
     1.0/min-feat/lon/apm 01e48931e5
