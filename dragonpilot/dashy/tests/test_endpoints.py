@@ -157,3 +157,7 @@ class TestDashyEndpoints(OpenpilotTestCase):
     srv.post_json("/api/models/select", {"selected_model": ""})
     d = srv.poll_json("/api/models", lambda d: d["selected_model"] == "")
     assert d["selected_name"] == ""
+
+  def test_reboot_is_refused_while_engaged(self, server_factory):  # noqa: F811
+    server = server_factory(params={"IsEngaged": True})
+    assert server.post_json("/api/settings/params/DoReboot", {"value": True})[0] == 409

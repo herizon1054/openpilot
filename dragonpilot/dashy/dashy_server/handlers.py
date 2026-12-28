@@ -246,6 +246,9 @@ def save_param_api(request):
   if setting is not None and setting.get('blocked_when_engaged') and cache.get_bool_safe('IsEngaged'):
     return json_response({'error': 'Not available while engaged'}, status=409)
 
+  if param_name == 'DoReboot' and cache.get_bool_safe('IsEngaged'):
+    return json_response({'error': 'Not available while engaged'}, status=409)
+
   try:
     _save_param(params, param_name, data['value'])
   except ValueError as e:

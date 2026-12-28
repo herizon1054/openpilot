@@ -209,6 +209,19 @@ class DeviceLayout(Widget):
   def _update_state(self):
     self._dp_vehicle_selector_btn.action_item.set_value(self._dp_vehicle_name() or tr("[AUTO DETECT]"))
 
+  def _dp_vehicle_reboot_prompt(self):
+    # the launch script reads the selection (dragonpilot/launch/50_model_fingerprint.sh), an onroad cycle doesn't apply it
+    text = tr("The vehicle model change takes effect after a reboot.")
+    if ui_state.engaged:
+      gui_app.push_widget(alert_dialog(text))
+      return
+
+    def perform_reboot(result: DialogResult):
+      if not ui_state.engaged and result == DialogResult.CONFIRM:
+        self._params.put_bool("DoReboot", True)
+
+    gui_app.push_widget(ConfirmDialog(text, tr("Reboot"), tr("Later"), callback=perform_reboot))
+
   def _dp_vehicle_name(self) -> str:
     return selection_name(self._params.get("dp_dev_model_selected"), self._params.get("dp_dev_model_name"))
 
@@ -241,7 +254,7 @@ class DeviceLayout(Widget):
             self._params.remove("dp_dev_model_selected")
             self._params.remove("dp_dev_model_name")
             self._dp_vehicle_selector_btn.action_item.set_value(tr("[AUTO DETECT]"))
-            self._params.put_bool("OnroadCycleRequested", True)
+            self._dp_vehicle_reboot_prompt()
         else:
           self._show_model_selection(make, options_by_make[make])
       self._dp_vehicle_selector_make_dialog = None
@@ -261,10 +274,12 @@ class DeviceLayout(Widget):
     def _on_vehicle_selector_model_selected(result: int):
       if result == DialogResult.CONFIRM and self._dp_vehicle_selector_model_dialog:
         selection = self._dp_vehicle_selector_model_dialog.selection
+        platform_changed = self._params.get("dp_dev_model_selected") != platforms[selection]
         self._params.put("dp_dev_model_name", pack_selection(platforms[selection], selection))
         self._params.put("dp_dev_model_selected", platforms[selection])
         self._dp_vehicle_selector_btn.action_item.set_value(selection)
-        self._params.put_bool("OnroadCycleRequested", True)
+        if platform_changed:
+          self._dp_vehicle_reboot_prompt()
       self._dp_vehicle_selector_model_dialog = None
 
     self._dp_vehicle_selector_model_dialog = MultiOptionDialog(

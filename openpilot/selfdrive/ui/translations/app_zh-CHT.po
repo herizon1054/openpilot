@@ -2442,3 +2442,8 @@ msgstr "否"
 msgid "scroll for details"
 msgstr "捲動查看詳情"
 
+msgid "The vehicle model change takes effect after a reboot."
+msgstr "車型變更要重新啟動後才會生效。"
+
+msgid "Later"
+msgstr "稍後"

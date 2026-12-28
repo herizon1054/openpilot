@@ -953,3 +953,11 @@ msgstr "eGPU 没有电源，请检查 12 V 供电。供电后会自动开始编�
 msgid "comes with openpilot"
 msgstr "openpilot 内置，免下载"
 
+msgid "The vehicle model change takes effect after a reboot."
+msgstr "车型变更需重启后才会生效。"
+
+msgid "Later"
+msgstr "稍后"
+
+msgid "Disengage to Reboot"
+msgstr "请先解除启用再重启"
