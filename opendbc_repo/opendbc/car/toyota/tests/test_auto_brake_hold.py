@@ -2,7 +2,7 @@
 
 Drives the real carstate -> carcontroller path of a Corolla TSS2 with simulated CAN:
 stopped in D with cruise off, the forwarded PRE_COLLISION_2 must turn into a hold
-(DSS1GDRV = -2.0) after the 2 s timer, and SPEED mode must wait for 18 km/h first.
+(DSS1GDRV = -2.0) after the 0.5 s timer, and SPEED mode must wait for 18 km/h first.
 Also guards the DBC: create_brake_hold_command forwards 19 PRE_COLLISION_2 signals,
 so a DBC missing any of them raises KeyError in carcontroller (card dies onroad).
 """
@@ -70,7 +70,7 @@ def test_hold(mode, kph, holds):
   held_at = _run(mode, kph)
   assert (held_at is not None) == holds
   if holds:
-    assert 3.4 < held_at < 3.7  # stopped at 1.5 s + 2 s timer
+    assert 1.9 < held_at < 2.2  # stopped at 1.5 s + 0.5 s timer
 
 
 @pytest.mark.parametrize("mode", [0, 1])
