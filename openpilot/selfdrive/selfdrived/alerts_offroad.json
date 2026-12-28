@@ -69,6 +69,10 @@
     "severity": 1,
     "_comment": "Set extra field to lateral or longitudinal."
   },
+  "Offroad_PandaNotDetected": {
+    "text": "Panda not detected. openpilot can't drive until it is found. Turn off the car, unplug the device from the harness for 30 seconds, then plug it back in.",
+    "severity": 1
+  },
   "Offroad_Pairing": {
     "text": "Finish setup. Pair your device with comma connect to view recent drives and bookmarked routes.",
     "severity": -2,

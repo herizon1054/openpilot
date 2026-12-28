@@ -14,7 +14,7 @@ from openpilot.common.text_window import TextWindow
 from openpilot.common.hardware import HARDWARE
 from openpilot.system.manager.helpers import unblock_stdout, save_bootlog
 from openpilot.system.manager.process import ensure_running
-from openpilot.system.manager.process_config import managed_processes
+from openpilot.system.manager.process_config import TICI_PANDA_UNKNOWN, managed_processes
 from openpilot.system.athena.registration import register, UNREGISTERED_DONGLE_ID
 from openpilot.common.swaglog import cloudlog, add_file_handler
 from openpilot.common.version import get_build_metadata
@@ -67,6 +67,11 @@ def manager_init() -> None:
       params.put(k, default_value, block=True)
   params.put("dp_dev_model_list", VehicleModelCollector().get_json())
   params.put("dp_dev_model_options", VehicleModelCollector().collect_options((params.get("LanguageSetting") or "").removeprefix("main_")))
+
+  # dp - the launch script couldn't tell which panda this comma three has, pandad isn't running
+  if TICI_PANDA_UNKNOWN:
+    from openpilot.selfdrive.selfdrived.alertmanager import set_offroad_alert
+    set_offroad_alert("Offroad_PandaNotDetected", True)
 
   # Create folders needed for msgq
   try:

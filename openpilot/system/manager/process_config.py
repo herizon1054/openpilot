@@ -11,6 +11,7 @@ from openpilot.system.opview import common as opview_common
 WEBCAM = os.getenv("USE_WEBCAM") is not None
 
 TICI_DOS = "TICI_DOS" in os.environ
+TICI_PANDA_UNKNOWN = "TICI_PANDA_UNKNOWN" in os.environ  # dp - see dragonpilot/launch/10_tici_hw.sh
 LITE = os.getenv("LITE") is not None
 
 def driverview(started: bool, params: Params, CP: car.CarParams) -> bool:
@@ -118,7 +119,8 @@ procs = [
   PythonProcess("deleter", "openpilot.system.loggerd.deleter", always_run),
   PythonProcess("dmonitoringd", "openpilot.selfdrive.monitoring.dmonitoringd", driverview, enabled=(WEBCAM or not PC) and not LITE),
   PythonProcess("qcomgpsd", "openpilot.system.qcomgpsd.qcomgpsd", qcomgps, enabled=COMMA_HARDWARE),
-  PythonProcess("pandad", "openpilot.selfdrive.pandad.pandad" if not TICI_DOS else "dragonpilot.selfdrive.pandad_tici.pandad", always_run),
+  PythonProcess("pandad", "openpilot.selfdrive.pandad.pandad" if not TICI_DOS else "dragonpilot.selfdrive.pandad_tici.pandad", always_run,
+                enabled=not TICI_PANDA_UNKNOWN),
   PythonProcess("paramsd", "openpilot.selfdrive.locationd.paramsd", only_onroad),
   PythonProcess("lagd", "openpilot.selfdrive.locationd.lagd", only_onroad),
   PythonProcess("ubloxd", "openpilot.system.ubloxd.ubloxd", ublox, enabled=COMMA_HARDWARE),

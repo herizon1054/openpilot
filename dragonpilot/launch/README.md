@@ -20,7 +20,8 @@ DP_LAUNCH_HOOKS="$DP_LAUNCH_HOOKS set_model_fingerprint"
 
 The `NN_` prefix is the run order and it is load-bearing:
 
-- **00-49** hardware detection. `set_tici_hw` exports `TICI_DOS`/`TICI_TRES`.
+- **00-49** hardware detection. `set_tici_hw` exports `TICI_DOS`/`TICI_TRES`, or `TICI_PANDA_UNKNOWN` when no panda
+  answered (boot goes on, pandad stays off).
 - **50-99** anything that depends on hardware detection having run.
 
 Pick a number with a gap either side so a later feature can slot between.
