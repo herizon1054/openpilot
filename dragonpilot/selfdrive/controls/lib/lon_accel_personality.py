@@ -38,6 +38,7 @@ from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import (
 # 加速個性化 + ACM，共用同一個開關 dp_lon_accel_personality_enabled
 #
 # 來源：Candy0707/openpilot Candy-OSM @ 5134e26，控制邏輯與常數照原碼
+# ACM 交接距離跟到 885e2b1：d_avail / (STOP_DISTANCE / 2.0) = 3 m（5aa47e2 少了括號，實際是 12 m）
 #   sunnypilot/selfdrive/controls/lib/accel_personality/accel_controller.py
 #   sunnypilot/selfdrive/controls/lib/adaptiveCoastingMode/adaptiveCoastingMode.py
 #
@@ -105,7 +106,7 @@ MIN_MAX_GAP = 1e-3
 # 最大滑行減速度下限 (m/s²)：避免 d_avail → 0+ 時重煞，更強的煞車交由 candidates 中的 MPC 接管
 ACM_MIN_ACCEL    = -1.0
 # 進入跟車距離前的線性淡出緩衝距離 (m)：0 < d_avail < ACM_FADE_DIST 時平滑交棒回 MPC
-ACM_FADE_DIST    = 5.0
+ACM_FADE_DIST    = STOP_DISTANCE / 2.0  # 3 m
 # 依所需減速度漸進介入區間 (m/s²)：[0] 以下不介入讓車正常追上前車，達 [1] 完全由 ACM 接手
 ACM_ENGAGE_ACCEL = [0.10, 0.30]
 # ACM 輸出加速度變化率上限 (m/s³)：只平滑 ACM 自身輸出，不影響 MPC 重煞
