@@ -39,8 +39,9 @@ BRAKE_HOLD_IDLE = 0
 BRAKE_HOLD_COUNTING = 1
 BRAKE_HOLD_ACTIVE = 2
 
-# 呼叫頻率為 50Hz（carcontroller 每 2 個 frame 呼叫一次），100 次 = 2 秒，與 candy 相同
-BRAKE_HOLD_TIMER = 100
+# 呼叫頻率為 50Hz（carcontroller 每 2 個 frame 呼叫一次），25 次 = 0.5 秒，與 candy 相同
+#（原為 100 次 = 2 秒；candy 於 2026-12-27 opendbc f5255d1 改為 0.5 秒，2026-12-28 對照 Candy-OSM beb3c9f / opendbc d8c9135 同步）
+BRAKE_HOLD_TIMER = 25
 # SPEED 模式的速度門檻 (m/s)，5 m/s = 18 km/h，與 candy 相同
 BRAKE_HOLD_SPEED_THRESHOLD = 5.
 
