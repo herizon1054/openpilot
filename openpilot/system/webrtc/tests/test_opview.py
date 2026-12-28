@@ -1,8 +1,6 @@
 import json
 from types import SimpleNamespace
 
-import pytest
-
 from openpilot.common.test import OpenpilotTestCase
 from openpilot.system.webrtc.webrtcd import (
   OPVIEW_COMPACT_FIELDS, CerealOutgoingMessageProxy, StreamRequestError, compact_fields, compact_model_v2,
@@ -37,15 +35,15 @@ class TestOpviewStreamRequest(OpenpilotTestCase):
     assert body.cameras == ["wideRoad"] and body.enabled is False
 
   def test_upstream_missing_fields_still_rejected(self):
-    with pytest.raises(StreamRequestError) as e:
+    with self.assertRaises(StreamRequestError) as e:
       parse_stream_request({"sdp": "x"})
-    assert e.value.status == 400
+    assert e.exception.status == 400
 
   def test_unknown_service_is_500(self):
     # 不認得的 service 回 500（與 dp0111pre / stock webrtcd 一致）
-    with pytest.raises(StreamRequestError) as e:
+    with self.assertRaises(StreamRequestError) as e:
       parse_stream_request({"sdp": "x", "initCamera": "road", "bridge_services_out": ["carState", "noSuchService"]})
-    assert e.value.status == 500
+    assert e.exception.status == 500
 
   def test_renamed_services(self):
     # opview 用舊名稱；這版改名為 extrinsicsCalibration / narrowRoadCameraState
@@ -56,24 +54,24 @@ class TestOpviewStreamRequest(OpenpilotTestCase):
     assert proxy.out_names == {"extrinsicsCalibration": "liveCalibration", "narrowRoadCameraState": "roadCameraState"}
 
   def test_invalid_camera(self):
-    with pytest.raises(StreamRequestError) as e:
+    with self.assertRaises(StreamRequestError) as e:
       parse_stream_request({"sdp": "x", "initCamera": "rear", "bridge_services_out": []})
-    assert e.value.status == 400
+    assert e.exception.status == 400
 
   def test_lan_cannot_publish(self):
-    with pytest.raises(StreamRequestError) as e:
+    with self.assertRaises(StreamRequestError) as e:
       parse_stream_request({"sdp": "x", "initCamera": "road", "bridge_services_in": ["testJoystick"]}, remote_is_local=False)
-    assert e.value.status == 403
+    assert e.exception.status == 403
     # localhost（sunnylink / athena / body）照舊可以
     body, _ = parse_stream_request({"sdp": "x", "cameras": ["road"], "enabled": True, "bridge_services_in": ["testJoystick"]})
     assert body.bridge_services_in == ["testJoystick"]
 
 
   def test_privacy_blocks_driver_camera(self):
-    with pytest.raises(StreamRequestError) as e:
+    with self.assertRaises(StreamRequestError) as e:
       parse_stream_request({"sdp": "x", "initCamera": "driver"}, allow_driver_camera=False)
-    assert e.value.status == 403
-    with pytest.raises(StreamRequestError):
+    assert e.exception.status == 403
+    with self.assertRaises(StreamRequestError):
       parse_stream_request({"sdp": "x", "cameras": ["driver"], "enabled": True}, allow_driver_camera=False)
     body, _ = parse_stream_request({"sdp": "x", "initCamera": "road"}, allow_driver_camera=False)
     assert body.cameras == ["road"]
