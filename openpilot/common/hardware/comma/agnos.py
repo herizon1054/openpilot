@@ -282,9 +282,13 @@ def restore_partitions(partitions):
 
     partitions_to_keep = { p['name']: p for p in tici_partitions if p.get('name') in partition_name_to_use }
 
-  except (FileNotFoundError, json.JSONDecodeError) as e:
-    print(f"Warning: Could not load TICI partition data from {agnos_tici_path}. Error: {e}")
-    return partitions
+  except (OSError, ValueError) as e:
+    raise RuntimeError(f"Could not load the comma three partitions from {agnos_tici_path}, not flashing: {e}") from e
+
+  # never fall back to the comma 3X/four abl and boot, the comma three may not boot with them
+  missing = partition_name_to_use - partitions_to_keep.keys()
+  if missing:
+    raise RuntimeError(f"{agnos_tici_path} has no {sorted(missing)}, not flashing")
 
   return [partitions_to_keep.get(p.get('name'), p) for p in partitions]
 
