@@ -186,6 +186,8 @@ class CarInterface(CarInterfaceBase):
     # dp - eps-mod: the modified EPS delivers more torque, so it runs lower gains. Applied below the per-car
     # chain so it never shares a hunk with upstream's tuning lines
     if ret.flags & HondaFlags.EPS_MODIFIED and candidate in EPS_MOD_PID:
+      # acm - the gains are single points. The stock Civic 2022 tune is two-point, and np.interp raises on a length mismatch
+      ret.lateralTuning.pid.kpBP, ret.lateralTuning.pid.kiBP = [[0.], [0.]]
       ret.lateralTuning.pid.kpV, ret.lateralTuning.pid.kiV = EPS_MOD_PID[candidate]
 
     if candidate == CAR.ACURA_RDX_3G_MMR:

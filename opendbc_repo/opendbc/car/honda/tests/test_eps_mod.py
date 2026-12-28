@@ -1,7 +1,11 @@
 import unittest
 
+import numpy as np
+
 from opendbc.car import gen_empty_fingerprint, structs
+from opendbc.car.fw_versions import match_fw_to_car
 from opendbc.car.honda.eps_mod import EPS_MOD_LOOKUP, EPS_MOD_PID, eps_mod_torque, get_eps_mod_lookup
+from opendbc.car.honda.fingerprints import FW_VERSIONS
 from opendbc.car.honda.interface import CarInterface
 from opendbc.car.honda.values import CAR, HondaFlags
 
@@ -54,14 +58,48 @@ class TestEpsMod(unittest.TestCase):
       # saturates instead of extrapolating
       assert eps_mod_torque(lookup, 1.5) == 3840
       assert eps_mod_torque(lookup, -1.5) == -3840
-      # the stock part of the map is untouched: 2560 in, 2560 out
+      # the stock part of the map is untouched: 2560 in, 2560 out (2564 on the Bosch Civics)
       knee = bp[1] / bp[-1]
-      assert eps_mod_torque(lookup, knee) == 2560
-      assert eps_mod_torque(lookup, -knee) == -2560
+      assert bp[1] == v[1]
+      assert eps_mod_torque(lookup, knee) == v[1]
+      assert eps_mod_torque(lookup, -knee) == -v[1]
       # monotonic, and above the knee it asks for more than the stock limit
       samples = [eps_mod_torque(lookup, t / 100) for t in range(-100, 101)]
       assert samples == sorted(samples)
-      assert eps_mod_torque(lookup, (knee + 1) / 2) > 2560
+      assert eps_mod_torque(lookup, (knee + 1) / 2) > v[1]
+
+  # acm - additions on top of dragonpilot/dev below
+  def test_bosch_civics(self):
+    for candidate in (CAR.HONDA_CIVIC_BOSCH, CAR.HONDA_CIVIC_BOSCH_DIESEL, CAR.HONDA_CIVIC_2022):
+      stock, mod = get_params(candidate, STOCK_FW), get_params(candidate, MODIFIED_FW)
+      assert get_eps_mod_lookup(stock) is None
+      assert get_eps_mod_lookup(mod) == ([0, 2564, 8000], [0, 2564, 3840])
+      self.assertAlmostEqual(mod.lateralTuning.pid.kpV[0], 0.3, places=5)
+      self.assertAlmostEqual(mod.lateralTuning.pid.kiV[0], 0.09, places=5)
+    # the stock two-point tune stays
+    pid = get_params(CAR.HONDA_CIVIC_2022, STOCK_FW).lateralTuning.pid
+    assert list(pid.kpBP) == list(pid.kiBP) == [0, 10]
+    assert len(pid.kpV) == len(pid.kiV) == 2
+
+  def test_gains_interpolate(self):
+    # PIDController runs np.interp(speed, BP, V), which raises when the lengths differ
+    for candidate, (kp, ki) in EPS_MOD_PID.items():
+      pid = get_params(candidate, MODIFIED_FW).lateralTuning.pid
+      for speed in (0., 5., 10., 40.):
+        self.assertAlmostEqual(float(np.interp(speed, pid.kpBP, pid.kpV)), kp[0], places=5)
+        self.assertAlmostEqual(float(np.interp(speed, pid.kiBP, pid.kiV)), ki[0], places=5)
+
+  def test_modified_fw_fingerprints(self):
+    # a modified EPS must not keep the car from being recognized, nor match another platform
+    found = {(car, addr, v) for car, ecus in FW_VERSIONS.items() for (ecu, addr, _), versions in ecus.items()
+             if ecu == structs.CarParams.Ecu.eps for v in versions if b"," in v}
+    assert {car for car, _, _ in found} == {CAR.HONDA_ACCORD, CAR.HONDA_CIVIC, CAR.HONDA_CIVIC_BOSCH, CAR.HONDA_CRV_5G}
+    for car, eps_addr, eps_fw in found:
+      car_fw = [structs.CarParams.CarFw(ecu=ecu, fwVersion=eps_fw if addr == eps_addr else versions[0], address=addr, subAddress=0, brand="honda")
+                for (ecu, addr, _), versions in FW_VERSIONS[car].items()]
+      exact, matches = match_fw_to_car(car_fw, "")
+      assert exact and matches == {car}, (car, eps_fw, matches)
+      assert CarInterface.get_params(car, gen_empty_fingerprint(), car_fw, False, False, docs=False).flags & HondaFlags.EPS_MODIFIED
 
 
 if __name__ == "__main__":

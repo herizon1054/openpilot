@@ -43,6 +43,10 @@ from opendbc.car.honda.values import CAR, HondaFlags
 EPS_MOD_LOOKUP = {
   CAR.HONDA_CIVIC: ([0, 2560, 8000], [0, 2560, 3840]),
   CAR.HONDA_CRV_5G: ([0, 2560, 10000], [0, 2560, 3840]),
+  # acm - not in dragonpilot/dev: from sunnypilot (MIT License), as carried by mvl-boston/opendbc sp-honda-202612 (c906525)
+  CAR.HONDA_CIVIC_BOSCH: ([0, 2564, 8000], [0, 2564, 3840]),
+  CAR.HONDA_CIVIC_BOSCH_DIESEL: ([0, 2564, 8000], [0, 2564, 3840]),
+  CAR.HONDA_CIVIC_2022: ([0, 2564, 8000], [0, 2564, 3840]),
 }
 
 # kpV, kiV. The Accord keeps its stock request curve and only changes gains.
@@ -50,6 +54,10 @@ EPS_MOD_PID = {
   CAR.HONDA_CIVIC: ([0.3], [0.1]),
   CAR.HONDA_ACCORD: ([0.3], [0.09]),
   CAR.HONDA_CRV_5G: ([0.21], [0.07]),
+  # acm - same source as the curves above, for the 2.5x modified EPS
+  CAR.HONDA_CIVIC_BOSCH: ([0.3], [0.09]),
+  CAR.HONDA_CIVIC_BOSCH_DIESEL: ([0.3], [0.09]),
+  CAR.HONDA_CIVIC_2022: ([0.3], [0.09]),
 }
 
 
