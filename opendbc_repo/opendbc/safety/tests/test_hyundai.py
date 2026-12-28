@@ -206,7 +206,10 @@ class TestHyundaiLongitudinalEsccSafety(hyundai_common.HyundaiLongitudinalBase, 
     self.safety.set_controls_allowed(True)
     self.assertTrue(self._tx(self._accel_msg(0, aeb_req=True)))
     self.assertTrue(self._tx(self._accel_msg(0, aeb_decel=1.0)))
-    self.assertTrue(self._tx(self._accel_msg(0, aeb_stop_req=True)))
+    # AEB_StopReq is never relayed, and the accel limits still apply to a frame carrying AEB
+    self.assertFalse(self._tx(self._accel_msg(0, aeb_stop_req=True)))
+    self.assertFalse(self._tx(self._accel_msg(5.0, aeb_req=True)))
+    self.assertFalse(self._tx(self._accel_msg(0, aeb_req=True, accel_value=5.0)))
 
   def test_no_fca11_tx(self):
     values = {"CR_FCA_Alive": 0, "FCA_Status": 2}

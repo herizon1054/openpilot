@@ -22,16 +22,17 @@ OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ESCC module tests.
 """
+import unittest
+
 from opendbc.can import CANPacker, CANParser
 from opendbc.car.hyundai.escc import ESCC, EsccBus
 
 # HyundaiFlags.ESCC lands in Task 2; the module must not depend on values.py load order,
-# so ESCC takes raw flags. 2 ** 27 is the value Task 2 assigns.
-from opendbc.car.hyundai.values import HyundaiFlags  # noqa: E402
-ESCC_FLAG = HyundaiFlags.ESCC.value  # v1.0 port: renumbered to 2**28 (upstream took 2**27 for HAS_BSM)
+# so ESCC takes raw flags. 2 ** 28 is HyundaiFlags.ESCC: upstream 1.0 took 2 ** 27 for HAS_BSM.
+ESCC_FLAG = 2 ** 28
 
 
-class TestEsccModule:
+class TestEsccModule(unittest.TestCase):
   def test_msg_id(self):
     assert ESCC.MSG_ID == 0x2AB
 
@@ -107,7 +108,7 @@ def _get_params(with_escc, with_radar_tracks=False, candidate=CAR.HYUNDAI_SONATA
   return CarInterface.get_params(candidate, fingerprint, [], alpha_long=True, is_release=False, docs=False)
 
 
-class TestEsccDetection:
+class TestEsccDetection(unittest.TestCase):
   def test_no_escc_no_flag(self):
     CP = _get_params(with_escc=False)
     assert not (CP.flags & HyundaiFlags.ESCC.value)
@@ -151,7 +152,7 @@ def _feed(parser, packer, name, values, bus=0):
   parser.update([0, [msg]])
 
 
-class TestEsccCarState:
+class TestEsccCarState(unittest.TestCase):
   def _setup(self, with_escc=True, use_fca=False):
     CP = _get_params(with_escc=with_escc)
     if use_fca:
@@ -218,7 +219,7 @@ def _acc_commands(CP, escc):
 FCA11_ADDR, FCA12_ADDR, SCC12_ADDR = 0x38D, 0x483, 0x421
 
 
-class TestEsccTx:
+class TestEsccTx(unittest.TestCase):
   def test_scc12_carries_mirror(self):
     CP = _get_params(with_escc=True)
     escc = ESCC(CP.flags)
@@ -236,26 +237,21 @@ class TestEsccTx:
     assert vl["AEB_Status"] == 2
 
   def test_scc12_checksum_covers_mirror(self):
-    # Pins the ordering that escc.update_scc12() must run BEFORE the SCC12 checksum
-    # is computed (hyundaican.py: splice, then pack+sum, then set CR_VSM_ChkSum).
-    # CANParser has no checksum profile for "hyundai_can_generated" (see dbc.py
-    # get_checksum_state), so it never validates CR_VSM_ChkSum on its own - a
-    # regression that spliced the AEB mirror in AFTER the checksum was computed
-    # would still decode fine and pass test_scc12_carries_mirror. This test
-    # recomputes the checksum independently (mirroring hyundaican.py's algorithm)
-    # over the actually-transmitted bytes and checks it matches the transmitted
-    # CR_VSM_ChkSum, which only holds if the splice happened before checksumming.
+    # Pins that the SCC12 checksum covers the spliced AEB mirror. In 1.0 the packer computes
+    # CR_VSM_ChkSum itself, but CANParser ignores it for "hyundai_can_generated" (dbc.py
+    # get_checksum_state: ignore_checksum), so a frame with a stale checksum still decodes
+    # and passes test_scc12_carries_mirror - while the car rejects it. The checksum makes
+    # the nibble sum of the whole frame a multiple of 16; check that on the transmitted bytes.
     CP = _get_params(with_escc=True)
     escc = ESCC(CP.flags)
     escc.cmd_act, escc.aeb_warning, escc.aeb_dec_cmd_act, escc.aeb_dec_cmd = 1, 2, 1, 0.98
     cmds = _acc_commands(CP, escc)
     scc12 = next(m for m in cmds if m[0] == SCC12_ADDR)
 
-    # v1.0 port: the packer now fills CR_VSM_ChkSum itself (hyundai_can_checksum), from the
-    # final bytes. A valid SCC12 checksum makes every nibble of the frame, checksum included,
-    # sum to 0 mod 16 - which only holds if the AEB mirror was spliced in before packing.
-    dat = scc12[1]
-    assert sum((b >> 4) + (b & 0xF) for b in dat) % 0x10 == 0
+    parser = CANParser("hyundai_can_generated", [("SCC12", 50)], 0)
+    parser.update([0, [scc12]])
+    assert parser.vl["SCC12"]["AEB_CmdAct"] == 1
+    assert sum((b >> 4) + (b & 0xF) for b in scc12[1]) % 0x10 == 0
 
   def test_no_fca11_when_escc(self):
     CP = _get_params(with_escc=True)
@@ -282,7 +278,7 @@ class TestEsccTx:
 from unittest import mock
 
 
-class TestEsccInit:
+class TestEsccInit(unittest.TestCase):
   def test_radar_not_disabled_with_escc(self):
     CP = _get_params(with_escc=True)
     with mock.patch("opendbc.car.hyundai.interface.disable_ecu") as m_disable, \
@@ -316,7 +312,7 @@ class TestEsccInit:
 from opendbc.car.hyundai.radar_interface import RadarInterface
 
 
-class TestEsccRadarInterface:
+class TestEsccRadarInterface(unittest.TestCase):
   def test_escc_lead_point(self):
     CP = _get_params(with_escc=True, with_radar_tracks=False)
     ri = RadarInterface(CP)
@@ -348,7 +344,7 @@ class TestEsccRadarInterface:
     assert ri.trigger_msg != ESCC.MSG_ID
 
 
-class TestEsccReplayScenario:
+class TestEsccReplayScenario(unittest.TestCase):
   """Synthetic-CAN replay: a scripted 3-phase drive fed frame-by-frame through
   CarState + RadarInterface. Phase 1: lead appears. Phase 2: AEB warning (FCW).
   Phase 3: AEB braking. Assert outputs at every frame."""

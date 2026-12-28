@@ -209,9 +209,13 @@ static bool hyundai_tx_hook(const CANPacket_t *msg) {
     const bool raw_violation = longitudinal_accel_checks(desired_accel_raw, HYUNDAI_LONG_LIMITS);
     const bool val_violation = longitudinal_accel_checks(desired_accel_val, HYUNDAI_LONG_LIMITS);
     bool violation = raw_violation || val_violation;
-    // dp - ESCC relays the live radar's AEB through SCC12
-    if (((aeb_decel_cmd != 0U) || aeb_req || aeb_stop_req) && !safety_setup.hyundai_escc) {
+    if ((aeb_decel_cmd != 0U) || aeb_req || aeb_stop_req) {
       violation = true;
+    }
+    // dp - ESCC relays the radar's own AEB decel command and request through the SCC12 we transmit.
+    // AEB_StopReq is never relayed, so it stays a violation.
+    if (safety_setup.hyundai_escc) {
+      violation = raw_violation || val_violation || aeb_stop_req;
     }
 
     if (violation) {
