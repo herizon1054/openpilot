@@ -6,9 +6,9 @@ import numpy as np
 
 from dragonpilot.selfdrive.controls.lib import lon_accel_personality as lap
 from dragonpilot.selfdrive.controls.lib.lon_accel_personality import (
-  ACM_MAX_JERK, ACM_MIN_ACCEL, A_MAX_BP, A_MAX_V, COAST_DRAG_BP, COAST_DRAG_V, AccelPersonality, AccelPersonalityController)
+  ACM_FADE_DIST, ACM_MAX_JERK, ACM_MIN_ACCEL, A_MAX_BP, A_MAX_V, COAST_DRAG_BP, COAST_DRAG_V, AccelPersonality, AccelPersonalityController)
 from openpilot.common.test import OpenpilotTestCase
-from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import LongitudinalPlanSource
+from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import LongitudinalPlanSource, STOP_DISTANCE
 from openpilot.selfdrive.controls.lib.longitudinal_planner import get_cruise_accel
 
 DT = 0.05
@@ -72,6 +72,15 @@ class TestACM(OpenpilotTestCase):
     outs = [self._run(c, _lead(80., 25., 0.), n=1) for _ in range(60)]
     assert np.isclose(min(outs), ACM_MIN_ACCEL)
     assert np.all(np.diff([0.3] + outs) >= -ACM_MAX_JERK * DT - 1e-9)
+
+  def test_handover_is_half_stop_distance(self):
+    # 交接距離 3 m：3 m 以上 ACM 全權重，以下線性交回 MPC（不是 d / STOP_DISTANCE / 2 = d / 12）
+    assert np.isclose(ACM_FADE_DIST, STOP_DISTANCE / 2.0) and np.isclose(ACM_FADE_DIST, 3.0)
+    vl, a_mpc = 10.0, 0.0
+    for d_avail, w in ((6.0, 1.0), (3.0, 1.0), (1.5, 0.5), (0.75, 0.25)):
+      dv = np.sqrt(2 * 0.5 * d_avail)  # 所需減速度固定 0.5，w_accel = 1
+      out = self._run(_controller(), _lead(STOP_DISTANCE + 1.45 * vl + d_avail, vl + dv, vl), a_mpc=a_mpc)
+      assert np.isclose(out, -0.5 * w, atol=1e-3), (d_avail, out)
 
   def test_inactive_returns_mpc(self):
     assert self._run(_controller(), NO_LEAD) == 0.3
