@@ -874,10 +874,6 @@ msgid "Delete all map data?"
 msgstr "要删除全部地图数据吗？"
 
 #: dragonpilot/selfdrive/osm_mapd/osm_mapd_launcher.py
-msgid "No GPS"
-msgstr "没有 GPS"
-
-#: dragonpilot/selfdrive/osm_mapd/osm_mapd_launcher.py
 msgid "Downloading"
 msgstr "下载中"
 
@@ -1076,3 +1072,27 @@ msgstr "测速"
 #: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
 msgid "Curve"
 msgstr "弯道"
+
+msgid "GPS Status"
+msgstr "GPS 状态"
+
+msgid "Locating, {} satellites found"
+msgstr "定位中，找到 {} 颗卫星"
+
+msgid "Not located, still trying, {} satellites found"
+msgstr "定位失败，持续尝试中，找到 {} 颗卫星"
+
+msgid "Located, {} satellites, within {} m"
+msgstr "已定位，{} 颗卫星，误差约 {} 米"
+
+msgid "Located, GPS off until driving"
+msgstr "已定位，上路前先关闭 GPS 省电"
+
+msgid "Not located, tries again when driving"
+msgstr "定位失败，上路后再试"
+
+msgid "Starts when driving"
+msgstr "上路后开始定位"
+
+msgid "Also locates for up to 10 minutes after starting up or parking, and turns the GPS off once located."
+msgstr "开机或熄火后也会先定位，最多 10 分钟，定位成功就关闭 GPS 省电。"

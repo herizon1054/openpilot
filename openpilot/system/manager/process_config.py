@@ -7,6 +7,7 @@ from openpilot.common.params import Params
 from openpilot.common.hardware import PC, COMMA_HARDWARE
 from openpilot.system.manager.process import PythonProcess, NativeProcess, DaemonProcess
 from openpilot.system.opview import common as opview_common
+from dragonpilot.selfdrive.gpsd.gps_status import offroad_gps
 
 WEBCAM = os.getenv("USE_WEBCAM") is not None
 
@@ -34,7 +35,8 @@ def ublox(started: bool, params: Params, CP: car.CarParams) -> bool:
   use_ublox = ublox_available()
   if use_ublox != params.get_bool("UbloxAvailable"):
     params.put_bool("UbloxAvailable", use_ublox, block=True)
-  return started and use_ublox
+  # dp - OSM/E2E: also for up to 10 min offroad, until there is a fix
+  return use_ublox and (offroad_gps(started, params) or started)
 
 def joystick(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and params.get_bool("JoystickDebugMode")
