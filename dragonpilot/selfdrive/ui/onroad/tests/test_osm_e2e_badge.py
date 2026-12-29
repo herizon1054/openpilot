@@ -27,10 +27,11 @@ class TestLabels(unittest.TestCase):
 
 
 class TestIcon(unittest.TestCase):
-  def run_badge(self, o, lbm=True, long=True, enabled=True, alive=True, received=True):
+  def run_badge(self, o, lbm=True, long=True, enabled=True, alka=False, alive=True, received=True):
     sm = mock.MagicMock()
     sm.alive = {"longitudinalPlanExt": alive}
-    sm.__getitem__.side_effect = lambda k: {"longitudinalPlanExt": types.SimpleNamespace(osmE2e=o), "selfdriveState": types.SimpleNamespace(enabled=enabled)}[k]
+    sm.__getitem__.side_effect = lambda k: {"longitudinalPlanExt": types.SimpleNamespace(osmE2e=o), "selfdriveState": types.SimpleNamespace(enabled=enabled),
+                                             "controlsStateExt": types.SimpleNamespace(alkaArmed=alka)}[k]
     st = types.SimpleNamespace(sm=sm, started_time=1.0, has_longitudinal_control=long, received_since_started=lambda s: received,
                                params=types.SimpleNamespace(get_bool=lambda k: lbm))
     with mock.patch.object(B, "ui_state", st), mock.patch.object(B, "gui_app"):
@@ -41,7 +42,8 @@ class TestIcon(unittest.TestCase):
   def test_only_while_e2e_really_applies(self):
     o = osm(active=True, targetM=60.0, kind="signal", reason="on")
     self.assertTrue(self.run_badge(o).e2e)
-    for kw in ({"lbm": False}, {"long": False}, {"enabled": False}):
+    self.assertTrue(self.run_badge(o, enabled=False, alka=True).e2e)   # 只開 ALKA
+    for kw in ({"lbm": False}, {"long": False}, {"enabled": False}, {"lbm": False, "alka": True}):
       b = self.run_badge(o, **kw)
       self.assertFalse(b.e2e, kw)
       self.assertEqual(len(b.labels), 1)   # 距離照樣顯示

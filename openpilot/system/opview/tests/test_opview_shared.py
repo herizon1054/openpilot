@@ -139,6 +139,7 @@ class TestOpviewShared(unittest.TestCase):
   def test_osm_reader(self):
     r = stream.OpviewOsmReader.__new__(stream.OpviewOsmReader)
     r.sock, r.osm, r.received_at, r.last_attach, r.can_control = object(), None, -1e9, -1e9, False
+    r.alka_sock, r.alka_armed = None, False
     r._read_can_control = lambda: True
     box = [SimpleNamespace(longitudinalPlanExt=SimpleNamespace(osmE2e=self._osm(active=True, targetM=50.0, kind="junction", reason="on")))]
     now = [100.0]
@@ -148,6 +149,9 @@ class TestOpviewShared(unittest.TestCase):
     assert r.get(True) is None                                                          # 節流
     now[0] += 0.3
     assert r.get(False) == {"items": [["junction", 50, False]], "e2e": False}           # 沒接合：只有距離
+    now[0] += 0.3
+    r.alka_armed = True
+    assert r.get(False) == {"items": [["junction", 50, True]], "e2e": True}              # 只開 ALKA
     now[0] += 1.0
     assert r.get(True) == {"items": [], "e2e": False}                                   # plannerd 沒在送
     r.sock = None
