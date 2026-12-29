@@ -21,6 +21,7 @@ from openpilot.system.ui.widgets import Widget, DialogResult
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.widgets.scroller_tici import Scroller
 from dragonpilot.system.ui.lib.multilang import multilang, tr
+from dragonpilot.selfdrive.ui.lib.pending_params import PendingParams
 from dragonpilot.selfdrive.ui.lib.section_header import SectionHeader
 from openpilot.system.ui.widgets.list_view import toggle_item, button_item, spin_button_item, double_spin_button_item, text_spin_button_item
 from openpilot.system.ui.lib.application import gui_app
@@ -33,6 +34,7 @@ from dragonpilot.selfdrive.controls.lib.lon_mode import ALPHA_PARAM
 LITE = os.getenv("LITE") is not None
 MICI = HARDWARE.get_device_type() == "mici"
 
+PARAMS = PendingParams(ui_state.params)  # never wait for the disk on the UI thread
 OSM_SECTION = "OSM/E2E"  # own page, opened with the button next to LBM, see osm_panel.py
 OWN_PAGES = (OSM_SECTION, "EGPU")  # EGPU: see big_model.py
 
@@ -73,7 +75,10 @@ class DragonpilotLayout(Widget):
   def _build(self):
     self._load_settings()
     self._add_extra_items()
-    self._scroller = Scroller(list(self._toggles.values()), line_separator=True, spacing=0)
+    self._scroller = self._make_scroller(list(self._toggles.values()))
+
+  def _make_scroller(self, items):
+    return Scroller(items, line_separator=True, spacing=0)
 
   def _shows_section(self, title) -> bool:
     return title not in OWN_PAGES
@@ -151,7 +156,7 @@ class DragonpilotLayout(Widget):
       return True
     bindings: dict = {}
     for ref in refs:
-      raw = ui_state.params.get(ref)
+      raw = PARAMS.get(ref)
       val = raw.decode() if isinstance(raw, bytes) else raw
       if val is None or val == "":
         val = self._defaults.get(ref, "0")
@@ -198,15 +203,15 @@ class DragonpilotLayout(Widget):
     if "depends_on" in setting:
       args["enabled"] = self._eval_depends_on(setting["depends_on"])
 
-    # Handle callback creation. block=True: combined_callback re-reads the param right after to update dependents
+    # Handle callback creation
     primary_action = None
     if param_name:
       if item_type == "toggle_item":
-        primary_action = lambda val, p=param_name: ui_state.params.put_bool(p, bool(val), block=True)
+        primary_action = lambda val, p=param_name: PARAMS.put_bool(p, bool(val))
       elif item_type == "double_spin_button_item":
-        primary_action = lambda val, p=param_name: ui_state.params.put(p, float(val), block=True)
+        primary_action = lambda val, p=param_name: PARAMS.put(p, float(val))
       else: # spin_button_item, text_spin_button_item
-        primary_action = lambda val, p=param_name: ui_state.params.put(p, int(val), block=True)
+        primary_action = lambda val, p=param_name: PARAMS.put(p, int(val))
 
     # When this item changes, re-evaluate every child that depends on it
     parent_deps = self._reverse_deps.get(key, [])
@@ -305,7 +310,9 @@ class DragonpilotLayout(Widget):
 
   def _update_toggles(self):
     ui_state.update_params()
+    self._sync_widgets()
 
+  def _sync_widgets(self):
     # Refresh toggles from params to mirror external changes
     for _, meta in self._toggle_metadata.items():
       widget = meta["widget"]
@@ -316,9 +323,9 @@ class DragonpilotLayout(Widget):
         widget.action_item.set_enabled(self._eval_depends_on(meta["depends_on"]))
 
       if item_type == "toggle_item":
-        widget.action_item.set_state(ui_state.params.get_bool(param_name))
+        widget.action_item.set_state(PARAMS.get_bool(param_name))
       else:  # Spinners
-        raw_val = ui_state.params.get(param_name)
+        raw_val = PARAMS.get(param_name)
         val_str = None
         if raw_val is not None:
           if isinstance(raw_val, bytes):
