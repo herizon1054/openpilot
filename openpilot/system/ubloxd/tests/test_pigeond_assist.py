@@ -1,10 +1,13 @@
+import os
 import struct
+import tempfile
 import time
 import unittest
 from datetime import datetime, timedelta, UTC
+from pathlib import Path
 from unittest import mock
 
-from openpilot.system.ubloxd import agps, pigeond
+from openpilot.system.ubloxd import agps, broadcast_eph, pigeond
 
 
 def eph(sv: int, toe: datetime) -> bytes:
@@ -83,24 +86,37 @@ class TestAgps(unittest.TestCase):
     assert agps.usable(msgs, now) == [ok, before]
     assert agps.split_messages(b"<html>Not Found</html>") == []
 
+  def _fetch(self, params, **sources):
+    mocks = {k: mock.Mock(side_effect=[v]) for k, v in {"from_comma": b"", "from_file": b"", "from_public": b"", "from_broadcast": b"", **sources}.items()}
+    with mock.patch.object(agps, "Params") as p, mock.patch.multiple(agps, **mocks):
+      p.return_value.get.side_effect = params.get
+      return agps.fetch(), [k for k, m in mocks.items() if m.called]
+
   def test_sources(self):
     now = datetime.now(UTC)
-    public, comma = eph(1, now), eph(2, now)
-    for params, comma_result, expected, asked in (
-      ({}, comma, public, False),
-      ({"DongleId": "UnregisteredDevice"}, comma, public, False),   # never bother comma
-      ({"DongleId": "0123456789abcdef"}, comma, comma, True),
-      ({"DongleId": "0123456789abcdef"}, OSError(), public, True),
-      ({"DongleId": "0123456789abcdef"}, b"", public, True),
-    ):
-      with self.subTest(params, comma=comma_result), mock.patch.object(agps, "Params") as p, \
-           mock.patch.object(agps, "from_comma", side_effect=[comma_result]) as c, mock.patch.object(agps, "from_public", return_value=public):
-        p.return_value.get.side_effect = params.get
-        assert agps.fetch() == expected
-        assert c.called is asked
-    with mock.patch.object(agps, "Params") as p, mock.patch.object(agps, "from_public", side_effect=OSError()):
-      p.return_value.get.return_value = None
-      assert agps.fetch() == b""
+    public, comma, direct = (b"".join(eph(sv + first, now) for sv in range(10)) for first in (1, 11, 21))
+    few, old = eph(1, now) + eph(2, now), b"".join(eph(sv, now - timedelta(hours=3)) for sv in range(1, 33))
+    registered = {"DongleId": "0123456789abcdef"}
+    for params in ({}, {"DongleId": "UnregisteredDevice"}):   # never bother comma
+      assert self._fetch(params, from_public=public) == (public, ["from_file", "from_public"])
+    assert self._fetch(registered, from_comma=comma) == (comma, ["from_comma"])
+    for failed in (OSError(), b""):
+      assert self._fetch(registered, from_comma=failed, from_public=public) == (public, ["from_comma", "from_file", "from_public"])
+    # GitHub is late: get it from the source, and keep that for the next start
+    for late in (old, few, OSError()):
+      assert self._fetch({}, from_public=late, from_broadcast=direct) == (direct, ["from_file", "from_public", "from_broadcast"])
+    assert self._fetch({}, from_file=direct) == (direct, ["from_file"])
+    assert self._fetch({}, from_public=few, from_broadcast=OSError())[0] == few
+    assert self._fetch({}, from_public=OSError(), from_broadcast=OSError())[0] == b""
+
+  def test_broadcast_is_not_asked_too_often(self):
+    with tempfile.TemporaryDirectory() as d, mock.patch.object(agps, "BROADCAST_FILE", Path(d) / "eph"), \
+         mock.patch.object(broadcast_eph, "get", side_effect=[OSError(), b"", b"x"]) as get:
+      with self.assertRaises(OSError):   # no network: again at the next attempt
+        agps.from_broadcast()
+      assert agps.from_broadcast() == agps.from_broadcast() == b"" and get.call_count == 2
+      os.utime(agps.BROADCAST_FILE, (time.time() - 601,) * 2)
+      assert agps.from_broadcast() == agps.from_file() == b"x"
 
 
 if __name__ == "__main__":
