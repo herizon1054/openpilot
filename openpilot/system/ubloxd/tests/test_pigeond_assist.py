@@ -75,6 +75,85 @@ class TestClock(unittest.TestCase):
         assert w.action() == ""   # once a second
 
 
+class FakeChip:
+  """The parts of a u-blox M8 that enable_galileo needs. What isn't saved is lost in a reset."""
+  def __init__(self, supported=True, enabled=False, saves=True, silent=False):
+    self.supported, self.running, self.saved, self.saves, self.silent = supported, enabled, enabled, saves, silent
+    self.out = b""
+    self.log: list[str] = []
+    self.last = 0.
+
+  def frame(self, cls, payload):
+    return pigeond.add_ubx_checksum(b"\xb5\x62" + cls + struct.pack("<H", len(payload)) + payload)
+
+  def send(self, dat):
+    assert pigeond.add_ubx_checksum(dat[:-2]) == dat and len(dat) == 8 + struct.unpack_from("<H", dat, 4)[0]
+    if self.silent:
+      return
+    kind, payload, ack = dat[2:4], dat[6:-2], b"\x05\x01"
+    if kind == b"\x06\x3e" and not payload:
+      self.log.append("poll")
+      # what the C3L answered on 2026-12-30: GPS, SBAS, Galileo, BeiDou, IMES, QZSS, GLONASS
+      blocks = [(0, 8, 16, 1), (1, 1, 3, 1), (2, 4, 8, self.running), (3, 8, 16, 0), (4, 0, 8, 0), (5, 0, 3, 1), (6, 8, 14, 1)]
+      blocks = [b for b in blocks if b[0] != 2 or self.supported]
+      self.out += b"$GNTXT,noise\r\n" + self.frame(kind, bytes([0, 32, 32, len(blocks)]) + b"".join(
+        struct.pack("<BBBBI", i, r, m, 0, 0x01010000 | on) for i, r, m, on in blocks))
+      return
+    if kind == b"\x06\x3e":
+      self.log.append("enable")
+      assert payload == bytes([0, 0, 255, 1, 2, 4, 8, 0, 1, 0, 1, 1])
+      self.running = True
+    elif kind == b"\x06\x09":
+      self.log.append("save")
+      clear, save, load, device = struct.unpack("<IIIB", payload)
+      assert (clear, load, device) == (0, 0, 1) and not save & 1, "not the ports, not the flash"
+      self.saved = self.running if self.saves else self.saved
+    elif kind == b"\x06\x04":
+      self.log.append("reset")
+      assert payload == bytes(4)
+      self.running, self.out = self.saved, b""
+      return
+    self.out += self.frame(ack, kind)
+
+  def receive(self):
+    dat, self.out = self.out[:7], self.out[7:]
+    return dat
+
+  wait_for_ack = pigeond.TTYPigeon.wait_for_ack
+  send_with_ack = pigeond.TTYPigeon.send_with_ack
+
+
+class TestGalileo(unittest.TestCase):
+  def _enable(self, chip, device="tici", times=1):
+    sleep = time.sleep
+    with mock.patch.object(pigeond, "galileo_failed", False), mock.patch.object(pigeond, "init_baudrate") as baud, \
+         mock.patch.object(pigeond.HARDWARE, "get_device_type", return_value=device), \
+         mock.patch.object(pigeond.time, "sleep", lambda s: (chip.log.append(f"sleep {s}") if s > .1 else sleep(s))):
+      for _ in range(times):
+        pigeond.enable_galileo(chip)
+    return chip.log, baud.call_count
+
+  def test_turned_on(self):
+    chip = FakeChip()
+    assert self._enable(chip, times=2) == (["poll", "enable", "sleep 0.5", "save", "reset", "sleep 1.0", "poll", "poll"], 1)
+    assert chip.running
+
+  def test_left_alone(self):
+    assert self._enable(FakeChip(enabled=True)) == (["poll"], 0)        # already on: no reset
+    assert self._enable(FakeChip(supported=False)) == (["poll"], 0)     # firmware before 3.01
+    for device in ("tizi", "mici"):
+      assert self._enable(FakeChip(), device) == ([], 0)
+
+  def test_failures_do_not_stop_the_gps(self):
+    chip = FakeChip(saves=False)
+    log, bauds = self._enable(chip, times=3)
+    assert bauds == log.count("reset") == 1 and not chip.running   # not again when pigeond re-inits
+    assert self._enable(FakeChip(silent=True)) == ([], 0)
+    chip = FakeChip()
+    with mock.patch.object(chip, "send_with_ack", side_effect=TimeoutError):
+      assert self._enable(chip)[1] == 1   # port set up again, init_pigeon goes on
+
+
 class TestAgps(unittest.TestCase):
   def test_split_and_usable(self):
     now = datetime(2026, 12, 27, 0, 30, tzinfo=UTC)   # just after the GPS week rollover
