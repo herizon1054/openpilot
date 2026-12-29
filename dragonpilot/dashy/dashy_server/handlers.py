@@ -42,7 +42,8 @@ from .cache import AppCache
 from .config import DEFAULT_DIR, DP_LOG_DIR, WEB_DIST_PATH, logger
 from .http import HTTPError, api_handler, get_safe_path, json_response, route_regex, text_response
 from .i18n import _build_i18n_map, _sync_language, base_multilang
-from openpilot.system.opview.common import auto_hold_status, handle_auto_hold
+from openpilot.system.opview.common import auto_hold_status, handle_auto_hold, opview_enabled
+from openpilot.system.ubloxd import phone_assist
 from .params_util import _PARAM_SETTINGS, _get_param_value, _get_setting_value, _param_allowed, _save_param, eval_condition, resolve_value
 
 
@@ -481,6 +482,17 @@ def set_auto_hold_api(request):
   return json_response(body, status=status)
 
 
+@api_handler
+def opview_assist_api(request):
+  """GET / POST: time and GPS ephemeris from the phone, see openpilot/system/ubloxd/phone_assist.py"""
+  if not opview_enabled(request.app['cache'].params):
+    return json_response({'error': 'opview is off'}, status=409)
+  if request.method == 'GET':
+    return json_response(phone_assist.status())
+  status, body = phone_assist.handle(request.json())
+  return json_response(body, status=status)
+
+
 # --- Route table ---
 def build_routes():
   """(method, compiled route, handler) list. Patterns are mutually exclusive;
@@ -499,6 +511,8 @@ def build_routes():
     ('POST', '/api/models/select', save_model_selection_api),
     ('GET', '/api/auto_hold', get_auto_hold_api),
     ('POST', '/api/auto_hold', set_auto_hold_api),
+    ('GET', '/api/opview/assist', opview_assist_api),
+    ('POST', '/api/opview/assist', opview_assist_api),
     ('POST', '/api/action/{name}', run_action_api),
   ]
   return [(m, route_regex(p), fn) for m, p, fn in spec]

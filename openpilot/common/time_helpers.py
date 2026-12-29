@@ -17,7 +17,7 @@ TIME_SOURCE_FILE = Path("/dev/shm/dp_time_source")  # written by timed, gone aft
 NTP_SYNCED_FILE = Path("/run/systemd/timesync/synchronized")
 
 def time_source() -> str:
-  """What confirmed the system time since boot: "gps", "net", "ntp", or "" when nothing did yet."""
+  """What confirmed the system time since boot: "gps", "net", "phone", "ntp", or "" when nothing did yet."""
   try:
     return TIME_SOURCE_FILE.read_text()
   except OSError:
