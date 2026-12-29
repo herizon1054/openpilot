@@ -3,16 +3,18 @@ from tinygrad.helpers import DEV, dedup, to_tuple, round_up
 from tinygrad.device import Compiled, host_of
 from tinygrad.dtype import dtypes
 from tinygrad.uop.ops import UOp, UPat, Ops, PatternMatcher
+from tinygrad.runtime.support import elf
 from tinygrad.runtime.support.system import FileIOInterface, System
 from tinygrad.runtime.support.hcq2 import HWQueue
 from tinygrad.runtime.autogen import libc
 from test.mockgpu.nv.nvdriver import NVDriver
 from test.mockgpu.amd.amddriver import AMDDriver
 from test.mockgpu.am.amdriver import AMDriver, AMUSBDriver
+from test.mockgpu.qcom.qcomdriver import QCOMDriver
 start = time.perf_counter()
 
 drivers = [cls() for t in DEV.value if (cls:={"MOCKPCI+AMD": AMDriver, "MOCKKFD+AMD": AMDDriver, "MOCK+AMD": AMDDriver, "MOCKUSB+AMD": AMUSBDriver,
-                                              "MOCK+NV": NVDriver}.get(f"{t.interface}+{t.device}"))]
+                                              "MOCK+NV": NVDriver, "MOCK+QCOM": QCOMDriver}.get(f"{t.interface}+{t.device}"))]
 tracked_fds: dict[int, typing.Any] = {}
 
 def mock_callback(fn):
@@ -33,6 +35,11 @@ def mockgpu_doorbell(addr:int): # compiled stores aren't tracked, so the submits
     if st <= addr < en: wcb(None, addr - st)
 setattr(libc.dll, "mockgpu_doorbell", mockgpu_doorbell)
 
+@ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_int, ctypes.c_uint32, ctypes.c_uint64)
+def mockgpu_ioctl(fd:int, req:int, argp:int) -> int: # compiled submits call ioctl directly, bypassing MockFileIOInterface
+  return tracked_fds[fd].ioctl(fd, req, argp)
+setattr(libc.dll, "mockgpu_ioctl", mockgpu_ioctl)
+
 mocked = {t.device for t in DEV.value if t.interface.startswith("MOCK")}
 def hook_doorbells(s:UOp) -> UOp|None:
   hooks = tuple(UOp.native("mockgpu_doorbell").call(b.after(c).getaddr(host_of(d))) for c in s.toposort() if c.op is Ops.CALL
@@ -40,12 +47,17 @@ def hook_doorbells(s:UOp) -> UOp|None:
   return None if all(h in s.src for h in hooks) else s.replace(src=tuple(dedup(s.src + hooks)))
 Compiled.pm_lower += PatternMatcher([(UPat(Ops.SINK, name="s"), hook_doorbells)])
 
+# compiled submits call ioctl directly: link it to the mock when they load, so the program is the one a device builds
+_link_sym = elf.link_sym
+elf.link_sym = lambda sym, *args: ctypes.cast(mockgpu_ioctl, ctypes.c_void_p).value if sym == "ioctl" and "QCOM" in mocked else _link_sym(sym, *args)
+
 @mock_callback
 def mockgpu_progress(_:int): # compiled spin loops wait on the gpus, which run only when called
   for d in drivers: d.progress()
 setattr(libc.dll, "mockgpu_progress", mockgpu_progress)
 
-def kick_gpus(body:UOp, loop:UOp, cond:UOp) -> UOp|None: # each iteration of a spin loop runs the gpus
+def kick_gpus(body:UOp, loop:UOp, cond:UOp) -> UOp|None: # each iteration of a spin loop runs the gpus, the qcom mock runs them on submit
+  if mocked <= {"QCOM"}: return None
   kick = UOp.native("mockgpu_progress").call(UOp.const(0, dtypes.uint64).after(body))
   return None if kick in cond.src else body.backedge(loop, cond.after(kick))
 Compiled.pm_lower += PatternMatcher([(UPat(Ops.BACKEDGE, src=(UPat(name="body"), UPat(name="loop"), UPat(name="cond"))), kick_gpus)])

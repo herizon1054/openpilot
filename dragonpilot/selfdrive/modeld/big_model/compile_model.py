@@ -176,7 +176,7 @@ def compile_onnx(onnx: str, output: str, input_values: dict, benchmark_runs: int
   stage("done")
 
 
-def convert_plain(source: str, output: str, benchmark_runs: int) -> None:
+def convert_plain(source: str, output: str, input_values: dict, benchmark_runs: int) -> None:
   from examples.openpilot.helpers import benchmark, dump_pickle, load_pickle
   from tinygrad import Device, Tensor
   from tinygrad.codegen.compile import lower_and_compile
@@ -185,7 +185,7 @@ def convert_plain(source: str, output: str, benchmark_runs: int) -> None:
   stage("load")
   header, blob, extras = plain_model.read(source)
   shapes = {k: tuple(shape) for k, (shape, _, _) in extras["input_specs"].items()}
-  if classify(shapes, set(extras["output_specs"]), {}) != "native":
+  if classify(shapes, set(extras["output_specs"]), input_values) != "native":
     raise Unsupported("this branch cannot run the model: an old model as a compiled file")
   arch = getattr(Device.default, "arch", "")
   if wrong := {c["target"].get("arch") for c in header["calls"] if c["kind"] == "program"} - {arch}:
@@ -247,7 +247,7 @@ def main() -> int:
     from dragonpilot.selfdrive.modeld.big_model import egpu, plain_model
     egpu.patch_fetch_fw()
     if plain_model.is_plain(args.source):
-      convert_plain(args.source, args.output, args.benchmark_runs)
+      convert_plain(args.source, args.output, args.input_values, args.benchmark_runs)
     else:
       compile_onnx(args.source, args.output, args.input_values, args.benchmark_runs)
   except Unsupported as e:

@@ -4,7 +4,9 @@ dp - big driving models for the eGPU (chestnut): files on the device, selection 
 Everything lives outside the git checkout, so an update never deletes a model:
 
   <root>/index.json              the model list as downloaded (catalog.py)
-  <root>/<id>/model.onnx         the download, checked by SHA-256 (its id); model.plain for lat2v-2
+  <root>/sunnypilot.json         the models only sunnypilot has, as plain files (catalog.py)
+  <root>/<id>/model.onnx         the download, checked by SHA-256 (its id); model.plain for a plain file (plain_model.py)
+  <root>/<id>/model.json         its name, size, date and, for a plain file, its address
   <root>/<id>/model.pkl          compiled on this device, for this device's tinygrad (compile_model.py)
   <root>/<id>/compiled.json      what model.pkl was compiled with; written last, so it marks a complete compile
   <root>/cache/                  tinygrad's cache: GPU firmware and compiled kernels
@@ -28,11 +30,11 @@ STATUS_PARAM = "dp_dev_big_model_status"         # what big_modeld is doing
 
 # The big model openpilot itself ships, already compiled for the eGPU: the installer and the updater fetch it with git LFS.
 # It is the index's Springbock Model (its model_checkpoint is that model's export), so that one needs no download and no
-# compile. Only with the tinygrad it was made for.
+# compile. comma made it with tinygrad 9ae5c0bd; it was checked to load and run with this one, sunnypilot's 7972a9f5.
 BUILTIN_ID = "833d8f965c5db6dcfdf4ef6a5ac29e1470283b3e10bb6c0fd9094c3cca5b6432"
 BUILTIN_PKL = Path(BASEDIR) / "openpilot/selfdrive/modeld/models/big_driving_tinygrad.pkl"
 BUILTIN_SIZE = 764648487  # a checkout without LFS has a pointer of 134 bytes there
-BUILTIN_TINYGRAD = "ac0ee6edb5e4878a527cc8f3c23b72914d3527ba"
+BUILTIN_TINYGRAD = "8f0b0218c8bde7177eba8626d67a2db77bff6f7b"
 
 # TonyBinheWu's lat2v-2: published compiled, see plain_model.py
 LAT2V2_ID = "b42fec8f405c8f1d98c8a5ad8ca14c99d94b3de460461113f894f4366dd72520"
@@ -60,8 +62,9 @@ def model_dir(model_id: str) -> Path:
 
 
 def source_path(model_id: str) -> Path:
-  """The download."""
-  return model_dir(model_id) / ("model.plain" if model_id == LAT2V2_ID else "model.onnx")
+  """The download. Only a plain file has an address of its own, see catalog.py."""
+  folder = model_dir(model_id)
+  return folder / ("model.plain" if model_id == LAT2V2_ID or read_json(folder / "model.json").get("url") else "model.onnx")
 
 
 def partial(model_id: str) -> bool:

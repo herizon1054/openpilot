@@ -330,6 +330,15 @@ jobs:
           python examples/openpilot/load_pickle.py --run /tmp/warp_driving.pkl --runs 3
           python examples/openpilot/compile_warp.py --output /tmp/warp_monitoring.pkl --benchmark-runs 1 --frame 1928,1208,2048,1216,608,4804608 --warp-to 1440x960 --layout luma --border-fill 16 --transform-device NPY
           python examples/openpilot/load_pickle.py --run /tmp/warp_monitoring.pkl --runs 3
+      - name: Test comma 3X -> comma 4 reprojection (DEV=CPU:LLVM)
+        env:
+          DEV: CPU:LLVM
+          FRAMES: --src 1928,1208,2048,1216,608,4804608 --dst 1344,760,1408,768,384,2428928
+        run: |
+          python examples/openpilot/compile_reproject_tables.py --output /tmp/reproject_tables.pkl --benchmark-runs 1 $FRAMES --zmin -0.0349 --feather 50 --alpha-shift 22 --invalid-bit 1073741824 --lenses '{"os_wide":{"f":447.502,"cx":672.0,"cy":380.0,"k":[-0.014942,-0.0023814,-0.00064424],"tc":1.548},"os_narrow":{"f":1156.5,"cx":672.0,"cy":380.0,"k1":-0.03},"ar_ox_wide":{"f":597.732,"cx":963.936,"cy":603.959,"k":[-0.011968,0.024043,-0.0091132],"tc":1.51354},"ar_ox_narrow":{"f":2600.85,"cx":964.0,"cy":604.0,"k1":-0.364}}'
+          python examples/openpilot/load_pickle.py --run /tmp/reproject_tables.pkl --runs 3
+          python examples/openpilot/compile_reproject_stage.py --output /tmp/reproject_stage.pkl --benchmark-runs 1 $FRAMES --knots 16,50,100,150,200,237 --uv-fill 128 --idx-mask 4194303 --alpha-shift 22 --invalid-bit 1073741824
+          python examples/openpilot/load_pickle.py --run /tmp/reproject_stage.pkl --runs 3
       - name: Test driving_supercombo (DEV=CL::IMAGE_PITCH_ALIGNMENT=64)
         env:
           # IMAGE_PITCH_ALIGNMENT=64 matches adreno 630
@@ -646,6 +655,73 @@ jobs:
       - name: Run MXFP4 Llama training on NULL backend
         run: MXFP4=1 LLAMA_LAYERS=2 BENCHMARK=3 NULL_ALLOW_COPYOUT=1 NO_HIPCC=1 ROCM_PATH=/opt/rocm JITBEAM=0 examples/mlperf/training_submission_v6.0/tinycorp/benchmarks/llama31_8b/implementations/tinybox_8xMI350X/profile.sh
 
+  testqcomcompiler:
+    name: Linux (qcom a630 compiler in qemu = on device)
+    runs-on: *linux
+    timeout-minutes: 45
+    env:
+      PYTHONPATH: .
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v6
+      - name: Setup Environment
+        uses: ./.github/actions/setup-tinygrad
+        with:
+          key: qcom-compiler
+          deps: testing_unit
+          qemu: 'true'
+      - name: Every a630-compiled kernel compiles to the same bytes off the device
+        run: python test/device/qcom/compiler_parity.py check test/mockgpu/qcom/a630_compiled.pkl.xz
+
+  testqcom:
+    strategy:
+      fail-fast: false
+      matrix:
+        renderer: [IR3, CL]
+    name: Linux (qcom a630 ${{ matrix.renderer }})
+    runs-on: *linux
+    timeout-minutes: 20
+    env:
+      DEV: MOCK+QCOM:${{ matrix.renderer }}
+      SKIP_SLOW_TEST: 1
+      PYTHONPATH: .
+      LFS_SHA: "51b12d20a25b76fa8a5717c2e5af01f148e469e2"
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v6
+      - name: Setup Environment
+        uses: ./.github/actions/setup-tinygrad
+        with:
+          key: qcom-minimal-${{ matrix.renderer }}
+          deps: "testing_unit mesa"
+          pydeps: "onnxruntime==1.24.1"
+          qemu: ${{ matrix.renderer == 'CL' }}
+      - name: Compile in one process (CL compiles in qemu)
+        if: matrix.renderer == 'CL'
+        run: echo "PARALLEL=0" >> $GITHUB_ENV
+      - name: Check Device.DEFAULT and print some source
+        run: |
+          python3 -c "from tinygrad import Device; assert Device.DEFAULT in ['QCOM'], Device.DEFAULT"
+          DEBUG=5 FORWARD_ONLY=1 python3 test/test_tiny.py TestTiny.test_plus
+      - name: Run pytest
+        run: python -m pytest -n=auto test/test_tiny.py test/runtime/test_ops.py test/runtime/test_dtype.py test/runtime/test_dtype_alu.py test/runtime/test_kernel_opts.py test/runtime/test_linearizer.py test/runtime/test_randomness.py test/runtime/test_jit.py test/runtime/test_multitensor.py test/runtime/test_search.py test/null/test_hcq2.py test/runtime/test_hcq2.py test/device/qcom --durations=20
+      - name: Run pytest (qcom IMAGE=1)
+        run: |
+          IMAGE=1 DEBUG=7 python3 test/runtime/test_ops.py TestOps.test_gemm | grep isam
+          IMAGE=1 python -m pytest -n=auto test/runtime/test_ops.py test/device/qcom/test_qcom.py --durations=20
+      - name: Test openpilot models
+        env:
+          BEAM_MAX_TASKS_PER_CHILD: 1024
+        run: |
+          unset PARALLEL
+          for model in dmonitoring_model driving_supercombo; do
+            onnx="https://huggingface.co/commaai/openpilot-lfs/resolve/$LFS_SHA/openpilot/selfdrive/modeld/models/$model.onnx"
+            IMAGE=1 FLOAT16=1 python examples/openpilot/compile_onnx.py "$onnx" /tmp/openpilot.pkl --benchmark-runs 1
+            IMAGE=1 FLOAT16=1 MODEL_ONNX="$onnx" MODEL_PKL=/tmp/openpilot.pkl python -m pytest test/external/external_test_compile.py -k test_onnx
+          done
+      - name: Run process replay tests
+        uses: ./.github/actions/process-replay
+
   testnvidia:
     strategy:
       fail-fast: false
@@ -693,16 +769,13 @@ jobs:
       fail-fast: false
       matrix:
         dev:
-          - 'NULL:IR3:a630'
-          - 'NULL:QCOMCL:a630'
           - 'NULL:NAK:sm_120'
     name: Compile-only (DEV=${{ matrix.dev }})
     runs-on: *linux
     timeout-minutes: 15
     env:
       NULL_ALLOW_COPYOUT: 1
-      DEV: ${{ matrix.dev }}${{ contains(matrix.dev, 'a630') && ',IMAGE_PITCH_ALIGNMENT=64' || '' }}
-      IMAGE: ${{ contains(matrix.dev, 'a630') && '1' || '0' }}
+      DEV: ${{ matrix.dev }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v6
@@ -711,11 +784,6 @@ jobs:
         with:
           key: compile-${{ matrix.backend }}
           deps: "testing_unit mesa"
-          qemu: ${{ contains(matrix.dev, 'QCOMCL') }}
-      - name: Test IMAGE
-        shell: bash
-        if: contains(matrix.dev, 'a630')
-        run: DEBUG=7 python3 test/runtime/test_ops.py TestOps.test_gemm | grep isam
       - name: Run test_ops
         shell: bash
         run: |

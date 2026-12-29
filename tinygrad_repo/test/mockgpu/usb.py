@@ -1,7 +1,9 @@
 from __future__ import annotations
-import ctypes, mmap, struct
+import ctypes, mmap, os, struct, traceback
 from typing import Any, Callable
+from tinygrad.helpers import round_up
 from tinygrad.runtime.autogen import libusb, libc
+from test.mockgpu.am.amgpu import memfd
 
 class MockUSB:
   def __init__(self, mem):
@@ -64,9 +66,11 @@ class MockASM24State:
     return self._pci_cfg[key]
 
   def _add_dma_window(self, ctrl_addr:int, sys_addr:int, size:int):
-    host_addr = libc.mmap(0, size, mmap.PROT_READ | mmap.PROT_WRITE, mmap.MAP_SHARED | mmap.MAP_ANONYMOUS, -1, 0)
+    os.ftruncate(fd:=memfd("dma_window"), round_up(size, mmap.PAGESIZE))
+    host_addr = libc.mmap(0, size, mmap.PROT_READ | mmap.PROT_WRITE, mmap.MAP_SHARED, fd, 0)
     self._dma_regions[ctrl_addr] = (host_addr, size)
-    for off in range(0, size, 0x1000): self.gpu._sysmem_map[sys_addr + off] = host_addr + off
+    for off in range(0, size, 0x1000):
+      self.gpu._sysmem_map[sys_addr + off], self.gpu._sysmem_files[sys_addr + off] = host_addr + off, (fd, off)
 
   # --- XRAM access ---
 
@@ -197,7 +201,9 @@ class MockUSB3:
     assert len(data) == size
     if op == "sram_write":
       ctrl, (host_addr, region_size) = next((ca, r) for ca, r in self.state._dma_regions.items() if ca <= address < ca + r[1])
-      ctypes.memmove(host_addr + (address - ctrl), data, min(len(data), region_size - (address - ctrl)))
+      target, length = host_addr + (address - ctrl), min(len(data), region_size - (address - ctrl))
+      ctypes.memmove(target, data, max(length - 4, 0))
+      ctypes.memmove(target + max(length - 4, 0), data[max(length - 4, 0):length], min(length, 4)) # the sentinel a shader polls lands last
       self.state.driver._emulate_execute()  # landed data may un-stall a ring polling on it (e.g. copyin sentinels)
     elif op == "pcie_write": self.state._pcie_write(address, data)
     else: raise RuntimeError(f"cannot bulk write for {op}")
@@ -216,15 +222,31 @@ class MockUSB3:
     return memoryview(data)
 
 # the host program calls libusb through function pointers: mock the calls the copies make, the transfers complete synchronously
+LIBUSB_ERROR_IO, LIBUSB_TRANSFER_ERROR = -1, 1
+def _faults(fail):
+  def deco(fn):
+    def wrapper(*args):
+      try: return fn(*args)
+      except Exception:
+        traceback.print_exc()
+        return fail(*args)
+    return wrapper
+  return deco
+@_faults(lambda *a: LIBUSB_ERROR_IO)
 def _control(h, rtype, req, val, idx, data, n, timeout):
   if rtype & 0x80: ctypes.memmove(data, bytes(MockUSB3.inst.control_read(req, n, val, idx)), n)
   else: MockUSB3.inst.control_write(req, val, idx, ctypes.string_at(data, n))
   return n
+@_faults(lambda *a: LIBUSB_ERROR_IO)
 def _bulk(h, ep, data, n, actual, timeout):
   if ep & 0x80: ctypes.memmove(data, bytes(MockUSB3.inst.bulk_read(n)), n)
   else: MockUSB3.inst.bulk_write(ctypes.string_at(data, n))
   if actual: actual[0] = n
   return 0
+def _submit_fail(t):
+  t.contents.status = LIBUSB_TRANSFER_ERROR
+  return 0
+@_faults(_submit_fail)
 def _submit(t):
   MockUSB3.inst.bulk_write(ctypes.string_at(t.contents.buffer, t.contents.length))
   t.contents.status = 0

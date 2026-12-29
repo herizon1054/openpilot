@@ -100,9 +100,14 @@ def store_image(x:UOp, d:UOp) -> UOp:
   lanes = d.src if d.op is Ops.STACK else tuple(d.index(i) for i in range(d.shape[0]))
   return x.store(UOp.stack(*[as_float(s) for s in lanes]))
 
+def store_half(x:UOp, d:UOp) -> UOp:
+  lanes = d.src if d.op is Ops.STACK else tuple(d.index(i) for i in range(d.shape[0]))
+  return x.store(UOp.stack(*[lane.cast(dtypes.half) for lane in lanes]))
+
 pm_simplify_add_image = PatternMatcher([
   (UPat(Ops.SHRINK, src=(UPat(Ops.PARAM, name="buf"), UPat(name="x"), UPat(arg=4))), transform_to_image),
   (UPat(Ops.INDEX, dtype=dtypes.float, name="x").store(UPat(name="d", dtype=dtypes.half)), store_image),
+  (UPat(Ops.SHRINK, dtype=dtypes.half, name="x").store(UPat(name="d", dtype=dtypes.float)), store_half),
 ])
 
 def memory_coalescing(sink:UOp, ctx:Renderer) -> UOp:

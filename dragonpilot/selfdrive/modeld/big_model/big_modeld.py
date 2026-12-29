@@ -141,7 +141,8 @@ class BigModeld:
     path = store.model_dir(model.id) / "model.json"
     if path.parent.is_dir() and not self.stopping:  # stopped by the car starting: a waiting compile stays wanted
       # the name too, so the model still has one if the index drops it
-      store.write_json(path, {**store.read_json(path), "name": model.name, "size": model.size, "date": model.date, "input_values": model.input_values, **extra})
+      store.write_json(path, {**store.read_json(path), "name": model.name, "size": model.size, "date": model.date, "input_values": model.input_values,
+                              "url": model.url, **extra})
 
   def _download(self, model: catalog.BigModel) -> None:
     self.job = {"id": model.id, "state": "downloading", "progress": 0}

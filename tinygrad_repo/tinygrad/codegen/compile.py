@@ -1,6 +1,8 @@
 from typing import Sequence
+import functools, hashlib, pathlib
 from dataclasses import replace
 from tinygrad.helpers import CAPTURE_PROCESS_REPLAY, colored, DEBUG, ansipad, prod, Context, to_tuple, tqdm, BEAM, ALL2ALL, size_to_str, PROFILE
+from tinygrad.helpers import diskcache_get, diskcache_put
 from tinygrad.uop.ops import get_process_replay_loc, Ops, PatternMatcher, UOp, UPat, sym_infer, graph_rewrite, ProgramInfo, KernelInfo
 from tinygrad.uop.ops import pm_flatten_linear
 from tinygrad.device import Device, Buffer, DEV, HCQ_RUNTIME_DEV
@@ -95,17 +97,30 @@ pm_beam = PatternMatcher([
    lambda ctx,call,sink: call.replace(src=(sink.replace(arg=replace(sink.arg, beam=ctx)), *call.src[1:])) if sink.arg.beam == 0 else None),
 ])
 
-from tinygrad.runtime.support.hcq2 import hcq_compile # noqa: E402 # down here, hcq2 imports compile
+from tinygrad.runtime.support.hcq2 import hcq_compile, get_enqueue_devs # noqa: E402 # down here, hcq2 imports compile
 
 compile_cache:dict[tuple, UOp] = {}
+
+@functools.cache
+def _source_stamp() -> str:
+  files = sorted((str(p), p.stat().st_size, p.stat().st_mtime_ns) for p in pathlib.Path(__file__).parents[1].rglob("*.py"))
+  return hashlib.sha256(str(files).encode()).hexdigest()
+
+def _disk_key(linear:UOp, key:tuple) -> str:
+  devs = sorted({d for c in linear.src for d in get_enqueue_devs(c)} | {HCQ_RUNTIME_DEV.device})
+  return "|".join([_source_stamp(), linear.key.hex(), repr(key[1:]), *(f"{d}={Device.renderer_for(d).target!r}" for d in devs)])
+
 def compile_linear(linear:UOp, beam:int|None=None, validate=False, profile:bool|None=None, cache=False) -> UOp:
   beam, profile = BEAM.value if beam is None else beam, bool(PROFILE or DEBUG >= 2) if profile is None else profile
   key = (linear, beam, bool(validate), profile, ALL2ALL >= 1, tuple(DEV.value), tuple(HCQ_RUNTIME_DEV.value), *[x.value for x in to_program_config])
   if cache and (hit:=compile_cache.get(key)) is not None: return hit
+  if cache and (hit:=diskcache_get("hcq_compile", disk_key:=_disk_key(linear, key))) is not None:
+    compile_cache[key] = hit
+    return hit
   scalars = [e for e in linear.toposort() if e.op is Ops.EXTERN and e.is_variable and e.arg.name is None] # they bind by slot at run
   ret = linear.substitute({e: UOp.variable(e.expr, e.vmin, e.vmax, dtype=e.dtype) for e in scalars}, walk=True)
   if validate: ret = graph_rewrite(ret, pm_validate, name="validate", walk=True)
   if beam >= 1: ret = graph_rewrite(ret, pm_beam, ctx=beam, walk=True)
   ret = hcq_compile(lower_and_compile(ret), profile)
-  if cache and ret is not linear: compile_cache[key] = ret
+  if cache and ret is not linear: compile_cache[key] = diskcache_put("hcq_compile", disk_key, ret)
   return ret

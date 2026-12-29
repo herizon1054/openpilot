@@ -1,12 +1,12 @@
 # mypy: ignore-errors
 from __future__ import annotations
-import ctypes, struct, functools, os, mmap, tempfile
+import bisect, ctypes, struct, functools, os, mmap, tempfile
 from tinygrad.runtime.autogen.am import am, smu_14_0_2
 from tinygrad.runtime.autogen import libc
 from tinygrad.runtime.support.amd import AMDReg, import_asic_regs
 from test.mockgpu.amd.amdgpu import AMDGPU
 
-VRAM_SIZE = 512 << 20
+VRAM_SIZE = 4 << 30
 
 def memfd(name:str) -> int:
   if hasattr(os, "memfd_create"): return os.memfd_create(name)
@@ -45,6 +45,7 @@ class MockMMU:
   def __init__(self, gpu:MockAMGPU):
     self.gpu = gpu
     self.tlb: dict[int, tuple[int, int, bool]] = {}
+    self._vas: list[int] = []
 
   def invalidate(self, pt_base:int, va_base:int):
     new_tlb: dict[int, tuple[int, int, bool]] = {}
@@ -52,8 +53,9 @@ class MockMMU:
     for va, (pa, sz, is_sys) in new_tlb.items():
       old = self.tlb.get(va)
       if not is_sys and (old is None or old[0] != pa): self.gpu.map_vram_at(va, pa, sz)
+      if is_sys and pa in self.gpu._sysmem_files and (old is None or old[0] != pa): self.gpu.map_sysmem_at(va, pa, sz)
       if old is None: self.gpu.map_range(va, sz)
-    self.tlb = new_tlb
+    self.tlb, self._vas = new_tlb, sorted(new_tlb)
 
   def _walk(self, pt_paddr:int, level:int, va_acc:int, out:dict, va_base:int):
     shift = [39, 30, 21, 12][level]
@@ -77,8 +79,9 @@ class MockMMU:
     sys_lo = self.gpu.mmio.regs.get(gmc.reg('regMMMC_VM_SYSTEM_APERTURE_LOW_ADDR') or 0, 0) << 18
     sys_hi = self.gpu.mmio.regs.get(gmc.reg('regMMMC_VM_SYSTEM_APERTURE_HIGH_ADDR') or 0, 0) << 18
     if sys_lo <= addr < sys_hi: return self.paddr_to_host(addr - self.gpu.mc_base)
-    for tva, (pa, sz, is_sys) in self.tlb.items():
-      if tva <= addr < tva + sz:
+    if (i:=bisect.bisect_right(self._vas, addr) - 1) >= 0:
+      pa, sz, is_sys = self.tlb[tva:=self._vas[i]]
+      if addr < tva + sz:
         paddr = pa + (addr - tva)
         if not is_sys: return self.gpu.vram_addr + paddr
         return self.paddr_to_host(paddr)
@@ -278,6 +281,7 @@ class MockAMGPU(AMDGPU):
     os.ftruncate(self.doorbell_fd, 0x2000)
     self.arch = "rdna4"
     self._sysmem_map:dict[int,int] = {}
+    self._sysmem_files:dict[int,tuple[int,int]] = {} # paddr -> (fd, offset), of the pages kernels also address
     self._next_sysmem_paddr = 0x100000000
     self.mmu = MockMMU(self)
     self.mmio = MockMMIOInterface(self)
@@ -287,6 +291,12 @@ class MockAMGPU(AMDGPU):
 
   def map_vram_at(self, va:int, paddr:int, size:int):
     libc.mmap(va, size, mmap.PROT_READ | mmap.PROT_WRITE, mmap.MAP_SHARED | 0x10, self.vram_fd, paddr)
+  def map_sysmem_at(self, va:int, paddr:int, size:int):
+    fd, offset = self._sysmem_files[paddr]
+    # macos pages are 16k, so it can't make these 4k mappings; the boot tables sit at 0, below what can be mapped
+    if va < 0x10000 or (va | size | offset) % mmap.PAGESIZE: return
+    if libc.mmap(va, size, mmap.PROT_READ | mmap.PROT_WRITE, mmap.MAP_SHARED | 0x10, fd, offset) != va:
+      raise RuntimeError(f"could not map system memory at {va:#x}")
 
   def _preboot(self):
     ip_data = bytearray()

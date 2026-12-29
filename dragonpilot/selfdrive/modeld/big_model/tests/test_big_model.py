@@ -215,6 +215,46 @@ class TestBigModel(unittest.TestCase):
   def test_index(self):
     self.assertEqual(json.loads(json.dumps(big_modeld.snapshot(self.params)))["models"][0]["id"], ID)
 
+  def test_models_only_sunnypilot_has_are_listed(self):
+    def bundle(ref, oid, **changes):
+      uri = {"url": catalog.SUNNYPILOT_FILES + "x/model.pkl", "sha256": oid} | changes
+      return {"ref": ref, "display_name": f"Model {ref[0]}", "is_big": True, "build_time": "2026-12-28T20:38:31Z",
+              "models": [{"type": "chunked", "artifact": {"download_uri": uri}}]}
+    has_onnx, only_plain, fidx = "a" * 40, "b" * 40, next(iter(catalog.PLAIN_INPUTS))
+    index = {"schema": 1, "refs": {has_onnx: {"oid": "11" * 32, "size": 5}},
+             "models": [{"ref": has_onnx, "oid": "11" * 32, "size": 5, "name": "Old", "build_time": "2026-12-01T00:00:00Z"}]}
+    sunnypilot = {"bundles": [bundle(has_onnx, "22" * 32), bundle(only_plain, "33" * 32), bundle(fidx, "44" * 32), bundle("c" * 40, "../55"),
+                              bundle("d" * 40, "66" * 32, url="https://example.com/model.pkl"), {"ref": None}, bundle("e" * 40, "77" * 32)]}
+    pages = {catalog.INDEX_URL: index, catalog.SUNNYPILOT_URL: sunnypilot}
+    sizes = {"33" * 32: 7, "44" * 32: 8, "77" * 32: 0}  # 0: not a plain file
+    probed = []
+
+    def plain_size(_):
+      probed.append(1)
+      return list(sizes.values())[len(probed) - 1]
+    with mock.patch.object(catalog, "models", LIST), mock.patch.object(catalog, "plain_size", plain_size), \
+         mock.patch.object(catalog, "_get", lambda url: io.BytesIO(json.dumps(pages[url]).encode())):
+      models = catalog.refresh()
+      self.assertEqual([m.id for m in models], [store.LAT2V2_ID, "33" * 32, "44" * 32, "11" * 32])
+      self.assertEqual((models[1].size, bool(models[1].url), bool(models[3].url), models[2].input_values), (7, True, False, {"fidx": 3.0}))
+      # one address does not answer: the others stay listed, and the error asks for another try
+      sunnypilot["bundles"].append(bundle("f" * 40, "88" * 32))
+      with mock.patch.object(catalog, "plain_size", side_effect=OSError("429")), self.assertRaises(OSError):
+        catalog.refresh()
+      self.assertEqual([m.id for m in catalog.models()], [store.LAT2V2_ID, "33" * 32, "44" * 32, "11" * 32])
+      # comma publishes its ONNX later: only that one is listed
+      index["refs"][only_plain] = {"oid": "11" * 32, "size": 5}
+      store.write_json(store.root() / "index.json", index)
+      self.assertNotIn("33" * 32, [m.id for m in catalog.models()])
+
+  def test_plain_download_keeps_its_name_and_address(self):
+    model = catalog.BigModel(id=ID, name="Plain", size=10, url=catalog.SUNNYPILOT_FILES + "x")
+    daemon = big_modeld.BigModeld(self.params)
+    with mock.patch.object(big_modeld.download, "download") as download, mock.patch.object(daemon, "_egpu_ready", lambda: False):
+      daemon._run(model, False)
+    self.assertEqual((download.call_args.args[2].name, download.call_args.args[-1]), ("model.plain", model.url))
+    self.assertEqual(LIST()[-1].url, model.url)  # in neither list any more: a download that stopped can still go on
+
   def test_list_starts_with_lat2v2(self):
     store.model_dir(store.LAT2V2_ID).mkdir(parents=True)
     self.assertEqual([m.id for m in LIST()], [store.LAT2V2_ID])

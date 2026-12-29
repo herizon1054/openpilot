@@ -70,8 +70,8 @@ def patch_fetch_fw() -> None:
   """Lets tinygrad read the GPU firmware the OS ships (/lib/firmware/amdgpu/*.zst) when a file does not say how large it unpacks.
   tinygrad's own call raises on such a file and never falls back to the download, so the eGPU does not open at all.
 
-  From sunnypilot and zoompilot: modeld_v2/helpers.py patch_fetch_fw(), and their tinygrad's helpers.py. Here instead of in
-  tinygrad_repo, as a change there makes every compiled model stale (store.tinygrad_id)."""
+  From sunnypilot and zoompilot: modeld_v2/helpers.py patch_fetch_fw(). sunnypilot's tinygrad, which tinygrad_repo is since
+  7972a9f5, reads such files by itself; this stays for a tinygrad that does not."""
   try:
     import zstandard
   except ImportError:

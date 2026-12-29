@@ -238,6 +238,9 @@ pm_add_local_buffers = PatternMatcher([
 pm_cast_float_alu = PatternMatcher([
   (UPat((Ops.SIN, Ops.LOG2, Ops.EXP2, Ops.SQRT, Ops.RECIP), src=(UPat(name="x"),), name="u"),
    lambda u,x: u.replace(src=(x.cast(u.dtype),)) if x.dtype != u.dtype else None),
+  # a half image loads as float, the other operands of its ALU can still be half
+  (UPat(GroupOp.ALU, name="u"), lambda u: u.replace(src=tuple(s.cast(dtypes.float) if s.dtype == dtypes.half else s for s in u.src))
+   if {dtypes.half, dtypes.float} <= {s.dtype for s in u.src} else None),
 ])
 
 def _is_local_store(x:UOp): return x.op is Ops.STORE and x.src[0].addrspace is AddrSpace.LOCAL
