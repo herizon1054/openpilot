@@ -109,6 +109,7 @@ class TestDashyEndpoints(OpenpilotTestCase):
     assert st == 409   # opview is off
     st, _ = server.post_json("/api/settings/params/dp_dev_opview", {"value": True})
     assert st == 200
+    server.poll_param("dp_dev_opview")
     d = server.get_json("/api/opview/assist")
     assert set(d) == {"time", "need_time", "need_agps"}
     for bad in ({}, {"unix_ms": "1"}, {"unix_ms": 1}, {"unix_ms": 1798560000000, "agps": "%%"}):
