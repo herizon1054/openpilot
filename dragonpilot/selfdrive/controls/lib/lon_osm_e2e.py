@@ -281,7 +281,11 @@ class OsmE2E:
 
   @property
   def curve_m(self) -> float:
-    return NO_TARGET_M if self.curve_decider.crit is None else self.curve_decider.crit[0] - self.odo
+    """到最急迫的急彎點；減速後沒有符合的點、但還在維持時 = 維持到哪裡（opview _publish 的 curveM，只給顯示用）"""
+    c = self.curve_decider
+    if c.crit is not None:
+      return c.crit[0] - self.odo
+    return c._hold_odo - self.odo if c.active and c._hold_odo is not None else NO_TARGET_M
 
   def junction_prior(self):
     """給 traffic stop 的路口先驗（D11）：(資料年齡 s, [(種類, 距離 m)])，和開關「沒標號誌的路口也切」無關。

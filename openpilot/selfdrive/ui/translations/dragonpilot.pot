@@ -1189,3 +1189,23 @@ msgstr ""
 #: dragonpilot/settings/min-feat.lon.osm-e2e.py
 msgid "Switches to e2e before a sharp curve only when the current speed is too fast for it: predicted lateral acceleration (speed squared / map radius) above 0.35 g, e.g. radius 50 m above 47 km/h, 100 m above 67 km/h, 200 m above 94 km/h. Back 10 m after the curve.<br>Distance: 0.6 / 1.0 / 1.5 times the distance needed to slow down comfortably, at most 240 / 400 / 600 m. At 90 km/h before a 100 m radius: about 175, 290, 435 m.<br>The model decides how much to slow down. Works together with DTSC. Applied live."
 msgstr ""
+
+#: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
+msgid "Signal"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
+msgid "Junction"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
+msgid "Rail Crossing"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
+msgid "Camera"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
+msgid "Curve"
+msgstr ""

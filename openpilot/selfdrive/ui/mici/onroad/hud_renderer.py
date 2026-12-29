@@ -13,6 +13,7 @@ from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.widgets import Widget
 from openpilot.common.filter_simple import FirstOrderFilter
+from dragonpilot.selfdrive.ui.onroad.osm_e2e_badge import EXP_ICON, OsmE2eBadge  # dp
 
 
 # Constants
@@ -109,6 +110,9 @@ class HudRenderer(Widget):
     self._torque_bar = TorqueBar()
 
     self._txt_wheel: rl.Texture = gui_app.texture('icons_mici/wheel.png', WHEEL_SIZE, WHEEL_SIZE)
+    self._osm_e2e = OsmE2eBadge()  # dp
+    self._osm_e2e_inset = 0
+    self._txt_exp: rl.Texture = gui_app.texture(EXP_ICON, WHEEL_SIZE, WHEEL_SIZE)
     self._txt_wheel_highlight = glow_highlight_texture('icons_mici/wheel.png', WHEEL_SIZE)
     self._txt_chestnut: rl.Texture = gui_app.texture('icons_mici/chestnut.png', 48, 36)
     self._txt_chestnut_green: rl.Texture = gui_app.texture('icons_mici/chestnut_green.png', 48, 36)
@@ -134,6 +138,10 @@ class HudRenderer(Widget):
     """Set whether to draw the top part of the HUD."""
     self._can_draw_top_icons = can_draw_top_icons
 
+  def set_osm_e2e_inset(self, inset: int):
+    """dp - left column drawn over the camera while navigating"""
+    self._osm_e2e_inset = inset
+
   def drawing_top_icons(self) -> bool:
     # whether we're drawing any top icons currently
     return bool(self._set_speed_alpha > 1e-2)
@@ -141,6 +149,7 @@ class HudRenderer(Widget):
   def _update_state(self) -> None:
     """Update HUD state based on car state and controls state."""
     sm = ui_state.sm
+    self._osm_e2e.update()  # dp
     personality = str(sm['selfdriveState'].personality) if ui_state.received_since_started("selfdriveState") else ''
     if self._personality and personality != self._personality:
       self._set_speed_changed_time = rl.get_time()
@@ -184,6 +193,11 @@ class HudRenderer(Widget):
 
     self._draw_model_source(rect)
 
+    # dp - left middle, clear of the chestnut icon below. Gives way to alerts, and to the set speed / personality
+    if self._can_draw_top_icons:
+      self._osm_e2e.draw_one_line(rect.x + 14 + self._osm_e2e_inset, rect.y + 46, rect.y + rect.height - 46, 28,
+                                  1 - self._set_speed_alpha if self.is_cruise_set else 1.0)
+
   def render_steering_wheel(self, rect: rl.Rectangle) -> None:
     """Draw the steering wheel centered at the bottom of rect, after render() has updated state."""
     self._draw_steering_wheel(rect)
@@ -225,6 +239,11 @@ class HudRenderer(Widget):
     pos_y = int(rect.y + rect.height - 10 - wheel_txt.height / 2)
     # ease between the live angle and rest on ignition changes; carState keeps its last angle once stopped
     rotation = -ui_state.sm['carState'].steeringAngleDeg * self._wheel_angle_filter.update(ui_state.started and ui_state.received_since_started('carState'))
+
+    # dp - OSM is requesting E2E: experimental icon instead of the wheel, except while the wheel is warning
+    if self._osm_e2e.e2e and critical < 1e-2:
+      rl.draw_texture_ex(self._txt_exp, rl.Vector2(pos_x - self._txt_exp.width / 2, pos_y - self._txt_exp.height / 2), 0.0, 1.0, rl.WHITE)
+      return
 
     # dp - ALKA: keep the wheel bright (not dimmed) when ALKA is steering while disengaged
     dim = 0.0 if ui_state.dp_alka_active else self._status.weight(UIStatus.DISENGAGED)
