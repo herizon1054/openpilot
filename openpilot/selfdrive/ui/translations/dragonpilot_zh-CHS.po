@@ -1225,7 +1225,7 @@ msgstr "路口"
 
 #: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
 msgid "Rail Crossing"
-msgstr "铁道口"
+msgstr "铁路道口"
 
 #: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
 msgid "Camera"
