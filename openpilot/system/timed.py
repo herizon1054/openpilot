@@ -16,7 +16,9 @@ from openpilot.system.ubloxd import phone_assist
 
 
 # dp - plain HTTP on purpose: with a wrong clock, HTTPS certificates look expired
-TIME_HOSTS = ("github.com", "captive.apple.com", "www.msftconnecttest.com")
+# some are blocked in China, or answer slowly elsewhere: any two that agree will do
+TIME_HOSTS = ("www.msftconnecttest.com", "cp.cloudflare.com", "www.google.com", "www.baidu.com", "connectivitycheck.gstatic.com")
+NET_AGREE_S = 3.
 NET_RETRY_S = 15.
 CLOCK_ERROR_S = 30.
 
@@ -34,19 +36,34 @@ def set_time(new_time):
     cloudlog.exception("timed.failed_setting_time")
 
 
+def server_time(host: str) -> tuple[datetime.datetime, float]:
+  """(the Date header of a web server (UTC, naive), time.monotonic() when it was made)"""
+  conn = http.client.HTTPConnection(host, timeout=4)
+  try:
+    conn.request("HEAD", "/")
+    r = conn.getresponse()
+    now = time.monotonic()
+    t = parsedate_to_datetime(r.getheader("Date") or "").astimezone(datetime.UTC).replace(tzinfo=None)
+    # answered from a cache: Date is when it was stored, Age how long ago that was
+    return t, now - float(r.getheader("Age") or 0)
+  finally:
+    conn.close()
+
+
 def get_net_time(hosts=TIME_HOSTS) -> datetime.datetime | None:
-  """The Date header of a web server (UTC, naive), for networks where NTP is blocked or slow."""
+  """The time according to two web servers that agree (UTC, naive), for networks where NTP is blocked or slow.
+  One isn't enough: caches can answer with an old Date (captive.apple.com was 24.5 hours behind)."""
+  boots: list[datetime.datetime] = []   # when time.monotonic() was 0, according to each server
   for host in hosts:
-    conn = http.client.HTTPConnection(host, timeout=4)
     try:
-      conn.request("HEAD", "/")
-      t = parsedate_to_datetime(conn.getresponse().getheader("Date") or "").astimezone(datetime.UTC).replace(tzinfo=None)
+      t, at = server_time(host)
       if min_date() < t < MAX_DATE:
-        return t
-    except (OSError, ValueError, http.client.HTTPException):
+        boot = t - datetime.timedelta(seconds=at)
+        if any(abs((boot - b).total_seconds()) < NET_AGREE_S for b in boots):
+          return boot + datetime.timedelta(seconds=time.monotonic())
+        boots.append(boot)
+    except (OSError, ValueError, OverflowError, http.client.HTTPException):
       pass
-    finally:
-      conn.close()
   return None
 
 
@@ -97,7 +114,7 @@ def main() -> NoReturn:
     - getting the current time from GPS
     - publishing the time in the logs
 
-    AGNOS will also use NTP to update the time. dp - if that takes long, a web server's time is used.
+    AGNOS will also use NTP to update the time. dp - if that takes long, the time of two web servers is used.
   """
 
   params = Params()

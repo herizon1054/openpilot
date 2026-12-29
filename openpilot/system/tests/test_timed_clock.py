@@ -47,11 +47,14 @@ class TestTimedClock(unittest.TestCase):
     c = timed.ClockCheck(params)   # confirmed before timed started: unknown
     assert c.done
 
-  def _server(self, date):
+  def _server(self, date, age=None):
     class H(BaseHTTPRequestHandler):
       def do_HEAD(self):
         self.send_response_only(301)
-        self.send_header("Date", date)
+        if date is not None:
+          self.send_header("Date", date)
+        if age is not None:
+          self.send_header("Age", age)
         self.end_headers()
       def log_message(self, *a):
         pass
@@ -62,10 +65,16 @@ class TestTimedClock(unittest.TestCase):
     return f"127.0.0.1:{s.server_port}"
 
   def test_net_time(self):
-    good, old, bad = (self._server(d) for d in ("Tue, 29 Dec 2026 16:02:49 GMT", "Thu, 01 Jan 1970 00:00:00 GMT", "x"))
+    good, good2, old, bad, none = (self._server(d) for d in (
+      "Tue, 29 Dec 2026 16:02:49 GMT", "Tue, 29 Dec 2026 16:02:50 GMT", "Thu, 01 Jan 1970 00:00:00 GMT", "x", None))
+    stale = self._server("Mon, 28 Dec 2026 15:35:23 GMT")            # captive.apple.com, 2026-12-30
+    cached = self._server("Mon, 28 Dec 2026 16:02:49 GMT", 86400)    # says how old it is
     with mock.patch.object(timed, "min_date", lambda: time_helpers.MIN_DATE):
-      assert timed.get_net_time(("127.0.0.1:9", old, bad, good)) == datetime.datetime(2026, 12, 29, 16, 2, 49)
-      assert timed.get_net_time((old, bad)) is None
+      for hosts in (("127.0.0.1:9", none, old, bad, stale, good, good2), (good, stale, good2), (stale, good2, cached)):
+        t = timed.get_net_time(hosts)
+        assert abs((t - datetime.datetime(2026, 12, 29, 16, 2, 49)).total_seconds()) < 2.5, (hosts, t)
+      for hosts in ((good,), (stale,), (stale, good), (old, old, bad, bad), (none, none)):   # nothing confirms it
+        assert timed.get_net_time(hosts) is None
 
   def test_net_time_thread(self):
     t = datetime.datetime(2026, 12, 29)
