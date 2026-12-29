@@ -1,42 +1,75 @@
-import threading
+import struct
 import time
 import unittest
+from datetime import datetime, timedelta, UTC
 from unittest import mock
 
-from openpilot.system.ubloxd import pigeond
+from openpilot.system.ubloxd import agps, pigeond
+
+
+def eph(sv: int, toe: datetime) -> bytes:
+  sow = int((toe - agps.GPS_EPOCH).total_seconds() % agps.WEEK_S)
+  return pigeond.add_ubx_checksum(agps.MGA_GPS_EPH + struct.pack("<BBB37xH26x", 1, 0, sv, sow // 16))
 
 
 class TestPigeondAssist(unittest.TestCase):
-  def test_assist_available(self):
-    for params, expected in (({}, False), ({"DongleId": "UnregisteredDevice"}, False), ({"DongleId": "0123456789abcdef"}, True),
-                             ({"DongleId": "UnregisteredDevice", "AssistNowToken": "x"}, True)):
-      with self.subTest(params):
-        assert pigeond.assist_available(params) is expected
-
   def test_needs_reinit(self):
     ubx = b"\xb5\x62\x01\x07\x00\x00\x08\x19"
     assert pigeond.needs_reinit(b"\x00" * 20)               # lost its config, wrong baudrate
     assert not pigeond.needs_reinit(ubx)
     assert not pigeond.needs_reinit(b"\x00\x01\x02" + ubx)  # tty buffer overflowed, starts in the middle of a message
 
-  def _run(self, chunks, dongle_id):
+  def _run(self, chunks, assist=()):
     pigeon = mock.Mock()
     pigeon.receive.side_effect = lambda: chunks.pop(0) if chunks else b""
-    params = mock.Mock()
-    params.get.side_effect = {"DongleId": dongle_id}.get
-    download = threading.Event()
     sleep = time.sleep
-    with mock.patch.multiple(pigeond, TTYPigeon=lambda: pigeon, Params=lambda: params, system_time_valid=lambda: True,
-                             get_assistnow_messages=lambda: download.set() or [], send_time=mock.Mock()), \
+    with mock.patch.multiple(pigeond, TTYPigeon=lambda: pigeon, system_time_valid=lambda: True, send_time=mock.Mock()), \
+         mock.patch.object(pigeond.agps, "download", side_effect=[list(assist)] if assist else SystemExit), \
          mock.patch.object(pigeond, "init") as init, mock.patch.object(pigeond.messaging, "SubMaster") as sm, \
          mock.patch.object(pigeond.messaging, "PubMaster") as pm, mock.patch.object(pigeond.time, "sleep", lambda s: sleep(min(s, 0.01))):
       sm.return_value.__getitem__.return_value.networkType = "wifi"
       pigeond.run_receiving(duration=0.3)
-      return init.call_count, pm.return_value.send.call_count, download.is_set()
+      return init.call_count, pm.return_value.send.call_count, [c.args[0] for c in pigeon.send_with_ack.call_args_list]
 
   def test_overflow_does_not_restart_the_gps(self):
-    assert self._run([b"\x00\x01\xb5\x62" + bytes(50)], "UnregisteredDevice") == (1, 1, False)
-    assert self._run([bytes(50)], "0123456789abcdef") == (2, 0, True)
+    assert self._run([b"\x00\x01\xb5\x62" + bytes(50)]) == (1, 1, [])
+    assert self._run([bytes(50)]) == (2, 0, [])
+
+  def test_assist_is_sent_once(self):
+    now = datetime.now(UTC)
+    fresh, old = eph(5, now), eph(6, now - timedelta(hours=3))
+    assert self._run([], [fresh, old])[2] == [fresh]
+
+
+class TestAgps(unittest.TestCase):
+  def test_split_and_usable(self):
+    now = datetime(2026, 12, 27, 0, 30, tzinfo=UTC)   # just after the GPS week rollover
+    ok, before, old = eph(1, now), eph(2, now - timedelta(hours=1)), eph(3, now - timedelta(hours=5))
+    ini = pigeond.add_ubx_checksum(b"\xb5\x62\x13\x40\x18\x00" + bytes(24))
+    broken = ok[:-1] + bytes([ok[-1] ^ 1])
+    msgs = agps.split_messages(b"noise" + ok + broken + ini + before + old + ok[:20])
+    assert msgs == [ok, ini, before, old]
+    assert agps.usable(msgs, now) == [ok, before]
+    assert agps.split_messages(b"<html>Not Found</html>") == []
+
+  def test_sources(self):
+    now = datetime.now(UTC)
+    public, comma = eph(1, now), eph(2, now)
+    for params, comma_result, expected, asked in (
+      ({}, comma, public, False),
+      ({"DongleId": "UnregisteredDevice"}, comma, public, False),   # never bother comma
+      ({"DongleId": "0123456789abcdef"}, comma, comma, True),
+      ({"DongleId": "0123456789abcdef"}, OSError(), public, True),
+      ({"DongleId": "0123456789abcdef"}, b"", public, True),
+    ):
+      with self.subTest(params, comma=comma_result), mock.patch.object(agps, "Params") as p, \
+           mock.patch.object(agps, "from_comma", side_effect=[comma_result]) as c, mock.patch.object(agps, "from_public", return_value=public):
+        p.return_value.get.side_effect = params.get
+        assert agps.fetch() == expected
+        assert c.called is asked
+    with mock.patch.object(agps, "Params") as p, mock.patch.object(agps, "from_public", side_effect=OSError()):
+      p.return_value.get.return_value = None
+      assert agps.fetch() == b""
 
 
 if __name__ == "__main__":
