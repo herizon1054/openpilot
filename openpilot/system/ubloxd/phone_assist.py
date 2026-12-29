@@ -22,7 +22,6 @@ from openpilot.system.ubloxd import agps
 TIME_FILE = Path("/dev/shm/dp_phone_time")
 AGPS_FILE = Path("/dev/shm/dp_phone_agps")
 MAX_BYTES = 16 * 1024
-ENOUGH_SATS = 8
 
 
 def _write(path: Path, data: bytes) -> None:
@@ -58,7 +57,7 @@ def _now() -> datetime:
 
 def status() -> dict:
   source = time_source()
-  return {"time": source, "need_time": source == "", "need_agps": len(ephemeris(_now())) < ENOUGH_SATS}
+  return {"time": source, "need_time": source == "", "need_agps": len(ephemeris(_now())) < agps.ENOUGH_SATS}
 
 
 def handle(payload) -> tuple[int, dict]:

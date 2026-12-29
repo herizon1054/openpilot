@@ -324,11 +324,13 @@ def run_receiving(duration: int = 0):
         continue  # dp - with a wrong time all of it looks expired; timed is getting the right one
       if not time_usable():
         continue
-      if msgs := phone_assist.ephemeris(datetime.now(UTC)):   # dp - opview brought it along
+      online = sm['deviceState'].networkType != log.DeviceState.NetworkType.none
+      msgs = phone_assist.ephemeris(datetime.now(UTC))   # dp - opview brought it along
+      if len(msgs) >= (agps.ENOUGH_SATS if online else 1):   # when almost expired, get better ones if possible
         cloudlog.warning(f"AGPS: {len(msgs)} messages from the phone")
         assist_messages = msgs
         break
-      if time.monotonic() >= next_download and sm['deviceState'].networkType != log.DeviceState.NetworkType.none:
+      if time.monotonic() >= next_download and online:
         try:
           assist_messages = agps.download()  # dp - in its own process, see agps.py
         except Exception:
