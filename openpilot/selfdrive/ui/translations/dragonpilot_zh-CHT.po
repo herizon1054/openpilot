@@ -975,8 +975,8 @@ msgid "+ E2E Switch Distance"
 msgstr "+ E2E 切換距離"
 
 #: dragonpilot/settings/min-feat.lon.osm-e2e.py
-msgid "How far before a traffic light e2e takes over. At 50 km/h: Short about 90 m, Medium about 105 m, Long about 110 m; at 70 km/h: about 110 m, 120 m, 210 m. Applied live."
-msgstr "在號誌前多遠切到 e2e。時速 50 公里：短約 90 公尺、中約 105 公尺、長約 110 公尺；時速 70 公里：約 110、120、210 公尺。立即生效。"
+msgid "How far before a traffic light e2e takes over. At 50 km/h: Short about 75 m, Medium about 90 m, Long about 95 m; at 70 km/h: about 110 m, 120 m, 190 m. Applied live."
+msgstr "在號誌前多遠切到 e2e。時速 50 公里：短約 75 公尺、中約 90 公尺、長約 95 公尺；時速 70 公里：約 110、120、190 公尺。立即生效。"
 
 #: dragonpilot/settings/min-feat.lon.osm-e2e.py
 msgid "Short"
