@@ -28,6 +28,10 @@ UBLOX_ASSIST_ACK = b"\xb5\x62\x13\x60\x08\x00"
 
 ASSIST_RETRY_S = 60.  # dp - after a failed AssistNow download
 
+CFG_GNSS = b"\xB5\x62\x06\x3E"
+GNSS_ID_GALILEO = 2
+galileo_failed = False
+
 
 def needs_reinit(dat: bytes) -> bool:
   """The ublox lost its config (wrong baudrate). dp - only if there is no UBX message in there either: after the tty buffer
@@ -201,6 +205,52 @@ def send_position(pigeon: TTYPigeon) -> None:
   pigeon.send_with_ack(msg, ack=UBLOX_ASSIST_ACK)
 
 
+def galileo_enabled(pigeon: TTYPigeon, timeout: float = 0.5) -> bool | None:
+  """dp - from UBX-CFG-GNSS. None: no answer, or a chip that doesn't list Galileo"""
+  pigeon.send(add_ubx_checksum(CFG_GNSS + b"\x00\x00"))
+  dat = b''
+  st = time.monotonic()
+  while time.monotonic() - st < timeout:
+    dat += pigeon.receive()
+    i = dat.find(CFG_GNSS)
+    if i >= 0 and len(dat) >= i + 6 and len(dat) >= (end := i + 6 + struct.unpack_from("<H", dat, i + 4)[0]) + 2:
+      # header of 4 bytes, then per GNSS: id, reserved channels, max channels, -, flags (u32, bit 0 = enabled)
+      return next((bool(dat[b + 4] & 1) for b in range(i + 10, end - 7, 8) if dat[b] == GNSS_ID_GALILEO), None)
+    time.sleep(0.001)
+  return None
+
+
+def enable_galileo(pigeon: TTYPigeon) -> None:
+  """dp - comma three: more satellites. Off by default in the u-blox M8, openpilot doesn't set it.
+  Per u-blox (UBX-21004937): wait 0.5 s after the ACK, then a hardware reset. That drops what isn't saved, so save it in the
+  battery backed RAM first (not the ports: init_baudrate sets those). Whatever goes wrong, GPS + GLONASS go on as before."""
+  global galileo_failed
+  if galileo_failed or HARDWARE.get_device_type() != "tici":
+    return
+  galileo_failed = True   # until it works: don't lose time with it in every re-init
+  try:
+    if (enabled := galileo_enabled(pigeon)) is not False:
+      galileo_failed = not enabled
+      cloudlog.warning("Galileo is on" if enabled else "Galileo not supported")
+      return
+    # one block: Galileo, 4 channels reserved, 8 at most (the chip's defaults), signal E1, enable
+    pigeon.send(add_ubx_checksum(CFG_GNSS + struct.pack("<HBBBBBBBBI", 12, 0, 0, 0xFF, 1, GNSS_ID_GALILEO, 4, 8, 0, 0x01010001)))
+    if not pigeon.wait_for_ack():
+      return
+    time.sleep(0.5)
+    # UBX-CFG-CFG: save everything but the ports and messages, in the battery backed RAM only
+    pigeon.send_with_ack(add_ubx_checksum(b"\xB5\x62\x06\x09" + struct.pack("<HIIIB", 13, 0, 0x1F18, 0, 0x01)))
+    # UBX-CFG-RST: keep all the data (hot start), hardware reset. Has no ACK
+    pigeon.send(add_ubx_checksum(b"\xB5\x62\x06\x04\x04\x00\x00\x00\x00\x00"))
+    time.sleep(1.0)
+    init_baudrate(pigeon)
+    galileo_failed = not galileo_enabled(pigeon)
+    cloudlog.warning("Galileo is still off after the reset" if galileo_failed else "Galileo turned on")
+  except Exception:
+    cloudlog.exception("failed to turn on Galileo")
+    init_baudrate(pigeon)
+
+
 def init_pigeon(pigeon: TTYPigeon) -> bool:
   # try initializing a few times
   for _ in range(10):
@@ -297,6 +347,7 @@ def init(pigeon: TTYPigeon) -> None:
   time.sleep(1.0)
 
   init_baudrate(pigeon)
+  enable_galileo(pigeon)
   init_pigeon(pigeon)
 
   send_time_and_position(pigeon)
