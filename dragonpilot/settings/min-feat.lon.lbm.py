@@ -12,5 +12,6 @@ ITEMS = [
     "param_type": "BOOL",
     "default": "0",
     "lon_param": True,
+    "open_page": "OSM/E2E",
   },
 ]

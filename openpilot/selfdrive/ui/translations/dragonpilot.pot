@@ -989,10 +989,6 @@ msgstr ""
 msgid "Off (alert only): shows an alert before each speed camera, never switches to e2e.<br>+5 / +10 / +15: also switches to e2e when faster than the camera's limit by this many km/h, until the camera is passed. Average speed zones: while over it inside the zone.<br>e2e does not know the limit, so check your speed and lower the set speed yourself. Applied live."
 msgstr ""
 
-#: dragonpilot/selfdrive/ui/lib/section_header.py
-msgid "OSM Dynamic Switch"
-msgstr ""
-
 #: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
 msgid "Map Update"
 msgstr ""
@@ -1034,5 +1030,5 @@ msgid "Update failed"
 msgstr ""
 
 #: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
-msgid "Switch to e2e ahead of traffic lights"
+msgid "Back"
 msgstr ""

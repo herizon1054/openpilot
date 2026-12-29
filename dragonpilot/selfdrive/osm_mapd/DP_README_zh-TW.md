@@ -26,7 +26,7 @@ comma GPS + 慣導 → gps_ins_fuser → gpsLocationIns → osm_mapd（Go）→ 
 
 ## 設定
 
-設定側邊欄的「OSM」頁（裝置在 DP 下面，dashy 也有）：
+「縱向混合模式 (LBM)」開關旁邊的「OSM/E2E」按鈕，點下去跳到設定頁（裝置和 dashy 都有）：
 
 - 動態 E2E（OSM）、E2E 切換距離、沒標號誌的路口也切、測速照相切換 E2E（只有繁體中文）
 - 圖資：檢查更新、各地區下載／刪除、刪除全部。繁體只有台灣，簡體只有中國各省，其他語言兩邊都有
@@ -36,9 +36,9 @@ comma GPS + 慣導 → gps_ins_fuser → gpsLocationIns → osm_mapd（Go）→ 
 
 | 檔案 | 內容 |
 |---|---|
-| `dragonpilot/settings/min-feat.lon.osm-e2e.py` | 設定項目，分類是 `"OSM"`，不列在 DP 頁 |
-| `dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py` | 裝置的 OSM 頁（沿用 DP 頁的畫法） |
-| `dragonpilot/dashy/web/dist/js/osm_panel.js` | dashy OSM 頁的圖資清單，手寫附加檔。dashy-web 重新部署 `dist` 時要保留這個檔和 `index.html` 載入它的那一行 |
+| `dragonpilot/settings/min-feat.lon.osm-e2e.py` | 設定項目，分類是 `"OSM/E2E"`，有自己的頁面 |
+| `dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py` | 裝置的 OSM/E2E 頁與按鈕（沿用 DP 頁的畫法） |
+| `dragonpilot/dashy/web/dist/js/osm_panel.js` | dashy 的 OSM/E2E 按鈕與圖資清單，手寫附加檔。dashy-web 重新部署 `dist` 時要保留這個檔和 `index.html` 載入它的那一行 |
 | `dragonpilot/selfdrive/osm_mapd/panel.py` | 兩邊共用的圖資狀態文字與動作 |
 
 ## 重新編譯執行檔

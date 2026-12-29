@@ -8,7 +8,7 @@ dp1.0_crazy 版（原版：Candy0707/osm_mapd 8462164），和原版的差異：
 3. Go 程式或橋接出錯時等 5 秒重來（manager 不會重啟結束的程式）；launcher 被強制結束時 Go 程式跟著結束。
 4. 圖資下載 / 更新 / 刪除改由 osm_data.py 在背景執行緒做（原版由 Go 程式在比對的同一個執行緒下載，會卡住比對），
    Go 程式加 --no-update，只負責偵測檔案變動後重新載入。
-5. 圖資狀態寫到 OsmMapdRegionStatus / OsmMapdStatus，裝置和 dashy 的 OSM 頁讀這兩個（panel.py）。
+5. 圖資狀態寫到 OsmMapdRegionStatus / OsmMapdStatus，裝置和 dashy 的 OSM/E2E 頁讀這兩個（panel.py）。
 6. 沒有新的 GPS 時不重複發佈舊資料。
 
 Author: Candy

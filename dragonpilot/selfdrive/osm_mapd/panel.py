@@ -1,4 +1,4 @@
-"""「OSM」設定頁的圖資部分：裝置（osm_panel.py）和 dashy（/api/osm）共用的狀態文字與動作。
+"""「OSM/E2E」設定頁的圖資部分：裝置（osm_panel.py）和 dashy（/api/osm）共用的狀態文字與動作。
 
 這裡只讀寫參數；實際下載 / 更新 / 刪除由 osm_mapd_launcher（osm_data.py）執行。
 """

@@ -53,7 +53,7 @@ SECTION_ORDER = [
   "Longitudinal",
   "UI",
   "Device",
-  "OSM",  # own page in the device settings sidebar (osm_panel.py), not part of the DP page
+  "OSM/E2E",  # own page, opened with the button next to LBM
   # Upstream openpilot toggle mirrors (dashy-only, gated by `condition: "DASHY"`).
   "Openpilot",
   "Developer",
@@ -88,6 +88,8 @@ _KNOWN_ITEM_KEYS = _UI_REQUIRED_KEYS | {
   # text_input_item: text field that POSTs typed value to the named action endpoint.
   # action_item: button that POSTs to the named action endpoint with no payload.
   "action",
+  # Toggle with an extra button that opens the page of another section (osm_panel.py, js/osm_panel.js).
+  "open_page",
   # Param-storage fields (consumed by generate_settings.py, ignored by UI)
   "flags", "param_type",
   # Exposes this param to a consumer, via a table generate_dp_params.py writes at

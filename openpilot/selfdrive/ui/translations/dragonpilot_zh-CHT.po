@@ -1029,10 +1029,6 @@ msgstr "+15"
 msgid "Off (alert only): shows an alert before each speed camera, never switches to e2e.<br>+5 / +10 / +15: also switches to e2e when faster than the camera's limit by this many km/h, until the camera is passed. Average speed zones: while over it inside the zone.<br>e2e does not know the limit, so check your speed and lower the set speed yourself. Applied live."
 msgstr "關閉（僅警告）：每支測速照相前顯示警示，不切 e2e。<br>+5／+10／+15：車速超過測速點速限這麼多公里時，另外切到 e2e，通過測速點後交回；區間測速則是在區間內超速時切。<br>e2e 不知道速限是多少，請自己確認車速並調低設定車速。立即生效。"
 
-#: dragonpilot/selfdrive/ui/lib/section_header.py
-msgid "OSM Dynamic Switch"
-msgstr "OSM 動態切換"
-
 #: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
 msgid "Map Update"
 msgstr "圖資更新"
@@ -1074,5 +1070,5 @@ msgid "Update failed"
 msgstr "更新失敗"
 
 #: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
-msgid "Switch to e2e ahead of traffic lights"
-msgstr "在號誌前切到 e2e"
+msgid "Back"
+msgstr "返回"

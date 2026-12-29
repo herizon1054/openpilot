@@ -33,7 +33,7 @@ from dragonpilot.selfdrive.controls.lib.lon_mode import ALPHA_PARAM
 LITE = os.getenv("LITE") is not None
 MICI = HARDWARE.get_device_type() == "mici"
 
-OSM_SECTION = "OSM"  # shown on its own settings page, see osm_panel.py
+OSM_SECTION = "OSM/E2E"  # own page, opened with the button next to LBM, see osm_panel.py
 
 
 class DragonpilotLayout(Widget):
@@ -250,7 +250,11 @@ class DragonpilotLayout(Widget):
           args["max_val"] = to_mph(args["max_val"])
         args["suffix"] = tr(" mph")
 
-    widget = factory(**args)
+    if setting.get("open_page") == OSM_SECTION:
+      from dragonpilot.selfdrive.ui.layouts.settings.osm_panel import open_osm_page, toggle_with_button_item  # subclasses this layout
+      widget = toggle_with_button_item(OSM_SECTION, open_osm_page, **args)
+    else:
+      widget = factory(**args)
     self._toggles[key] = widget
     if param_name:
       self._toggle_metadata[key] = {
