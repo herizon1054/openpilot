@@ -38,7 +38,7 @@ def urls(now: datetime) -> list[str]:
     out += [f"https://igs.bkg.bund.de/root_ftp/IGS/BRDC/{y}/{d}/BRDC00WRD_{k}_{y}{d}0000_01D_MN.rnx.gz" for k in "SR"]
   for day in (now, now - timedelta(days=1)):
     y, d, yy = day.strftime("%Y"), day.strftime("%j"), day.strftime("%y")
-    out += [f"{b}/rinex/{y}/{d}/brdc{d}0.{yy}n.gz" for b in ("https://noaa-cors-pds.s3.amazonaws.com", "https://geodesy.noaa.gov/corsdata")]
+    out.append(f"https://noaa-cors-pds.s3.amazonaws.com/rinex/{y}/{d}/brdc{d}0.{yy}n.gz")
   return out
 
 
