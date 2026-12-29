@@ -23,7 +23,8 @@ class TestPigeondAssist(unittest.TestCase):
     pigeon = mock.Mock()
     pigeon.receive.side_effect = lambda: chunks.pop(0) if chunks else b""
     sleep = time.sleep
-    with mock.patch.multiple(pigeond, TTYPigeon=lambda: pigeon, system_time_valid=lambda: True, send_time=mock.Mock()), \
+    with mock.patch.multiple(pigeond, TTYPigeon=lambda: pigeon, system_time_valid=lambda: True, time_source=lambda: "gps",
+                             time_usable=lambda: True, send_time=mock.Mock()), \
          mock.patch.object(pigeond.agps, "download", side_effect=[list(assist)] if assist else SystemExit), \
          mock.patch.object(pigeond, "init") as init, mock.patch.object(pigeond.messaging, "SubMaster") as sm, \
          mock.patch.object(pigeond.messaging, "PubMaster") as pm, mock.patch.object(pigeond.time, "sleep", lambda s: sleep(min(s, 0.01))):
@@ -39,6 +40,24 @@ class TestPigeondAssist(unittest.TestCase):
     now = datetime.now(UTC)
     fresh, old = eph(5, now), eph(6, now - timedelta(hours=3))
     assert self._run([], [fresh, old])[2] == [fresh]
+
+
+class TestClock(unittest.TestCase):
+  def test_time_usable(self):
+    for valid, source, unreliable, expected in ((True, "", False, True), (True, "", True, False), (True, "ntp", True, True), (False, "ntp", False, False)):
+      with self.subTest(valid=valid, source=source, unreliable=unreliable), \
+           mock.patch.multiple(pigeond, system_time_valid=lambda v=valid: v, time_source=lambda s=source: s, Params=mock.DEFAULT) as m:
+        m["Params"].return_value.get_bool.return_value = unreliable
+        assert pigeond.time_usable() is expected
+
+  def test_action(self):
+    for sent, off, source, expected in ((None, 100, "", ""), (None, 100, "net", "send"), (100, 5000, "ntp", "restart"), (100, 101, "ntp", ""),
+                                        (100, 5000, "gps", ""), (100, 5000, "", "")):
+      with self.subTest(sent=sent, off=off, source=source), mock.patch.multiple(pigeond, time_source=lambda s=source: s, time_usable=lambda: True):
+        w = pigeond.ClockWatch()
+        w.sent, w.offset = sent, lambda o=off: o
+        assert w.action() == expected
+        assert w.action() == ""   # once a second
 
 
 class TestAgps(unittest.TestCase):

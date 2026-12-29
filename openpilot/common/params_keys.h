@@ -197,6 +197,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"dp_toyota_tss2_smooth", {PERSISTENT, BOOL, "0"}},
     // dp - osm_mapd / gps_ins_fuser (names from Candy0707/openpilot Candy-OSM; the Go binary reads and writes these files directly)
     {"GpsInsLiveParams", {PERSISTENT, JSON}},
+    {"ClockUnreliable", {PERSISTENT, BOOL, "0"}},  // dp - timed: the clock was wrong at boot (no RTC battery)
     {"MapdVersion", {PERSISTENT, STRING}},
     {"Mapd_ClearCache", {CLEAR_ON_MANAGER_START, BOOL}},
     {"OsmDbUpdatesCheck", {CLEAR_ON_MANAGER_START, BOOL}},
