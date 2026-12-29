@@ -32,6 +32,7 @@ from typing import Any
 import openpilot.cereal.messaging as messaging
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
+from dragonpilot.selfdrive.gpsd import gps_status
 from dragonpilot.selfdrive.osm_mapd.osm_data import DATA_DIR, RegionData
 from dragonpilot.selfdrive.osm_mapd.regions import ALL, param_of
 
@@ -72,16 +73,14 @@ class StatusWriter:
   def __init__(self, params: Params, data: RegionData):
     self.params = params
     self.data = data
-    self.no_gps = False
     self._written: dict[str, dict] = {}
 
-  def update(self, onroad: bool, has_fix: bool) -> None:
+  def update(self, onroad: bool) -> None:
     self.data.onroad = onroad
-    self.no_gps = onroad and not has_fix
 
   def write(self) -> None:
     for key, value in (("OsmMapdRegionStatus", self.data.status()),
-                       ("OsmMapdStatus", {"check": self.data.check, "no_gps": self.no_gps})):
+                       ("OsmMapdStatus", {"check": self.data.check})):
       if value != self._written.get(key):
         self.params.put(key, value)
         self._written[key] = value
@@ -247,7 +246,7 @@ def run_once(params: Params, status: StatusWriter) -> None:
       elif was_valid and (sm.updated[gps_service] or not onroad):
         was_valid = False
         publish_live_map_data_sp(pm, {}, valid=False)
-      status.update(onroad, bool(sm[gps_service].hasFix))
+      status.update(onroad)
   finally:
     if sock is not None:
       sock.close()
@@ -303,6 +302,7 @@ def main() -> None:
     status.write()
     time.sleep(1.0)
   threading.Thread(target=status.run, name="osm_status", daemon=True).start()
+  threading.Thread(target=gps_status.run, name="gps_status", daemon=True).start()
   data.start()   # 和 Go 程式無關，Go 出錯時照樣能下載 / 刪除
   while True:
     try:

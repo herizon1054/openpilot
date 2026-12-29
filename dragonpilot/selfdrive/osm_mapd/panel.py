@@ -4,6 +4,7 @@
 """
 from typing import NamedTuple
 
+from dragonpilot.selfdrive.gpsd import gps_status
 from dragonpilot.selfdrive.osm_mapd.osm_data import CHECK_PARAM, installed_regions
 from dragonpilot.selfdrive.osm_mapd.regions import name_of, param_of, visible
 from dragonpilot.system.ui.lib.multilang import tr
@@ -32,7 +33,7 @@ class MapState:
     # 功能關著時下載程式不跑、狀態參數可能是空的：直接看已安裝的檔案
     self.status = read("OsmMapdRegionStatus") if self.enabled else installed_regions()
     s = read("OsmMapdStatus")
-    self.no_gps = bool(s.get("no_gps"))
+    self.gps = gps_status.read()
     self.check = "checking" if params.get_bool(CHECK_PARAM) else str(s.get("check", ""))
 
   def _installed(self, region: str) -> bool:
@@ -70,10 +71,17 @@ class MapState:
     return {"checking": tr("Checking"), "latest": tr("Up to date"), "updated": tr("Updated"), "failed": tr("Update failed")}.get(self.check, "")
 
   @property
+  def gps_text(self) -> str:
+    if not self.enabled:
+      return tr("Turn on Dynamic E2E first")
+    text = {"searching": tr("Locating, {} satellites found"), "failed": tr("Not located, still trying, {} satellites found"),
+            "fixed": tr("Located, {} satellites, within {} m"), "off_fixed": tr("Located, GPS off until driving"),
+            "off_failed": tr("Not located, tries again when driving")}.get(self.gps.get("state", ""), tr("Starts when driving"))
+    return text.format(self.gps.get("sats", 0), self.gps.get("acc", 0))
+
+  @property
   def hint(self) -> str:
-    if not self.lbm:
-      return tr("Turn on LBM first")
-    return tr("No GPS") if self.no_gps else ""
+    return "" if self.lbm else tr("Turn on LBM first")
 
 
 def set_region(params, region: str, on: bool) -> None:

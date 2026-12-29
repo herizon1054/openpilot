@@ -17,7 +17,7 @@ from openpilot.system.ui.widgets import DialogResult, Widget
 from openpilot.system.ui.widgets.button import Button, ButtonStyle
 from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog
 from openpilot.system.ui.widgets.label import gui_label
-from openpilot.system.ui.widgets.list_view import ListItem, ToggleAction, button_item
+from openpilot.system.ui.widgets.list_view import ListItem, ToggleAction, button_item, text_item
 from openpilot.system.ui.widgets.scroller_tici import LINE_COLOR, LINE_PADDING, Scroller
 from openpilot.system.ui.widgets.toggle import WIDTH as TOGGLE_WIDTH
 
@@ -89,6 +89,7 @@ class OsmLayout(DragonpilotLayout):
     check = button_item(lambda: tr("Map Update"), lambda: tr("Check"), lambda: tr("Checked automatically once a day. New versions are only installed while parked."),
                         callback=self._on_check, enabled=lambda: self._map.can_check)
     check.action_item.set_value(lambda: self._map.check_text)
+    self._toggles["txt_gps"] = text_item(lambda: tr("GPS Status"), lambda: self._map.gps_text, lambda: tr("Also locates for up to 10 minutes after starting up or parking, and turns the GPS off once located."))
     self._toggles["title_map"] = SectionHeader("OSM Map")
     self._toggles["btn_check"] = check
     for region in self._map.regions:
