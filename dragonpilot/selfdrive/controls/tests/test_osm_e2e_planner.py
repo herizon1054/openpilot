@@ -36,6 +36,7 @@ class FakeSM(dict):
     m.action.desiredAcceleration = accel_e2e
     m.meta.init('disengagePredictions').brakePressProbs = [0.0] * 5
     self.target_m = target_m
+    self.curve = None
 
   def tick(self, mono):
     self.logMonoTime['modelV2'] = self.logMonoTime['liveMapDataSP'] = mono
@@ -43,16 +44,20 @@ class FakeSM(dict):
     e.matched, e.fused, e.horizontalStd = True, True, 1.0
     if self.target_m is not None:
       e.targets = [{'id': 7, 'distance': self.target_m, 'kind': 'signal'}]
+    if self.curve:
+      e.curves = [{'distance': self.curve[0], 'curvature': self.curve[1]}]
 
   def all_checks(self):
     return True
 
 
-def run(target_m, osm=True, lbm=True):
+def run(target_m, osm=True, lbm=True, curve=None, curve_mode=0):
   CP = car.CarParams.new_message(openpilotLongitudinalControl=True, longitudinalActuatorDelay=0.2)
   sm = FakeSM(target_m)
+  sm.curve = curve
   with mock.patch.dict(lp.DP_LON, {k: False for k in lp.DP_LON} | {'dp_lon_osm_e2e': osm, 'dp_lon_lbm': lbm}):
     p = lp.LongitudinalPlanner(CP, init_v=V)
+    p._ts_params = mock.Mock(get=lambda k, **kw: curve_mode if k == 'dp_lon_osm_e2e_curve' else 1, get_bool=lambda k: False)
     mono = time.monotonic_ns()
     for _ in range(20):
       mono += 50_000_000
@@ -72,6 +77,16 @@ class TestPlanner(unittest.TestCase):
     self.assertTrue(ext.osmE2e.active)
     self.assertEqual(ext.osmE2e.reason, 'on')
     self.assertAlmostEqual(ext.osmE2e.targetM, 60.0, delta=1.0)
+
+  def test_sharp_curve_is_pure_e2e(self):
+    # 50 km/h、半徑 50 m = 0.39 g
+    p, ext = run(None, curve=(40.0, -0.02), curve_mode=2)
+    self.assertEqual(p.lbm.blend_ratio, 1.0)
+    self.assertTrue(ext.osmE2e.active and ext.osmE2e.curveActive)
+    self.assertAlmostEqual(ext.osmE2e.curveLatG, 0.393, delta=0.01)
+    self.assertAlmostEqual(ext.osmE2e.curveM, 40.0, delta=1.0)
+    for kw in ({'curve_mode': 0, 'curve': (40.0, 0.02)}, {'curve_mode': 2, 'curve': (40.0, 0.01)}):   # 關閉；半徑 100 m 只有 0.2 g
+      self.assertFalse(run(None, **kw)[1].osmE2e.active, kw)
 
   def test_far_or_off_does_not_touch_lbm(self):
     for kw in ({'target_m': 250.0}, {'target_m': None}, {'target_m': 60.0, 'osm': False}):

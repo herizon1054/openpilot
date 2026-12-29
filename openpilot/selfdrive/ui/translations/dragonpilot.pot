@@ -757,7 +757,7 @@ msgid "Dynamic E2E (OSM)"
 msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.osm-e2e.py
-msgid "Uses the offline OSM map and the comma's own GPS to switch to e2e ahead of traffic lights and rail crossings, and back 10 m after passing them. Runs on the comma: no phone needed. Only takes effect with Long Blend Mode (LBM) on. Download a map below first.<br>The map only says where traffic lights are, not their color. Always be ready to take over.<br>Map engine osm_mapd and GPS/INS fusion by Candy (Candy0707)."
+msgid "Uses the offline OSM map and the comma's own GPS to switch to e2e ahead of traffic lights, rail crossings and (optional) sharp curves, and back 10 m after passing them. Runs on the comma: no phone needed. Only takes effect with Long Blend Mode (LBM) on. Download a map below first.<br>The map only says where traffic lights are, not their color. Always be ready to take over.<br>Map engine osm_mapd and GPS/INS fusion by Candy (Candy0707)."
 msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.osm-e2e.py
@@ -765,7 +765,7 @@ msgid "+ E2E Switch Distance"
 msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.osm-e2e.py
-msgid "How far before a traffic light e2e takes over. At 50 km/h: Short about 105 m, Medium about 120 m, Long about 125 m; at 70 km/h: about 135 m, 145 m, 230 m. Applied live."
+msgid "How far before a traffic light e2e takes over. At 50 km/h: Short about 90 m, Medium about 105 m, Long about 110 m; at 70 km/h: about 110 m, 120 m, 210 m. Applied live."
 msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.osm-e2e.py
@@ -1031,4 +1031,12 @@ msgstr ""
 
 #: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
 msgid "Back"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "+ Curve E2E Switch"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Switches to e2e before a sharp curve only when the current speed is too fast for it: predicted lateral acceleration (speed squared / map radius) above 0.35 g, e.g. radius 50 m above 47 km/h, 100 m above 67 km/h, 200 m above 94 km/h. Back 10 m after the curve.<br>Distance: 0.6 / 1.0 / 1.5 times the distance needed to slow down comfortably, at most 240 / 400 / 600 m. At 90 km/h before a 100 m radius: about 175, 290, 435 m.<br>The model decides how much to slow down. Works together with DTSC. Applied live."
 msgstr ""

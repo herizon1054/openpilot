@@ -248,4 +248,5 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"dp_osm_region_ningxia", {PERSISTENT, BOOL}},
     {"dp_osm_region_xinjiang", {PERSISTENT, BOOL}},
     {"dp_lon_osm_e2e_cam", {PERSISTENT, INT, "0"}},
+    {"dp_lon_osm_e2e_curve", {PERSISTENT, INT, "0"}},
 };

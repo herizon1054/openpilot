@@ -289,6 +289,13 @@ type E2EAhead struct {
 	Highway string      `json:"highway"`
 	Targets []E2ETarget `json:"targets"`
 	Camera  *E2ECamera  `json:"camera,omitempty"`
+	Curves  []E2ECurve  `json:"curves,omitempty"`
+}
+
+// E2ECurve dp1.0_crazy 新增：前方一個急彎點（半徑 200 m 以內），近到遠。
+type E2ECurve struct {
+	Distance  float32 `json:"d"` // 沿路距離 (m)
+	Curvature float32 `json:"k"` // 有號曲率 (1/m)，正 = 左彎
 }
 
 // E2ECamera dp1.0_crazy 新增：前方最近的測速點（speedCameraAhead 沒有 ID、區間長度和道路等級）。
