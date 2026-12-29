@@ -172,20 +172,6 @@ def test_distance_adjust_sign_positive_stops_further_back():
 
 
 # ── 第三階段：opview 路口先驗（D11）────────────────────────────────
-def _rec(t, kind="signal", sig_m=None, jn_m=None):
-  return {"t": t, "mode": None, "kind": kind, "sig_m": sig_m, "jn_m": jn_m}
-
-
-def test_opview_record_dead_reckons_and_reads_jn():
-  age, nodes = lts.opview_nodes_from_record(_rec(10.0, "signal", 100.0, jn_m=60.0), now=10.5, v_ego=10.0)
-  assert age == pytest.approx(0.5)
-  assert nodes == [("signal", pytest.approx(95.0)), ("junction", pytest.approx(55.0))]
-  assert lts.opview_nodes_from_record(None, 1.0, 10.0) == (None, [])
-  assert lts.opview_nodes_from_record({"mode": None}, 1.0, 10.0) == (None, [])
-  # 沒有路口：kind / sig_m 都是 None
-  assert lts.opview_nodes_from_record(_rec(1.0, None, None), 1.2, 10.0)[1] == []
-
-
 @pytest.mark.parametrize("kind", ["signal", "crossing", "junction", "rail"])
 def test_opview_gate_any_intersection_kind_matches(kind):
   g, d = lts.opview_gate(60 / 3.6, 90.0, 0.3, [(kind, 100.0)])

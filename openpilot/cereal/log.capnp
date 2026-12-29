@@ -107,6 +107,7 @@ struct OnroadEvent @0xc4fa6047f024e718 {
     autoBrakeHold @108;  # dp - Toyota auto brake hold active
     trafficStopBraking @109;  # dp - traffic stop: braking to a virtual stop line
     trafficStopHolding @110;  # dp - traffic stop: stopped, waiting for green
+    speedCameraAhead @111;  # dp - 動態 E2E（OSM）: speed camera ahead
     steerSaturated @66;
     belowEngageSpeed @67;
     noGps @68;
@@ -2678,13 +2679,13 @@ struct Event {
 
     customReserved7 @114 :Custom.CustomReserved7;
 
-    customReserved8 @115 :Custom.CustomReserved8;
+    liveMapDataSP @115 :Custom.LiveMapDataSP;  # dp - osm_mapd
 
     customReserved9 @116 :Custom.CustomReserved9;
 
     customReserved10 @136 :Custom.CustomReserved10;
 
-    customReserved11 @137 :Custom.CustomReserved11;
+    gpsLocationIns @137 :Custom.GpsLocationIns;  # dp - gps_ins_fuser
 
     customReserved12 @138 :Custom.CustomReserved12;
 

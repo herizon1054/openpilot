@@ -2421,3 +2421,11 @@ msgstr ""
 msgid "scroll for details"
 msgstr ""
 
+msgid "Speed Camera Ahead"
+msgstr ""
+
+msgid "Limit {} km/h"
+msgstr ""
+
+msgid "Limit {} km/h, slow down"
+msgstr ""

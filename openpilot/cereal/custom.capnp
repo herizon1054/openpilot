@@ -82,6 +82,19 @@ struct LongitudinalPlanExt @0xa5cd762cd951a455 {
   enabled @8 :Bool;                # 功能開關且 op 縱向接合中
   opviewGate @9 :OpviewGate;       # 第三階段：最近一次進場判斷時 opview 路口先驗的結果
   opviewNodeM @10 :Float32;        # 對上的路口距離，-1 = 無
+  osmE2e :group {                  # dp - 動態 E2E（OSM，comma 端）
+    active @11 :Bool;              # 要求 E2E（號誌或測速照相任一個）
+    targetM @12 :Float32;          # 到目標號誌 / 平交道 / 路口的距離（通過後為負），-1000 = 無
+    enterM @13 :Float32;           # 目前車速的進入距離
+    kind @14 :Text;                # signal / rail / junction
+    reason @15 :Text;              # on / far / none / speed / stacked / no_map / gps / off
+    camActive @16 :Bool;           # 測速照相要求 E2E
+    camM @17 :Float32;             # 到測速點的距離，-1000 = 無（區間測速通過起點後為負）
+    camLimitKph @18 :Float32;
+    camReason @19 :Text;           # over / hold / section / far / under / none / passed / off
+    camAlert @20 :Bool;            # 顯示「前方測速照相」警示（每支測速點一次）
+    camOver @21 :Bool;             # 警示當下超過速限
+  }
 
   enum OpviewGate {
     off @0;      # 開關關閉或車速 <= 40 km/h
@@ -109,7 +122,95 @@ struct CustomReserved6 @0xf98d843bfd7004a3 {
 struct CustomReserved7 @0xb86e6369214c01c8 {
 }
 
-struct CustomReserved8 @0xf416ec09499d9d19 {
+# dp - osm_mapd 輸出。ID、@115 和 @0-@13 與 Candy0707/openpilot Candy-OSM 相同，兩邊的 rlog 可以互看。
+struct LiveMapDataSP @0xf416ec09499d9d19 {
+  speedLimitValid @0 :Bool;
+  speedLimit @1 :Float32;                  # 當前道路速限 (m/s)
+  speedLimitAheadValid @2 :Bool;
+  speedLimitAhead @3 :Float32;             # 下一個速限 (m/s)
+  speedLimitAheadDistance @4 :Float32;     # 距離下一個速限之距離 (m)
+  roadName @5 :Text;                       # 當前道路名稱
+  ref @6 :Text;                            # 道路編號（如 國1、台61）
+  roadPath @7 :RoadPath;
+  stopSignAhead @8 :StopSignAhead;
+  trafficLightAhead @9 :TrafficLightAhead;
+  trafficIncidentAhead @10 :TrafficIncidentAhead;
+  speedCameraAhead @11 :SpeedCameraAhead;
+  cmsAhead @12 :CmsAhead;
+  vdAhead @13 :VdAhead;
+  e2eAhead @14 :E2eAhead;                  # dp1.0_crazy 新增（Candy-OSM 沒有）：動態 E2E（OSM）用
+
+  struct RoadPath {
+    valid @0 :Bool;
+    x @1 :List(Float32);   # 車體縱向位置 (m，車頭為正，每 10m 取樣 0..200m 共 21 格)
+    y @2 :List(Float32);   # 車體橫向位置 (m，左正右負，與 modelV2 同座標系)
+    c @3 :List(Float32);   # 有號曲率 (1/m，左正右負；c[0] 即當前曲率)
+    t @4 :List(Float32);   # 預估到達時間 (s；< 0.5 m/s 時以當前速限換算)
+  }
+
+  struct StopSignAhead {
+    valid @0 :Bool;
+    distance @1 :Float32;   # 前方最近停止牌距離 (m)
+  }
+
+  struct TrafficLightAhead {
+    valid @0 :Bool;
+    distance @1 :Float32;   # 前方最近紅綠燈距離 (m)
+  }
+
+  struct TrafficIncidentAhead {
+    valid @0 :Bool;
+    distance @1 :Float32;   # 前方最近即時路況事件距離 (m)
+    type @2 :Text;          # 事件類別（如 事故/壅塞/施工/掉落物）
+    description @3 :Text;
+  }
+
+  struct SpeedCameraAhead {
+    valid @0 :Bool;
+    distance @1 :Float32;
+    speedLimit @2 :Float32;
+    type @3 :Text;
+  }
+
+  struct CmsAhead {
+    valid @0 :Bool;
+    distance @1 :Float32;     # 前方距離 (m)
+    type @2 :Text;            # 旅行時間 / 壅塞 / 事故 / 施工 / 停車 / 其他
+    text @3 :Text;            # CMS 顯示文字（依 Priority 排序）
+  }
+
+  struct VdAhead {
+    valid @0 :Bool;
+    distance @1 :Float32;     # 前方距離 (m)
+    speedMps @2 :Float32;     # 平均即時車速 (m/s)
+    occupancy @3 :Float32;    # 平均佔有率 (%)
+    roadClosed @4 :Bool;      # Speed == -1（道路封閉）
+  }
+
+  struct E2eAhead {
+    matched @0 :Bool;                # 這一幀有比對到道路（false 和「前方沒有號誌」不同）
+    ambiguous @1 :Bool;              # 上下重疊、分不出哪一層（targets 含每一層）
+    adjacentRoads @2 :UInt8;         # 同層相鄰平行道路數
+    highway @3 :Text;                # OSM 道路等級
+    horizontalStd @4 :Float32;       # 這一幀定位的水平標準差 (m)
+    fused @5 :Bool;                  # 定位是慣導融合解（false = GPS 原始值）
+    targets @6 :List(Target);        # 前方 320 m 內的號誌 / 平交道 / 沒標號誌的路口，近到遠
+    camera @7 :Camera;               # 前方最近的測速點（只有台灣資料有）
+  }
+
+  struct Camera {
+    id @0 :Text;                     # 空字串 = 沒有
+    distance @1 :Float32;            # 沿路距離 (m)；區間測速 = 到起點
+    limitKph @2 :Float32;            # 0 = 不知道
+    sectionM @3 :Float32;            # 區間測速長度，定點 = 0
+    fast @4 :Bool;                   # 國道 / 快速道路
+  }
+
+  struct Target {
+    id @0 :Int64;                    # 節點 ID，同一個號誌固定不變
+    distance @1 :Float32;            # 沿路距離 (m)
+    kind @2 :Text;                   # signal / rail / junction（沒標號誌的路口）
+  }
 }
 
 struct CustomReserved9 @0xa1680744031fdb2d {
@@ -118,7 +219,27 @@ struct CustomReserved9 @0xa1680744031fdb2d {
 struct CustomReserved10 @0xcb9fd56c7057593a {
 }
 
-struct CustomReserved11 @0xc2243c65e0340384 {
+# dp - GPS 慣導融合（gps_ins_fuser），欄位和 @137 與 Candy-OSM 相同
+struct GpsLocationIns @0xc2243c65e0340384 {
+  hasFix @0 :Bool;
+  gpsOK @1 :Bool;
+  fused @2 :Bool;
+  latitude @3 :Float64;
+  longitude @4 :Float64;
+  altitude @5 :Float64;
+  speed @6 :Float32;
+  bearingDeg @7 :Float32;
+  pitchDeg @8 :Float32;
+  horizontalAccuracy @9 :Float32;
+  verticalAccuracy @10 :Float32;
+  bearingAccuracyDeg @11 :Float32;
+  deltaAlt15s @12 :Float32;        # 過去 15 秒相對海拔變化 (m)，判別高架匝道
+  roadGradePct @13 :Float32;       # 估計道路坡度 (%)
+  gpsDropoutSec @14 :Float32;      # 距離上次有效 GPS 的斷訊秒數
+  gpsLatencySec @15 :Float32;      # 線上學習到的接收器延遲 (s)
+  wheelSpeedScale @16 :Float32;    # 線上學習到的輪速比例因子 s_v
+  wheelSpeedOffset @17 :Float32;   # 線上學習到的輪速常數偏移 b_v (m/s)
+  positionError @18 :Float32;      # 最新一次 GPS 與慣導預測之間的實際 2D 誤差距離 (m)，無資料時為 -1
 }
 
 struct CustomReserved12 @0x9ccdc8676701b412 {

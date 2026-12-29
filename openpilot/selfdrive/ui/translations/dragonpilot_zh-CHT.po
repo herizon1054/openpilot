@@ -67,8 +67,8 @@ msgid "Red Light Stop Distance Adjustment (beta)"
 msgstr "紅綠燈停等距離調整開關 (beta)"
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
-msgid "When the driving model (e2e) plans a stop, its stop point is given to the MPC, so red light stops are more accurate and steadier and the stop distance can be adjusted. If the model plans the stop too late, e2e stops the car by itself. Works with both the small and the big (chestnut) model. At a green light it waits about 0.7 s to confirm before starting; with the left blinker on, press the gas to start. Above 50 km/h with opview connected, it only steps in where the map shows an intersection ahead. The model gives a stop point, not a light color, and can be wrong: always be ready to take over."
-msgstr "模型（e2e）規劃停車時，把停止點交給 MPC，讓紅綠燈停等更準、更穩，並可調整停車距離。模型太晚才規劃時，由 e2e 自行停車。小模型與大模型（chestnut）都能用。綠燈會確認約 0.7 秒才起步；打左轉燈時需踩油門起步。車速 50 km/h 以上且 opview 有連線時，只在地圖顯示前方有路口時介入。模型判的是停止點，不是燈號，可能誤判，請隨時準備接手。"
+msgid "When the driving model (e2e) plans a stop, its stop point is given to the MPC, so red light stops are more accurate and steadier and the stop distance can be adjusted. If the model plans the stop too late, e2e stops the car by itself. Works with both the small and the big (chestnut) model. At a green light it waits about 0.7 s to confirm before starting; with the left blinker on, press the gas to start. Above 50 km/h with Dynamic E2E (OSM) on, it only steps in where the map shows an intersection ahead. The model gives a stop point, not a light color, and can be wrong: always be ready to take over."
+msgstr "模型（e2e）規劃停車時，把停止點交給 MPC，讓紅綠燈停等更準、更穩，並可調整停車距離。模型太晚才規劃時，由 e2e 自行停車。小模型與大模型（chestnut）都能用。綠燈會確認約 0.7 秒才起步；打左轉燈時需踩油門起步。車速 50 km/h 以上且開啟動態 E2E（OSM）時，只在地圖顯示前方有路口時介入。模型判的是停止點，不是燈號，可能誤判，請隨時準備接手。"
 
 #: dragonpilot/settings/min-feat.lon.traffic-stop.py
 msgid "+ Stop Distance Offset"
@@ -791,3 +791,288 @@ msgstr "請先發動車輛一次，辨識到車型後，這裡會顯示可用的
 #: dragonpilot/settings/openpilot.developer.py
 msgid "No car yet"
 msgstr "待辨識車型"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Dynamic E2E (OSM)"
+msgstr "動態 E2E（OSM）"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Uses the offline OSM map and the comma's own GPS to switch to e2e ahead of traffic lights and rail crossings, and back 10 m after passing them. Runs on the comma: no phone needed. Only takes effect with Long Blend Mode (LBM) on. Download a map below first.<br>The map only says where traffic lights are, not their color. Always be ready to take over.<br>Map engine osm_mapd and GPS/INS fusion by Candy (Candy0707)."
+msgstr "用離線 OSM 圖資和 comma 自己的 GPS，在號誌、平交道前切到 e2e，通過 10 公尺後交回。在 comma 上執行，不需要手機。要開啟縱向混合模式（LBM）才有作用。請先在下面下載圖資。<br>地圖只知道哪裡有號誌，不知道燈號，請隨時準備接手。<br>地圖引擎 osm_mapd 與 GPS 慣導融合：Candy（Candy0707）。"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "+ E2E Switch Distance"
+msgstr "+ E2E 切換距離"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "How far before a traffic light e2e takes over. At 50 km/h: Short about 105 m, Medium about 120 m, Long about 125 m; at 70 km/h: about 135 m, 145 m, 230 m. Applied live."
+msgstr "在號誌前多遠切到 e2e。時速 50 公里：短約 105 公尺、中約 120 公尺、長約 125 公尺；時速 70 公里：約 135、145、230 公尺。立即生效。"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Short"
+msgstr "短"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Medium"
+msgstr "中"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Long"
+msgstr "長"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "+ Include Junctions Without Signals"
+msgstr "+ 沒標號誌的路口也切"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Also switch to e2e before junctions that have no traffic light on the map. Useful where OSM has few traffic lights marked (most of mainland China); small side streets will also trigger it. Not used on motorways or above 80 km/h. Applied live."
+msgstr "地圖上沒標號誌的路口也切到 e2e。適合 OSM 很少標號誌的地方（中國大陸大多如此），但小巷口也會切。國道、時速 80 公里以上不切。立即生效。"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "OSM Map"
+msgstr "OSM 圖資"
+
+#: dragonpilot/selfdrive/ui/lib/section_header.py
+msgid "Offline map data for Dynamic E2E"
+msgstr "動態 E2E 用的離線圖資"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Delete All Map Data"
+msgstr "刪除全部圖資"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Taiwan"
+msgstr "台灣"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Download"
+msgstr "下載"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Delete"
+msgstr "刪除"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Deleting"
+msgstr "刪除中"
+
+#: dragonpilot/selfdrive/osm_mapd/osm_mapd_launcher.py
+msgid "Waiting for internet"
+msgstr "等待網路"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Waiting"
+msgstr "等待中"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+#, python-brace-format
+msgid "Delete the map data of {}?"
+msgstr "要刪除{}的圖資嗎？"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Delete all map data?"
+msgstr "要刪除全部圖資嗎？"
+
+#: dragonpilot/selfdrive/osm_mapd/osm_mapd_launcher.py
+msgid "No GPS"
+msgstr "沒有 GPS"
+
+#: dragonpilot/selfdrive/osm_mapd/osm_mapd_launcher.py
+msgid "Downloading"
+msgstr "下載中"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Beijing"
+msgstr "北京"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Tianjin"
+msgstr "天津"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Hebei"
+msgstr "河北"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Shanxi"
+msgstr "山西"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Inner Mongolia"
+msgstr "內蒙古"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Liaoning"
+msgstr "遼寧"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Jilin"
+msgstr "吉林"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Heilongjiang"
+msgstr "黑龍江"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Shanghai"
+msgstr "上海"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Jiangsu"
+msgstr "江蘇"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Zhejiang"
+msgstr "浙江"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Anhui"
+msgstr "安徽"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Fujian"
+msgstr "福建"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Jiangxi"
+msgstr "江西"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Shandong"
+msgstr "山東"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Henan"
+msgstr "河南"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Hubei"
+msgstr "湖北"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Hunan"
+msgstr "湖南"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Guangdong"
+msgstr "廣東"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Guangxi"
+msgstr "廣西"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Hainan"
+msgstr "海南"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Chongqing"
+msgstr "重慶"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Sichuan"
+msgstr "四川"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Guizhou"
+msgstr "貴州"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Yunnan"
+msgstr "雲南"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Tibet"
+msgstr "西藏"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Shaanxi"
+msgstr "陝西"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Gansu"
+msgstr "甘肅"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Qinghai"
+msgstr "青海"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Ningxia"
+msgstr "寧夏"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Xinjiang"
+msgstr "新疆"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "+ Speed Camera E2E Switch"
+msgstr "+ 測速照相切換 E2E"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Off (alert only)"
+msgstr "關閉（僅警告）"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "+5"
+msgstr "+5"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "+10"
+msgstr "+10"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "+15"
+msgstr "+15"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Off (alert only): shows an alert before each speed camera, never switches to e2e.<br>+5 / +10 / +15: also switches to e2e when faster than the camera's limit by this many km/h, until the camera is passed. Average speed zones: while over it inside the zone.<br>e2e does not know the limit, so check your speed and lower the set speed yourself. Applied live."
+msgstr "關閉（僅警告）：每支測速照相前顯示警示，不切 e2e。<br>+5／+10／+15：車速超過測速點速限這麼多公里時，另外切到 e2e，通過測速點後交回；區間測速則是在區間內超速時切。<br>e2e 不知道速限是多少，請自己確認車速並調低設定車速。立即生效。"
+
+#: dragonpilot/selfdrive/ui/lib/section_header.py
+msgid "OSM Dynamic Switch"
+msgstr "OSM 動態切換"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Map Update"
+msgstr "圖資更新"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Check"
+msgstr "檢查更新"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Checked automatically once a day. New versions are only installed while parked."
+msgstr "每天自動檢查一次，停車時才會安裝新版。"
+
+#: dragonpilot/selfdrive/osm_mapd/panel.py
+msgid "Turn on Dynamic E2E first"
+msgstr "請先開啟動態 E2E"
+
+#: dragonpilot/selfdrive/osm_mapd/panel.py
+msgid "Turn on LBM first"
+msgstr "請先開啟 LBM"
+
+#: dragonpilot/selfdrive/osm_mapd/panel.py
+msgid "Only when parked"
+msgstr "停車時才能更新"
+
+#: dragonpilot/selfdrive/osm_mapd/panel.py
+msgid "Checking"
+msgstr "檢查中"
+
+#: dragonpilot/selfdrive/osm_mapd/panel.py
+msgid "Up to date"
+msgstr "已是最新"
+
+#: dragonpilot/selfdrive/osm_mapd/panel.py
+msgid "Updated"
+msgstr "已更新"
+
+#: dragonpilot/selfdrive/osm_mapd/panel.py
+msgid "Update failed"
+msgstr "更新失敗"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Switch to e2e ahead of traffic lights"
+msgstr "在號誌前切到 e2e"

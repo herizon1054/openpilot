@@ -53,6 +53,7 @@ SECTION_ORDER = [
   "Longitudinal",
   "UI",
   "Device",
+  "OSM",  # own page in the device settings sidebar (osm_panel.py), not part of the DP page
   # Upstream openpilot toggle mirrors (dashy-only, gated by `condition: "DASHY"`).
   "Openpilot",
   "Developer",
@@ -73,7 +74,7 @@ _UI_REQUIRED_KEYS = {"section", "key", "type", "title"}
 _KNOWN_ITEM_KEYS = _UI_REQUIRED_KEYS | {
   # UI-side optional fields
   "description", "default", "min_val", "max_val", "step", "suffix",
-  "special_value_text", "options", "brands", "condition",
+  "special_value_text", "options", "width", "brands", "condition",
   "depends_on", "param_name", "callback",
   # Setting a needs_restart param also writes OnroadCycleRequested on save
   # (dashy), mirroring upstream's TogglesLayout. Behavioral only — ignored by

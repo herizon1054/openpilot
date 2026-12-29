@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "region_id": "asia/taiwan",
+  "generated_at": "2026-12-15T00:00:00Z",
+  "lat_bucket": 22.5,
+  "lon_bucket": 120.25,
+  "step_deg": 0.25,
+  "ways": [
+    {
+      "id": 1001,
+      "name": "楠梓新路",
+      "ref": "台22",
+      "highway": "primary",
+      "maxspeed_mps": 13.889,
+      "oneway": 0,
+      "lanes": 4,
+      "bbox": {
+        "min_lat": 22.725,
+        "min_lon": 120.32,
+        "max_lat": 22.728,
+        "max_lon": 120.32
+      },
+      "nodes": [
+        {"id": 101, "lat": 22.7250, "lon": 120.3200, "curvature": 0.0},
+        {"id": 102, "lat": 22.7265, "lon": 120.3200, "curvature": 0.0},
+        {"id": 103, "lat": 22.7280, "lon": 120.3200, "curvature": 0.0}
+      ]
+    },
+    {
+      "id": 1002,
+      "name": "楠梓交流道聯絡道",
+      "ref": "",
+      "highway": "motorway_link",
+      "maxspeed_mps": 16.667,
+      "oneway": 1,
+      "lanes": 2,
+      "bbox": {
+        "min_lat": 22.728,
+        "min_lon": 120.32,
+        "max_lat": 22.7315,
+        "max_lon": 120.3215
+      },
+      "nodes": [
+        {"id": 103, "lat": 22.7280, "lon": 120.3200, "curvature": 0.0},
+        {"id": 202, "lat": 22.7292, "lon": 120.3203, "curvature": -0.0055},
+        {"id": 203, "lat": 22.7302, "lon": 120.3211, "curvature": -0.0085},
+        {"id": 204, "lat": 22.7315, "lon": 120.3215, "curvature": 0.0032}
+      ]
+    },
+    {
+      "id": 1003,
+      "name": "國道1號",
+      "ref": "國1",
+      "highway": "motorway",
+      "maxspeed_mps": 27.778,
+      "oneway": 1,
+      "lanes": 3,
+      "bbox": {
+        "min_lat": 22.7315,
+        "min_lon": 120.3215,
+        "max_lat": 22.737,
+        "max_lon": 120.3215
+      },
+      "nodes": [
+        {"id": 204, "lat": 22.7315, "lon": 120.3215, "curvature": 0.0},
+        {"id": 302, "lat": 22.7340, "lon": 120.3215, "curvature": 0.0},
+        {"id": 303, "lat": 22.7370, "lon": 120.3215, "curvature": 0.0}
+      ]
+    }
+  ],
+  "features": [
+    {
+      "node_id": 102,
+      "kind": "traffic_signals",
+      "lat": 22.7265,
+      "lon": 120.3200,
+      "direction": "forward",
+      "way_ids": [1001]
+    },
+    {
+      "node_id": 103,
+      "kind": "stop",
+      "lat": 22.7280,
+      "lon": 120.3200,
+      "direction": "forward",
+      "way_ids": [1001]
+    }
+  ],
+  "cameras": [
+    {
+      "id": "npa_demo_kh_001",
+      "lat": 22.7345,
+      "lon": 120.3215,
+      "speed_limit_mps": 27.778,
+      "bearing_deg": 0.0,
+      "type": 1,
+      "source": "tw_npa",
+      "road_hint": "國道1號北上楠梓段測試點"
+    }
+  ]
+}

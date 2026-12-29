@@ -1,0 +1,12 @@
+{
+  "must_see_roads": [
+    "楠梓新路",
+    "楠梓交流道聯絡道",
+    "國道1號"
+  ],
+  "min_traffic_light_hits": 2,
+  "min_stop_sign_hits": 3,
+  "min_speed_camera_hits": 3,
+  "min_next_speed_limits": 4,
+  "min_curvature_events": 3
+}

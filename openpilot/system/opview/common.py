@@ -11,9 +11,6 @@
 
 **不要在各分支各自修改這個檔案**：要改就改 opview repo 的 docs/comma_reference/shared/，再複製到每個分支。
 """
-import json
-import os
-import time
 from typing import Any
 
 # ===== opview 開關 =====
@@ -35,7 +32,7 @@ def opview_enabled(params) -> bool:
 
 
 # ===== 實驗模式（/api/experimental_mode）：2026-12-10 移除 =====
-# opview 拿掉實驗模式切換按鈕（新版 openpilot 已移除實驗模式開關，E2E 改由「動態E2E模式-OSM判定」自動切換），
+# opview 拿掉實驗模式切換按鈕（新版 openpilot 已移除實驗模式開關），
 # 這裡的實驗模式狀態 / 切換函式與 :5088 端點一併移除。分支若還留著舊端點也無妨（opview 不再呼叫）。
 
 
@@ -72,129 +69,6 @@ def handle_auto_hold(params, payload: Any) -> tuple[int, dict]:
   return 200, auto_hold_status(params)
 
 
-
-# ===== opview 動態實驗模式指令（POST /api/opview/exp_command，2026-12-08）=====
-# 判斷全部在手機（opview）：手機 GPS＋OSM 道路資料比對在哪一條路、沿路找前方號誌、依車速算進入距離，
-# 決定後約每 0.5 秒送指令（改變時立即送）：
-#   {"seq": int, "mode": "blended" | "acc" | null, "ttl_ms": 指令有效時間（預設 1500，限 200～5000）,
-#    "reason", "sig_m", "center_m", "kind", "road", "src", "jn_m"（後面這些只記錄，comma 不拿來判斷模式）}
-#   2026-12-22 dp1.0_crazy 紅綠燈停等（traffic stop）第三階段：kind / sig_m / jn_m 拿來當「前方有路口」的先驗；
-#   jn_m = 前方最近沒標號誌的路口距離（新欄位，手機端要另外加；舊版手機不送也沒關係）
-# comma 只照做（有效時間內）：mode = "blended" → 實驗模式（E2E）；"acc" → ACC（MPC），兩者都蓋過實驗模式開關與 AEM；
-#   mode = null（手機不確定在哪一條路）、過期（手機斷線 / 關閉功能 / 停止送）→ 不介入，照 comma 自己的設定。
-# 這裡只驗證格式（parse_exp_command）。傳給規劃器的方式依分支：
-#   sunnypilot 系（2026-12-09）：opviewd 發 cereal 訊息 opviewIntersection，plannerd 用 SubMaster 收（不寫檔、會進 rlog）
-#   dragonpilot 系：handle_exp_command 記下 comma 收到的時間（time.monotonic），原子寫入 /dev/shm；規劃器用 ExpCommandReader 讀
-EXP_CMD_FILE = "/dev/shm/opview_exp_cmd.json"
-EXP_CMD_TTL_DEFAULT_S = 1.5
-EXP_CMD_TTL_MIN_S = 0.2
-EXP_CMD_TTL_MAX_S = 5.0
-EXP_CMD_MODES = (None, "blended", "acc")
-
-
-def parse_exp_command(payload: Any) -> tuple[int, dict]:
-  """驗證 opview 的指令。回傳 (200, 指令內容) 或 (400, {"error": ...})。指令內容不含收到時間 t。
-  2026-12-09：sunnypilot 系（opviewd）用這個結果發 cereal 訊息 opviewIntersection；dragonpilot 系照舊寫 /dev/shm（handle_exp_command）。"""
-  if not isinstance(payload, dict):
-    return 400, {"error": "body 需為 JSON 物件"}
-  mode = payload.get("mode")
-  if mode not in EXP_CMD_MODES:
-    return 400, {"error": f"mode 需為 {EXP_CMD_MODES}"}
-  ttl = payload.get("ttl_ms")
-  if ttl is None:
-    ttl_s = EXP_CMD_TTL_DEFAULT_S
-  elif isinstance(ttl, (int, float)) and not isinstance(ttl, bool):
-    ttl_s = min(max(float(ttl) / 1000.0, EXP_CMD_TTL_MIN_S), EXP_CMD_TTL_MAX_S)
-  else:
-    return 400, {"error": "ttl_ms 需為數字"}
-
-  def num(key):
-    v = payload.get(key)
-    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and -1e5 < v < 1e5 else None
-
-  def text(key, n=64):
-    v = payload.get(key)
-    return v[:n] if isinstance(v, str) else None
-  seq = payload.get("seq")
-  return 200, {
-    "mode": mode,
-    "ttl_s": ttl_s,
-    "seq": seq if isinstance(seq, int) and not isinstance(seq, bool) else None,
-    "reason": text("reason", 16),
-    "sig_m": num("sig_m"),
-    "center_m": num("center_m"),
-    "kind": text("kind", 16),
-    "jn_m": num("jn_m"),
-    "road": text("road"),
-    "src": text("src", 8),
-  }
-
-
-def exp_command_mode(mode: Any, age_s: float, ttl_s: Any) -> str | None:
-  """指令在有效時間內才算：'blended' / 'acc'；過期、格式不對、'none' → None（不介入）。age_s = 現在 − 收到時間。"""
-  if mode not in ("blended", "acc"):
-    return None
-  ttl = float(ttl_s) if isinstance(ttl_s, (int, float)) and not isinstance(ttl_s, bool) and ttl_s > 0 else EXP_CMD_TTL_DEFAULT_S
-  if age_s < -1.0 or age_s > min(ttl, EXP_CMD_TTL_MAX_S):
-    return None
-  return mode
-
-
-EXP_CMD_SERVICE = "opviewIntersection"
-
-
-def exp_command_mode_from_sm(sm: Any, now: float | None = None) -> str | None:
-  """sunnypilot 系規劃器用（2026-12-09）：SubMaster 裡 opviewd 發的 opviewIntersection 訊息，有效時間（ttlMs）內的指令；
-  沒收過、過期、'none' → None（不介入）。有效時間從 opviewd 發出訊息的時間（logMonoTime，time.monotonic）算起。
-  SubMaster 沒訂這個服務（分支沒加）也不丟例外。"""
-  try:
-    mono = sm.logMonoTime.get(EXP_CMD_SERVICE, 0)
-  except AttributeError:
-    return None
-  if not mono:
-    return None
-  msg = sm[EXP_CMD_SERVICE]
-  now = time.monotonic() if now is None else now
-  return exp_command_mode(str(msg.mode), now - mono * 1e-9, msg.ttlMs / 1000.)
-
-
-def handle_exp_command(payload: Any, path: str = EXP_CMD_FILE, now: float | None = None) -> tuple[int, dict]:
-  """POST（dragonpilot 系）：驗證後寫入 path。回傳 (HTTP 狀態, JSON)。"""
-  status, rec = parse_exp_command(payload)
-  if status != 200:
-    return status, rec
-  rec = {"t": time.monotonic() if now is None else now, **rec}
-  tmp = f"{path}.{os.getpid()}.tmp"
-  with open(tmp, "w") as f:
-    json.dump(rec, f, ensure_ascii=False)
-  os.replace(tmp, path)
-  return 200, {"ok": True}
-
-
-class ExpCommandReader:
-  """規劃器用（每幀呼叫，實際讀檔最多每 READ_EVERY_S 一次）：opview 目前有效的指令，'blended' / 'acc' / None（不介入）。"""
-  READ_EVERY_S = 0.1
-
-  def __init__(self, path: str = EXP_CMD_FILE):
-    self.path = path
-    self._rec: dict | None = None
-    self._read_t = -1e9
-
-  def mode(self, now: float | None = None) -> str | None:
-    now = time.monotonic() if now is None else now
-    if now - self._read_t >= self.READ_EVERY_S:
-      self._read_t = now
-      try:
-        with open(self.path) as f:
-          self._rec = json.load(f)
-      except (OSError, ValueError):
-        self._rec = None
-    r = self._rec
-    if not isinstance(r, dict) or not isinstance(r.get("t"), (int, float)):
-      return None
-    return exp_command_mode(r.get("mode"), now - float(r["t"]), r.get("ttl_s"))
-
-  @property
-  def last(self) -> dict | None:
-    """最近一次讀到的指令（log / 除錯用）"""
-    return self._rec if isinstance(self._rec, dict) else None
+# ===== opview 動態實驗模式指令（/api/opview/exp_command）：2026-12-29 移除 =====
+# E2E 改由 comma 端自己判斷（osm_mapd，dragonpilot/selfdrive/controls/lib/lon_osm_e2e.py），手機不再控制 E2E。
+# 舊版 opview 還會送：端點不存在 → 404，App 顯示「分支不支援」，沒有其他影響。

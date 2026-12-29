@@ -39,6 +39,9 @@ SECTION_STYLES: dict[str, SectionStyle] = {
                           lambda: tr("Lateral"), lambda: tr("Steering and lane control")),
   "Longitudinal": SectionStyle(rl.Color(255, 150, 40, 255), "vertical",
                                lambda: tr("Longitudinal"), lambda: tr("Gas, brake and following distance")),
+  # OSM page (its own entry in the settings sidebar)
+  "OSM": SectionStyle(rl.Color(255, 150, 40, 255), "vertical", lambda: tr("OSM Dynamic Switch")),
+  "OSM Map": SectionStyle(rl.Color(110, 200, 90, 255), None, lambda: tr("OSM Map"), lambda: tr("Offline map data for Dynamic E2E")),
   "UI": SectionStyle(rl.Color(180, 130, 255, 255), None, lambda: tr("UI"), lambda: tr("On-screen display")),
   "Device": SectionStyle(rl.Color(60, 200, 170, 255), None, lambda: tr("Device"), lambda: tr("Device and system")),
 }
@@ -76,6 +79,9 @@ class SectionHeader(Widget):
     self._font_title = gui_app.font(FontWeight.BOLD)
     self._font_subtitle = gui_app.font(FontWeight.NORMAL)
     self.set_rect(rl.Rectangle(0, 0, 0, HEADER_HEIGHT))
+
+  def set_subtitle(self, subtitle: Callable[[], str]) -> None:
+    self._style = self._style._replace(subtitle=subtitle)
 
   @property
   def title(self) -> str:

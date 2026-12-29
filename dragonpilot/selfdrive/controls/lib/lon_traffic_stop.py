@@ -23,7 +23,9 @@ self.obstacle_m（None = 不給），由 long_mpc.py 當第三欄障礙物（不
      B 需要的「沒有雷達前車但模型看到排隊車」狀況在 dp1.0 幾乎不存在（見文件 3.3）。
   D9 距離平滑改在地面座標、以秒為窗（見 _filter_x）。
   D10 （v4 取消「必須煞車」閘門）改回 B 的做法：規劃停車就由 MPC 接手，用 release_obstacle() 讓遠處煞車平順建立。
-  D11 opview 路口先驗（第三階段，A / B 都沒有）：> 50 km/h 進場時，若 opview 在線，要它說前方有路口
+  D11 路口先驗（第三階段，A / B 都沒有）。2026-12-29 起來源是 comma 端 OSM（lon_osm_e2e.OsmE2E.junction_prior），
+      不再是手機；規則不變。以下的 opview = 這個來源，「在線」= 動態 E2E（OSM）開著而且確定在哪條路上。
+      原說明：> 50 km/h 進場時，若 opview 在線，要它說前方有路口
       （signal / crossing / rail / junction，或新欄位 jn_m）且距離和模型停止點對得上才進場；opview 不在線 → 只靠模型。
       只擋「新進場」，不取消已經在停的事件。注意：擋下時也不要求純 e2e（wants_e2e = False），
       LBM 開啟且 30 km/h 以上時 e2e 可能被稀釋，會少煞車；LBM 關閉時 e2e 仍完整在 min() 裡。
@@ -168,23 +170,6 @@ def release_obstacle(stop_dist: float, v_ego: float) -> float:
   return stop_dist
 
 
-def opview_nodes_from_record(rec, now: float, v_ego: float) -> tuple[float | None, list[tuple[str, float]]]:
-  """D11：把 ExpCommandReader.last 轉成 (資料年齡秒, [(種類, 現在距離 m), ...])。rec 是 None / 格式不對 -> (None, [])。
-  距離以 comma 收到時間 t 起算，用本車車速往前推（手機約 0.5 s 送一次）。"""
-  if not isinstance(rec, dict) or not isinstance(rec.get("t"), (int, float)):
-    return None, []
-  age = max(0.0, float(now) - float(rec["t"]))
-  moved = v_ego * age
-  nodes: list[tuple[str, float]] = []
-  kind, sig_m = rec.get("kind"), rec.get("sig_m")
-  if isinstance(kind, str) and isinstance(sig_m, (int, float)):
-    nodes.append((kind, float(sig_m) - moved))
-  jn_m = rec.get("jn_m")   # 新欄位：前方最近「沒標號誌」的路口（手機端要另外加，見文件 16.3）
-  if isinstance(jn_m, (int, float)):
-    nodes.append(("junction", float(jn_m) - moved))
-  return age, nodes
-
-
 def opview_gate(v_ego: float, stop_x: float, age_s: float | None, nodes) -> tuple[int, float | None]:
   """D11：回傳 (GATE_*, 對上的路口距離)。GATE_BLOCK 才擋進場。"""
   if v_ego * 3.6 <= OPVIEW_GATE_MIN_KPH:
@@ -308,7 +293,7 @@ class TrafficStop:
   def update(self, *, enabled: bool, model, car_state, lead_one, v_ego: float, a_ego: float,
              v_cruise: float, distance_adjust_m: float = 0.0, mono_time: int | None = None,
              opview: tuple[float | None, list] | None = None):
-    """opview：None = 路口先驗關閉；否則是 opview_nodes_from_record() 的結果。"""
+    """opview：None = 路口先驗關閉；否則是 OsmE2E.junction_prior() 的結果。"""
     # D1 時間基準
     if mono_time is None or self.last_mono is None:
       dt = DT_NOMINAL
