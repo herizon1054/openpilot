@@ -1163,10 +1163,6 @@ msgstr "宁夏"
 msgid "Xinjiang"
 msgstr "新疆"
 
-#: dragonpilot/selfdrive/ui/lib/section_header.py
-msgid "OSM Dynamic Switch"
-msgstr "OSM 动态切换"
-
 #: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
 msgid "Map Update"
 msgstr "地图更新"
@@ -1208,5 +1204,5 @@ msgid "Update failed"
 msgstr "更新失败"
 
 #: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
-msgid "Switch to e2e ahead of traffic lights"
-msgstr "在信号灯前切到 e2e"
+msgid "Back"
+msgstr "返回"

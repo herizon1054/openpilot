@@ -193,7 +193,7 @@ def get_settings_config_api(request):
       setting_copy['current_value'] = _get_setting_value(params, setting)
       settings_list.append(setting_copy)
 
-    if section['title'] == 'OSM':
+    if section['title'] == 'OSM/E2E':
       # placeholder: js/osm_panel.js replaces this row with the map list
       settings_list.append({'key': 'dp_osm_maps', 'type': 'text_display_item', 'title': dp_tr('OSM Map'), 'current_value': '...'})
 
@@ -370,7 +370,7 @@ def _action_ssh_key_clear(request, payload, cache):
 
 @api_handler
 def get_osm_api(request):
-  """Map list on the OSM page (js/osm_panel.js). Regions follow the current language."""
+  """Map list on the OSM/E2E page (js/osm_panel.js). Regions follow the current language."""
   cache: AppCache = request.app['cache']
   _sync_language(cache.params)
   state = osm_panel.MapState(cache.params, base_multilang.language)
