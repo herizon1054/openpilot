@@ -32,6 +32,18 @@ class TestPigeondAssist(unittest.TestCase):
       pigeond.run_receiving(duration=0.3)
       return init.call_count, pm.return_value.send.call_count, [c.args[0] for c in pigeon.send_with_ack.call_args_list]
 
+  def test_shutdown_always_turns_the_gps_off(self):
+    for device, source, saves in (("tici", "gps", True), ("tici", "", False), ("tizi", "gps", False), ("mici", "gps", False)):
+      for error in (None, TimeoutError(), OSError()):
+        pigeon = mock.Mock()
+        pigeon.wait_for_ack.side_effect = error
+        with self.subTest(device, source=source, error=error), mock.patch.object(pigeond, "set_power") as power, \
+             mock.patch.object(pigeond.HARDWARE, "get_device_type", return_value=device), \
+             mock.patch.object(pigeond, "time_source", return_value=source), self.assertRaises(SystemExit):
+          pigeond.deinitialize_and_exit(pigeon)
+        power.assert_called_once_with(False)
+        self.assertEqual(pigeon.wait_for_ack.called, saves)
+
   def test_overflow_does_not_restart_the_gps(self):
     assert self._run([b"\x00\x01\xb5\x62" + bytes(50)]) == (1, 1, [])
     assert self._run([bytes(50)]) == (2, 0, [])
