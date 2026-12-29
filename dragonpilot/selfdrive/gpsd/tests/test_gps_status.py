@@ -38,6 +38,19 @@ class TestOffroadGps(unittest.TestCase):
     self.assertTrue(o.wanted(False, True, 9000, 0))    # 之後才打開：從那時開始算
 
 
+class TestDevices(unittest.TestCase):
+  def test_other_devices_only_run_the_gps_while_driving(self):
+    from openpilot.system.manager import process_config as P
+    params = mock.Mock()
+    params.get_bool.return_value = True   # OSM/E2E on
+    for device, ublox, offroad, onroad in (("tici", True, True, True), ("tizi", True, False, True), ("tizi", False, False, False),
+                                           ("mici", True, False, True), ("mici", False, False, False)):
+      with self.subTest(device=device, ublox=ublox), mock.patch.object(G.HARDWARE, "get_device_type", return_value=device), \
+           mock.patch.object(P, "ublox_available", return_value=ublox), mock.patch.object(G, "_offroad", G.OffroadGps()):
+        self.assertEqual((P.ublox(False, params, None), P.ublox(True, params, None)), (offroad, onroad))
+        self.assertEqual((P.qcomgps(False, params, None), P.qcomgps(True, params, None)), (False, not ublox))
+
+
 class TestGpsStatus(unittest.TestCase):
   def test_states(self):
     s = G.GpsStatus(0)
@@ -56,6 +69,11 @@ class TestGpsStatus(unittest.TestCase):
     self.assertEqual(u(1010, started=True, fix=True, used=5)["fix_start"], 1010)
     self.assertEqual(u(1012, started=True, seen=1), {"state": "searching", "sats": 1})     # 進隧道：重新計時
     self.assertEqual(u(1060, rx=False), {"state": "off_failed"})
+
+  def test_gps_without_a_satellite_count(self):
+    s = G.GpsStatus(0)
+    self.assertEqual(s.update(1, True, True, False, 0, None, 500), {"state": "searching", "sats": None})
+    self.assertEqual(s.update(2, True, True, True, 0, None, 4), {"state": "fixed", "sats": None, "acc": 4, "fix_start": 2})
 
   def test_no_data_while_driving_becomes_failed(self):
     s = G.GpsStatus(0)

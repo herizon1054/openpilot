@@ -4,17 +4,24 @@
   OffroadGps     manager 用（process_config.py ublox）：沒發動時，開機或熄火後最多 10 分鐘讓 GPS 開著，定位成功就關掉省電
   read()         設定頁（panel.py）用
 
-只在「動態 E2E（OSM）」開著時作用，而且只有 u-blox 的裝置（C3 / C3X 系列）會在停車時定位。manager 會載入這個檔：保持輕量。
+停車時定位只有 C3 系列（機型回報 tici：C3、C3L、C3XL）、而且「動態 E2E（OSM）」開著時才做；
+C3X、C4 的 GPS 和以前一樣只在行車中開。manager 會載入這個檔：保持輕量。
 """
 import json
 import time
 from pathlib import Path
+
+from openpilot.common.hardware import HARDWARE
 
 STATUS_FILE = Path("/dev/shm/dp_gps_status")
 OFFROAD_MAX_S = 600.0
 KEEP_AFTER_FIX_S = 30.0    # 剛定位時只收到幾顆的星曆，多留一下再關
 FAILED_AFTER_S = 180.0
 RX_TIMEOUT_S = 5.0         # GPS 重開約 2 秒，不要當成關掉
+
+
+def offroad_supported() -> bool:
+  return HARDWARE.get_device_type() == "tici"
 
 
 def read() -> dict:
@@ -46,6 +53,8 @@ _offroad = OffroadGps()
 
 
 def offroad_gps(started: bool, params) -> bool:
+  if not offroad_supported():
+    return False
   enabled = params.get_bool("dp_lon_osm_e2e")
   return _offroad.wanted(started, enabled, time.monotonic(), float(read().get("fix_start", 0)) if enabled and not started else 0.0)
 
@@ -59,8 +68,8 @@ class GpsStatus:
     self.was_fixed = False
     self.started = False
 
-  def update(self, now: float, started: bool, rx: bool, fix: bool, used: int, seen: int, acc: float) -> dict:
-    """rx：這一輪有沒有收到 GPS 訊息；used 定位用了幾顆；seen 有訊號的顆數"""
+  def update(self, now: float, started: bool, rx: bool, fix: bool, used: int, seen: int | None, acc: float) -> dict:
+    """rx：這一輪有沒有收到 GPS 訊息；used 定位用了幾顆；seen 有訊號的顆數。None = 這種 GPS 不回報（C4、部分 C3X 的 Quectel）：不顯示顆數"""
     if started != self.started:
       self.started = started
       if started and not self.fix_start:
@@ -76,10 +85,10 @@ class GpsStatus:
       self.was_fixed = fix
     on = self.last_rx is not None and now - self.last_rx <= RX_TIMEOUT_S
     if on and self.fix_start:
-      return {"state": "fixed", "sats": used, "acc": max(round(acc), 1), "fix_start": round(self.fix_start, 1)}
+      return {"state": "fixed", "sats": used if seen is not None else None, "acc": max(round(acc), 1), "fix_start": round(self.fix_start, 1)}
     if on or started:
       if not on:
-        self.fix_start, seen = 0.0, 0
+        self.fix_start, seen = 0.0, None if seen is None else 0
       return {"state": "failed" if now - self.search_since > FAILED_AFTER_S else "searching", "sats": seen}
     self.fix_start = 0.0
     return {"state": "idle" if self.last_rx is None else "off_fixed" if self.was_fixed else "off_failed"}
@@ -93,7 +102,8 @@ def run() -> None:
 
   service = get_gps_location_service(Params())
   sm = messaging.SubMaster([service, "ubloxGnss", "deviceState"])
-  status, seen, written = GpsStatus(time.monotonic()), 0, None
+  status, written = GpsStatus(time.monotonic()), None
+  seen = 0 if service == "gpsLocationExternal" else None
   while True:
     try:
       rx, end = False, time.monotonic() + 1.0

@@ -370,7 +370,7 @@ def get_osm_api(request):
   _sync_language(cache.params)
   state = osm_panel.MapState(cache.params, base_multilang.language)
   return json_response({'regions': [row._asdict() for row in state.rows()],
-                        'can_check': state.can_check, 'check_text': state.check_text, 'hint': state.hint, 'gps_text': state.gps_text})
+                        'can_check': state.can_check, 'check_text': state.check_text, 'hint': state.hint, 'gps_text': state.gps_text, 'gps_description': state.gps_description})
 
 
 def _action_osm_region(request, payload, cache):

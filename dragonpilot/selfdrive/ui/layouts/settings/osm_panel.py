@@ -89,7 +89,7 @@ class OsmLayout(DragonpilotLayout):
     check = button_item(lambda: tr("Map Update"), lambda: tr("Check"), lambda: tr("Checked automatically once a day. New versions are only installed while parked."),
                         callback=self._on_check, enabled=lambda: self._map.can_check)
     check.action_item.set_value(lambda: self._map.check_text)
-    self._toggles["txt_gps"] = text_item(lambda: tr("GPS Status"), lambda: self._map.gps_text, lambda: tr("Also locates for up to 10 minutes after starting up or parking, and turns the GPS off once located."))
+    self._toggles["txt_gps"] = text_item(lambda: tr("GPS Status"), lambda: self._map.gps_text, (lambda: self._map.gps_description) if self._map.gps_description else None)
     self._toggles["title_map"] = SectionHeader("OSM Map")
     self._toggles["btn_check"] = check
     for region in self._map.regions:

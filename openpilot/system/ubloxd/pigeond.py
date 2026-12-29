@@ -11,7 +11,7 @@ from openpilot.common.time_helpers import system_time_valid, time_source
 from openpilot.common.params import Params
 from openpilot.common.serial import Serial
 from openpilot.common.swaglog import cloudlog
-from openpilot.common.hardware import COMMA_HARDWARE
+from openpilot.common.hardware import COMMA_HARDWARE, HARDWARE
 from openpilot.common.gpio import gpio_init, gpio_set
 from openpilot.common.hardware.comma.pins import GPIO
 from openpilot.system.ubloxd import agps, phone_assist
@@ -264,8 +264,8 @@ def deinitialize_and_exit(pigeon: TTYPigeon | None):
   if pigeon is not None:
     # controlled GNSS stop
     pigeon.send(b"\xB5\x62\x06\x04\x04\x00\x00\x00\x08\x00\x16\x74")
-    # dp - keep what was received since the last save (every 5 min) for the next start
-    if time_source() == "gps":
+    # dp - comma three, which also locates offroad: keep what was received since the last save (every 5 min) for the next start
+    if HARDWARE.get_device_type() == "tici" and time_source() == "gps":
       save_almanac(pigeon)
 
   # turn off power and exit cleanly
