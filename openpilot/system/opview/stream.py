@@ -40,7 +40,7 @@ except ImportError:
 if TYPE_CHECKING:
   from aiortc.rtcdatachannel import RTCDataChannel
 
-OPVIEW_STREAM_VERSION = "2026-12-29a"
+OPVIEW_STREAM_VERSION = "2026-12-29b"
 
 
 # ===== 請求：鏡頭、service 名稱 =====
@@ -262,7 +262,7 @@ class OpviewEgpuReader:
 #   {"items": [[種類, 距離 m, 是不是它在要求 E2E], ...], "e2e": 正在切 E2E}
 #   種類：signal 號誌、junction 路口、rail 平交道、camera 測速、curve 彎道；由上往下的順序，沒有目標 = []
 # 顯示規則和 comma 螢幕 HUD 相同（dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py）：通過 20 m 後消失、測速 700 m 內；
-# E2E 只在真的會作用時才標示：op 縱向接合中、LBM 有開。
+# E2E 標示：LBM 有開、op 縱向，而且接合中或 ALKA 有開（只開 ALKA 時是提示，油門煞車仍由駕駛控制；2026-12-29 使用者指定）。
 # 附加在現有訊息、不新增 service：opview 不必多訂，沒有這個功能的分支不送這個欄位，連線不受影響。
 # 0.2 秒附一次；plannerd 沒在跑、功能關閉 → 送空的，opview 就清掉。
 OPVIEW_OSM_INTERVAL = 0.2
@@ -296,6 +296,13 @@ class OpviewOsmReader:
         self.sock = messaging.sub_sock("longitudinalPlanExt", conflate=True)
     except Exception:
       self.sock = None
+    self.alka_armed = False
+    self.alka_sock = None
+    try:
+      if self.sock is not None and hasattr(messaging.new_message("controlsStateExt").controlsStateExt, "alkaArmed"):
+        self.alka_sock = messaging.sub_sock("controlsStateExt", conflate=True)
+    except Exception:
+      self.alka_sock = None   # 分支沒有 ALKA
 
   def _read_can_control(self) -> bool:
     try:
@@ -316,6 +323,8 @@ class OpviewOsmReader:
       return None
     self.last_attach = now
     try:
+      if self.alka_sock is not None and (alka := messaging.recv_one_or_none(self.alka_sock)) is not None:
+        self.alka_armed = bool(alka.controlsStateExt.alkaArmed)
       msg = messaging.recv_one_or_none(self.sock)
       if msg is not None:
         if now - self.received_at > OPVIEW_OSM_STALE:
@@ -324,7 +333,7 @@ class OpviewOsmReader:
         self.received_at = now
       if self.osm is None or now - self.received_at > OPVIEW_OSM_STALE or self.osm.reason in ("", "off"):
         return {"items": [], "e2e": False}
-      controlling = enabled and self.can_control
+      controlling = (enabled or self.alka_armed) and self.can_control
       return {"items": opview_osm_items(self.osm, controlling), "e2e": controlling and bool(self.osm.active)}
     except Exception:
       return {"items": [], "e2e": False}

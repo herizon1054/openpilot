@@ -52,7 +52,9 @@ class OsmE2eBadge:
     if self._lbm_t != ui_state.started_time:   # LBM 重新上路才生效，每趟讀一次
       self._lbm_t = ui_state.started_time
       self._lbm = ui_state.params.get_bool("dp_lon_lbm")
-    controlling = self._lbm and ui_state.has_longitudinal_control and sm["selfdriveState"].enabled
+    # 只開 ALKA（沒開巡航）也標示：此時只是提示會在哪裡切 E2E，油門煞車仍由駕駛控制（2026-12-29 使用者指定）
+    engaged = sm["selfdriveState"].enabled or sm["controlsStateExt"].alkaArmed
+    controlling = self._lbm and ui_state.has_longitudinal_control and engaged
     self.labels = osm_labels(osm, controlling)
     self.e2e = controlling and osm.active
 
