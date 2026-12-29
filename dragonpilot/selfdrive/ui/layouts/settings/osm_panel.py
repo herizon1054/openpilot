@@ -9,19 +9,20 @@ from collections.abc import Callable
 import raylib_nb as rl
 
 from dragonpilot.selfdrive.osm_mapd import panel
-from dragonpilot.selfdrive.ui.layouts.settings.dragonpilot import OSM_SECTION, DragonpilotLayout
+from dragonpilot.selfdrive.ui.layouts.settings.dragonpilot import OSM_SECTION, PARAMS, DragonpilotLayout
 from dragonpilot.selfdrive.ui.lib.section_header import SectionHeader
 from dragonpilot.system.ui.lib.multilang import multilang, tr
-from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.application import FontWeight, gui_app
 from openpilot.system.ui.widgets import DialogResult, Widget
 from openpilot.system.ui.widgets.button import Button, ButtonStyle
 from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog
 from openpilot.system.ui.widgets.label import gui_label
 from openpilot.system.ui.widgets.list_view import ListItem, ToggleAction, button_item
+from openpilot.system.ui.widgets.scroller_tici import LINE_COLOR, LINE_PADDING, Scroller
 from openpilot.system.ui.widgets.toggle import WIDTH as TOGGLE_WIDTH
 
 REFRESH_S = 1.0
+REGIONS_EVERY = 5          # 地區開關每幾次刷新才重讀（自己按的會立刻更新，這裡是等 dashy 改的）
 MARGIN = 50
 HEADER_HEIGHT = 130
 BACK_WIDTH = 300
@@ -54,7 +55,30 @@ def toggle_with_button_item(button_text: str, button_callback: Callable[[], None
   return ListItem(title=title, description=description, action_item=action)
 
 
+class ListScroller(Scroller):
+  """跳過離畫面一個螢幕以上的列（簡體有 31 個省份）。留一個螢幕的餘裕：手指拖動時，按下去的那一列不會中途停止處理觸控。"""
+  def _render(self, _):
+    items = [item for item in self._items if item.is_visible]
+    scroll = self.scroll_panel.update(self._rect, rl.Rectangle(0, 0, self._rect.width, sum(item.rect.height for item in items)))
+    r = self._rect
+    rl.begin_scissor_mode(int(r.x), int(r.y), int(r.width), int(r.height))
+    y = r.y + scroll
+    for i, item in enumerate(items):
+      h = item.rect.height
+      if y + h > r.y - r.height and y < r.y + 2 * r.height:
+        item.set_position(r.x, y)
+        item.set_parent_rect(r)
+        item.render()
+        if i and r.y <= y <= r.y + r.height:
+          rl.draw_line(int(r.x) + LINE_PADDING, int(y), int(r.x + r.width) - LINE_PADDING, int(y), LINE_COLOR)
+      y += h
+    rl.end_scissor_mode()
+
+
 class OsmLayout(DragonpilotLayout):
+  def _make_scroller(self, items):
+    return ListScroller(items)
+
   def _shows_section(self, title) -> bool:
     return title == OSM_SECTION
 
@@ -75,9 +99,11 @@ class OsmLayout(DragonpilotLayout):
   def hint(self) -> str:
     return self._map.hint
 
-  def _refresh_map(self) -> None:
+  def _refresh_map(self, full: bool = True) -> None:
     self._map_t = time.monotonic()
-    self._map = panel.MapState(ui_state.params, multilang.language)
+    self._map_n = 0 if full else self._map_n + 1
+    old = getattr(self, "_map", None)
+    self._map = panel.MapState(PARAMS, multilang.language, None if full or old is None else old.on)
     self._rows = {row.region: row for row in self._map.rows()}
 
   def _row(self, region: str) -> ListItem:
@@ -88,17 +114,17 @@ class OsmLayout(DragonpilotLayout):
   def _on_region(self, region: str) -> None:
     row = self._rows[region]
     if row.action == "delete":
-      self._confirm(tr("Delete the map data of {}?").format(row.name), lambda: panel.set_region(ui_state.params, region, False))
+      self._confirm(tr("Delete the map data of {}?").format(row.name), lambda: panel.set_region(PARAMS, region, False))
     else:
-      panel.set_region(ui_state.params, region, row.action == "download")
+      panel.set_region(PARAMS, region, row.action == "download")
       self._refresh_map()
 
   def _on_check(self) -> None:
-    panel.request_check(ui_state.params)
+    panel.request_check(PARAMS)
     self._refresh_map()
 
   def _on_delete_all(self) -> None:
-    self._confirm(tr("Delete all map data?"), lambda: panel.delete_all(ui_state.params, multilang.language))
+    self._confirm(tr("Delete all map data?"), lambda: panel.delete_all(PARAMS, multilang.language))
 
   def _confirm(self, text: str, action: Callable[[], None]) -> None:
     def done(result: DialogResult):
@@ -111,8 +137,14 @@ class OsmLayout(DragonpilotLayout):
     if multilang.language != self._lang:   # 換語言：地區清單不同，整頁重建
       self._refresh_visibility()
     if time.monotonic() - self._map_t > REFRESH_S:
-      self._refresh_map()
+      self._refresh_map(full=self._map_n + 1 >= REGIONS_EVERY)
     super()._render(rect)
+
+  def show_event(self) -> None:
+    self._refresh_visibility()
+    self._refresh_map()
+    self._scroller.show_event()
+    self._sync_widgets()   # 不呼叫 ui_state.update_params()：這一頁用不到，而且會去解 CarParams、掃 USB
 
 
 class OsmPage(Widget):
@@ -132,5 +164,11 @@ class OsmPage(Widget):
     self.layout.render(rl.Rectangle(x, top, w, rect.y + rect.height - top))
 
 
+_page: OsmPage | None = None
+
+
 def open_osm_page() -> None:
-  gui_app.push_widget(OsmPage())
+  global _page
+  if _page is None:   # 只建一次，之後重複使用
+    _page = OsmPage()
+  gui_app.push_widget(_page)

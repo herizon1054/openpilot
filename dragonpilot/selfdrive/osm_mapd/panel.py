@@ -19,7 +19,8 @@ class RegionRow(NamedTuple):
 
 class MapState:
   """某一刻的參數快照。"""
-  def __init__(self, params, language: str):
+  def __init__(self, params, language: str, on: dict[str, bool] | None = None):
+    """on：沿用上一次讀到的地區開關（簡體有 31 個，不用每秒都讀檔）"""
     def read(key: str) -> dict:
       v = params.get(key)
       return v if isinstance(v, dict) else {}
@@ -27,7 +28,7 @@ class MapState:
     self.enabled = params.get_bool("dp_lon_osm_e2e")
     self.lbm = params.get_bool("dp_lon_lbm")
     self.parked = params.get_bool("IsOffroad")
-    self.on = {r: params.get_bool(param_of(r)) for r in self.regions}
+    self.on = on if on is not None else {r: params.get_bool(param_of(r)) for r in self.regions}
     # 功能關著時下載程式不跑、狀態參數可能是空的：直接看已安裝的檔案
     self.status = read("OsmMapdRegionStatus") if self.enabled else installed_regions()
     s = read("OsmMapdStatus")

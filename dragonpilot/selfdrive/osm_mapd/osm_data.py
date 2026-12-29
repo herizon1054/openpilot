@@ -279,6 +279,10 @@ class RegionData:
       self.check = "updated" if self._check_installed else "latest"
 
   def run(self) -> None:
+    try:
+      os.setpriority(os.PRIO_PROCESS, threading.get_native_id(), 10)   # 只降這個執行緒：下載、算 SHA256 時不和畫面搶 CPU
+    except OSError:
+      pass
     while not self._stop.wait(POLL_S):
       try:
         self.step()
