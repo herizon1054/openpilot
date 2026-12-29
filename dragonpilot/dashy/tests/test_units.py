@@ -64,5 +64,23 @@ class TestDashyUnits(OpenpilotTestCase):
     monkeypatch.setattr(i18n.base_multilang, "_language", "zh-CHT")
     assert i18n._build_i18n_map().get("Aggressive") == "積極"
 
+  # ---- IPv6 listener ----
+  def test_ipv6_listener_is_v6only_before_bind(self):
+    # "::" without V6ONLY collides with the IPv4 listener on the same port. Uses a fake socket: CI may have no IPv6.
+    calls = []
 
+    class _Sock:
+      def setsockopt(self, *args):
+        calls.append(("opt", *args))
 
+      def bind(self, addr):
+        calls.append(("bind", addr))
+
+      def getsockname(self):
+        return ("::", 5088, 0, 0)
+
+    srv = http.DashyServerV6.__new__(http.DashyServerV6)
+    srv.socket, srv.server_address = _Sock(), ("::", 5088)
+    srv.server_bind()
+    v6only = ("opt", http.socket.IPPROTO_IPV6, http.socket.IPV6_V6ONLY, 1)
+    assert v6only in calls and calls.index(v6only) < calls.index(("bind", ("::", 5088)))

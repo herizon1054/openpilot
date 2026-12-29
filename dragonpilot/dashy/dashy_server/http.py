@@ -368,3 +368,9 @@ class DashyServer(ThreadingHTTPServer):
 class DashyServerV6(DashyServer):
   # opview E4: :5088 also listen on IPv6 (hotspot may give comma an IPv6 addr)
   address_family = socket.AF_INET6
+
+  def server_bind(self):
+    # dp - without V6ONLY, "::" also claims IPv4, which 0.0.0.0 already listens on, so Linux
+    # refuses the bind (EADDRINUSE) and IPv6 never came up
+    self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
+    super().server_bind()
