@@ -67,7 +67,10 @@ def use_phone_time() -> None:
 
 
 def confirm_time(source: str) -> None:
-  TIME_SOURCE_FILE.write_text(source)
+  try:
+    TIME_SOURCE_FILE.write_text(source)
+  except OSError:
+    cloudlog.exception("can't write the time source")
 
 
 class ClockCheck:

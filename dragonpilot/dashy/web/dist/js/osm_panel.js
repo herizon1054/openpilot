@@ -66,8 +66,7 @@
   function render(d) {
     var list = box.lastChild;
     list.textContent = '';
-    list.appendChild(row(tr('GPS Status'), d.gps_text, null,
-      tr('Also locates for up to 10 minutes after starting up or parking, and turns the GPS off once located.')));
+    list.appendChild(row(tr('GPS Status'), d.gps_text, null, d.gps_description));
     list.appendChild(row(tr('Map Update'), d.check_text, button('btn-outline', tr('Check'), d.can_check, function () { act('osm_check'); }),
       tr('Checked automatically once a day. New versions are only installed while parked.')));
     d.regions.forEach(function (r) {

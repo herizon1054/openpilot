@@ -1254,3 +1254,12 @@ msgstr "上路后开始定位"
 
 msgid "Also locates for up to 10 minutes after starting up or parking, and turns the GPS off once located."
 msgstr "开机或熄火后也会先定位，最多 10 分钟，定位成功就关闭 GPS 省电。"
+
+msgid "Locating"
+msgstr "定位中"
+
+msgid "Not located, still trying"
+msgstr "定位失败，持续尝试中"
+
+msgid "Located, within {1} m"
+msgstr "已定位，误差约 {1} 米"

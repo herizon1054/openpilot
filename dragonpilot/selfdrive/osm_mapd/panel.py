@@ -74,10 +74,18 @@ class MapState:
   def gps_text(self) -> str:
     if not self.enabled:
       return tr("Turn on Dynamic E2E first")
-    text = {"searching": tr("Locating, {} satellites found"), "failed": tr("Not located, still trying, {} satellites found"),
-            "fixed": tr("Located, {} satellites, within {} m"), "off_fixed": tr("Located, GPS off until driving"),
+    counted = self.gps.get("sats") is not None
+    text = {"searching": tr("Locating, {} satellites found") if counted else tr("Locating"),
+            "failed": tr("Not located, still trying, {} satellites found") if counted else tr("Not located, still trying"),
+            "fixed": tr("Located, {} satellites, within {} m") if counted else tr("Located, within {1} m"), "off_fixed": tr("Located, GPS off until driving"),
             "off_failed": tr("Not located, tries again when driving")}.get(self.gps.get("state", ""), tr("Starts when driving"))
-    return text.format(self.gps.get("sats", 0), self.gps.get("acc", 0))
+    return text.format(self.gps.get("sats"), self.gps.get("acc", 0))
+
+  @property
+  def gps_description(self) -> str:
+    if not gps_status.offroad_supported():
+      return ""
+    return tr("Also locates for up to 10 minutes after starting up or parking, and turns the GPS off once located.")
 
   @property
   def hint(self) -> str:

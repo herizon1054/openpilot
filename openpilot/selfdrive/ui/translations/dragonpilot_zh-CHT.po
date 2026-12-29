@@ -1278,3 +1278,12 @@ msgstr "上路後開始定位"
 
 msgid "Also locates for up to 10 minutes after starting up or parking, and turns the GPS off once located."
 msgstr "開機或熄火後也會先定位，最多 10 分鐘，定位成功就關閉 GPS 省電。"
+
+msgid "Locating"
+msgstr "定位中"
+
+msgid "Not located, still trying"
+msgstr "定位失敗，持續嘗試中"
+
+msgid "Located, within {1} m"
+msgstr "已定位，誤差約 {1} 公尺"
