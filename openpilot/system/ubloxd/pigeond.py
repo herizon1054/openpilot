@@ -17,15 +17,32 @@ from openpilot.common.swaglog import cloudlog
 from openpilot.common.hardware import COMMA_HARDWARE
 from openpilot.common.gpio import gpio_init, gpio_set
 from openpilot.common.hardware.comma.pins import GPIO
+from openpilot.system.athena.registration import UNREGISTERED_DONGLE_ID
 
 UBLOX_TTY = "/dev/ttyHS0"
 
+UBLOX_HEADER = b"\xb5\x62"
 UBLOX_ACK = b"\xb5\x62\x05\x01\x02\x00"
 UBLOX_NACK = b"\xb5\x62\x05\x00\x02\x00"
 UBLOX_SOS_ACK = b"\xb5\x62\x09\x14\x08\x00\x02\x00\x00\x00\x01\x00\x00\x00"
 UBLOX_SOS_NACK = b"\xb5\x62\x09\x14\x08\x00\x02\x00\x00\x00\x00\x00\x00\x00"
 UBLOX_BACKUP_RESTORE_MSG = b"\xb5\x62\x09\x14\x08\x00\x03"
 UBLOX_ASSIST_ACK = b"\xb5\x62\x13\x60\x08\x00"
+
+ASSIST_RETRY_S = 300.  # dp - after a failed AssistNow download
+
+
+def assist_available(params: Params) -> bool:
+  """dp - comma's AGPS proxy always refuses unregistered devices, don't ask it.
+  Signing the request holds the GIL for ~3 s on the comma three: nothing reads the tty meanwhile."""
+  return bool(params.get('AssistNowToken')) or params.get('DongleId') not in (None, UNREGISTERED_DONGLE_ID)
+
+
+def needs_reinit(dat: bytes) -> bool:
+  """The ublox lost its config (wrong baudrate). dp - only if there is no UBX message in there either: after the tty buffer
+  overflowed, the data can start anywhere in a message, and power cycling the GPS for that restarts the satellite search."""
+  return dat[0] == 0x00 and UBLOX_HEADER not in dat
+
 
 def set_power(enabled: bool) -> None:
   gpio_init(GPIO.UBLOX_SAFEBOOT_N, True)
@@ -295,13 +312,18 @@ def run_receiving(duration: int = 0):
   def download_assistnow() -> None:
     nonlocal assist_messages
     sm = messaging.SubMaster(['deviceState'])
+    params = Params()
     while assist_messages is None:
       sm.update(1000)
+      if not assist_available(params):
+        time.sleep(10.)
+        continue
       if system_time_valid() and sm['deviceState'].networkType != log.DeviceState.NetworkType.none:
         try:
           assist_messages = get_assistnow_messages()
         except Exception:
           cloudlog.warning("failed to get AssistNow messages")
+          time.sleep(ASSIST_RETRY_S)
       time.sleep(10.)
   threading.Thread(target=download_assistnow, daemon=True).start()
 
@@ -318,7 +340,7 @@ def run_receiving(duration: int = 0):
 
     dat = pigeon.receive()
     if len(dat) > 0:
-      if dat[0] == 0x00:
+      if needs_reinit(dat):
         cloudlog.warning("received invalid data from ublox, re-initing!")
         init(pigeon)
         assist_attempted = False
