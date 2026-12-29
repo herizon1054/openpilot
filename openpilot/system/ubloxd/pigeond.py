@@ -7,7 +7,7 @@ import threading
 from datetime import datetime, UTC
 
 from openpilot.cereal import log, messaging
-from openpilot.common.time_helpers import system_time_valid
+from openpilot.common.time_helpers import system_time_valid, time_source
 from openpilot.common.params import Params
 from openpilot.common.serial import Serial
 from openpilot.common.swaglog import cloudlog
@@ -103,9 +103,40 @@ class TTYPigeon:
         raise TimeoutError('No response from ublox')
       time.sleep(0.001)
 
+def time_usable() -> bool:
+  """dp - a wrong time is worse than none: the GPS looks for satellites that aren't there."""
+  return system_time_valid() and (bool(time_source()) or not Params().get_bool("ClockUnreliable"))
+
+
+class ClockWatch:
+  """dp - follows the system time after init(): it may get confirmed or corrected (NTP or web) only later."""
+  def __init__(self):
+    self.sent: float | None = None   # wall clock - monotonic when the GPS was given the time
+    self._next = 0.
+
+  @staticmethod
+  def offset() -> float:
+    return time.time() - time.monotonic()
+
+  def action(self) -> str:
+    """"send": there is a good time now, and the GPS has none. "restart": the GPS was given a wrong one."""
+    if time.monotonic() < self._next:
+      return ""
+    self._next = time.monotonic() + 1.
+    if time_source() not in ("ntp", "net"):   # "gps": it has a fix, leave it alone
+      return ""
+    if self.sent is None:
+      return "send" if time_usable() else ""
+    return "restart" if abs(self.offset() - self.sent) > 30. else ""
+
+
+clock_watch = ClockWatch()
+
+
 def send_time(pigeon: TTYPigeon) -> None:
-  if not system_time_valid():
+  if not time_usable():
     return
+  clock_watch.sent = clock_watch.offset()
 
   cloudlog.warning("Sending current time to ublox")
 
@@ -238,9 +269,19 @@ def deinitialize_and_exit(pigeon: TTYPigeon | None):
   set_power(False)
   sys.exit(0)
 
+def send_time_and_position(pigeon: TTYPigeon) -> None:
+  if system_time_valid():
+    try:
+      send_time(pigeon)
+      send_position(pigeon)
+    except Exception:
+      cloudlog.exception("failed to send time and position to ublox")
+
 def init(pigeon: TTYPigeon) -> None:
   # register exit handler
   signal.signal(signal.SIGINT, lambda sig, frame: deinitialize_and_exit(pigeon))
+
+  clock_watch.sent = None
 
   # power cycle ublox
   set_power(False)
@@ -252,12 +293,7 @@ def init(pigeon: TTYPigeon) -> None:
   init_baudrate(pigeon)
   init_pigeon(pigeon)
 
-  if system_time_valid():
-    try:
-      send_time(pigeon)
-      send_position(pigeon)
-    except Exception:
-      cloudlog.exception("failed to send time and position to ublox")
+  send_time_and_position(pigeon)
 
 def run_receiving(duration: int = 0):
   pm = messaging.PubMaster(['ubloxRaw'])
@@ -273,9 +309,13 @@ def run_receiving(duration: int = 0):
   def download_assistnow() -> None:
     nonlocal assist_messages
     sm = messaging.SubMaster(['deviceState'])
+    start = time.monotonic()
     while not assist_messages:
       sm.update(1000)
-      if system_time_valid() and sm['deviceState'].networkType != log.DeviceState.NetworkType.none:
+      if not time_source() and time.monotonic() - start < 30.:
+        time.sleep(1.)  # dp - with a wrong time all of it looks expired; timed is getting the right one
+        continue
+      if time_usable() and sm['deviceState'].networkType != log.DeviceState.NetworkType.none:
         try:
           assist_messages = agps.download()  # dp - in its own process, see agps.py
         except Exception:
@@ -295,6 +335,15 @@ def run_receiving(duration: int = 0):
         cloudlog.warning("AssistNow messages sent")
       except Exception:
         cloudlog.warning("failed to send AssistNow messages")
+
+    action = clock_watch.action()
+    if action == "send":
+      send_time_and_position(pigeon)
+    elif action == "restart":
+      cloudlog.warning("system time was corrected, restarting the GPS with the right one")
+      init(pigeon)
+      assist_attempted = False
+      continue
 
     dat = pigeon.receive()
     if len(dat) > 0:
