@@ -1056,3 +1056,23 @@ msgstr "+ 弯道切换 E2E"
 #: dragonpilot/settings/min-feat.lon.osm-e2e.py
 msgid "Switches to e2e before a sharp curve only when the current speed is too fast for it: predicted lateral acceleration (speed squared / map radius) above 0.35 g, e.g. radius 50 m above 47 km/h, 100 m above 67 km/h, 200 m above 94 km/h. Back 10 m after the curve.<br>Distance: 0.6 / 1.0 / 1.5 times the distance needed to slow down comfortably, at most 240 / 400 / 600 m. At 90 km/h before a 100 m radius: about 175, 290, 435 m.<br>The model decides how much to slow down. Works together with DTSC. Applied live."
 msgstr "只有按当前车速过前面的急弯太快时才切到 e2e：用地图半径预估侧向加速度（车速² ÷ 半径）超过 0.35 g，例如半径 50 米约 47 km/h、100 米约 67 km/h、200 米约 94 km/h 以上。过弯 10 米后交回。<br>距离：舒适减速所需距离的 0.6／1.0／1.5 倍，最多 240／400／600 米。时速 90 公里进半径 100 米的弯，约 175、290、435 米前切。<br>减多少由模型决定。可和 DTSC 一起开。立即生效。"
+
+#: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
+msgid "Signal"
+msgstr "信号灯"
+
+#: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
+msgid "Junction"
+msgstr "路口"
+
+#: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
+msgid "Rail Crossing"
+msgstr "铁道口"
+
+#: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
+msgid "Camera"
+msgstr "测速"
+
+#: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
+msgid "Curve"
+msgstr "弯道"

@@ -95,7 +95,7 @@ struct LongitudinalPlanExt @0xa5cd762cd951a455 {
     camAlert @20 :Bool;            # 顯示「前方測速照相」警示（每支測速點一次）
     camOver @21 :Bool;             # 警示當下超過速限
     curveActive @22 :Bool;         # 彎道要求 E2E
-    curveM @23 :Float32;           # 到最急迫的急彎點的距離，-1000 = 無
+    curveM @23 :Float32;           # 到最急迫的急彎點的距離（只剩維持時 = 維持到哪裡），-1000 = 無
     curveLatG @24 :Float32;        # 照目前車速過那個點的預估側向加速度 (g)，0 = 無
     curveReason @25 :Text;         # over / hold / far / under / none / off
   }

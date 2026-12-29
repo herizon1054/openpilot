@@ -11,6 +11,8 @@ from openpilot.system.ui.lib.application import gui_app, FontWeight
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.widgets import Widget
+from openpilot.selfdrive.ui.onroad.alert_renderer import ALERT_HEIGHTS, ALERT_MARGIN, AlertSize, get_alert  # dp
+from dragonpilot.selfdrive.ui.onroad.osm_e2e_badge import EXP_ICON, OsmE2eBadge  # dp
 
 # Constants
 SET_SPEED_NA = 255
@@ -101,6 +103,10 @@ class HudRenderer(Widget):
       UI_CONFIG.wheel_icon_size,
     )
 
+    # dp - OSM/E2E labels; the badge turns into the experimental icon while they request E2E
+    self._osm_e2e = OsmE2eBadge()
+    self._exp_img = gui_app.texture(EXP_ICON, UI_CONFIG.wheel_icon_size, UI_CONFIG.wheel_icon_size)
+
     # dp - eGPU (chestnut) icon textures, 2x size (native resolution)
     self._egpu_imgs = {
       ChestnutState.LOADING: gui_app.texture("icons_mici/chestnut.png", 144, EGPU_ICON_HEIGHT),
@@ -113,6 +119,7 @@ class HudRenderer(Widget):
   def _update_state(self) -> None:
     """Update HUD state based on car state and controls state."""
     sm = ui_state.sm
+    self._osm_e2e.update()  # dp
     if not ui_state.received_since_started("carState"):
       self.is_cruise_set = False
       self.set_speed = SET_SPEED_NA
@@ -162,6 +169,7 @@ class HudRenderer(Widget):
     # dp - top-right dragonpilot badge and right-middle eGPU (chestnut) status icon
     self._draw_dp_logo(rect)
     self._draw_egpu_icon(rect)
+    self._draw_osm_e2e(rect)
 
     # dp - perf info bar instead of torque bar (dplcc)
     self._draw_performance_info(rect)
@@ -171,8 +179,20 @@ class HudRenderer(Widget):
     center_x = int(rect.x + rect.width - UI_CONFIG.border_size - UI_CONFIG.button_size / 2)
     center_y = int(rect.y + UI_CONFIG.border_size + UI_CONFIG.button_size / 2)
     rl.draw_circle(center_x, center_y, UI_CONFIG.button_size / 2, COLORS.BLACK_TRANSLUCENT)
-    pos = rl.Vector2(center_x - self._dp_wheel_img.width / 2, center_y - self._dp_wheel_img.height / 2)
-    rl.draw_texture_ex(self._dp_wheel_img, pos, 0.0, 1.0, COLORS.WHITE)
+    img = self._exp_img if self._osm_e2e.e2e else self._dp_wheel_img
+    pos = rl.Vector2(center_x - img.width / 2, center_y - img.height / 2)
+    rl.draw_texture_ex(img, pos, 0.0, 1.0, COLORS.WHITE)
+
+  def _draw_osm_e2e(self, rect: rl.Rectangle) -> None:
+    """Left middle: between the MAX box and the driver icon, or the alert when one is shown."""
+    alert = get_alert(ui_state.sm)
+    if alert and alert.size == AlertSize.full:
+      return
+    top = rect.y + 45 + UI_CONFIG.set_speed_height + 20
+    bottom = rect.y + rect.height - UI_CONFIG.border_size - UI_CONFIG.button_size - 20
+    if alert:
+      bottom = min(bottom, rect.y + rect.height - ALERT_HEIGHTS.get(alert.size, rect.height) + ALERT_MARGIN - 20)
+    self._osm_e2e.draw_two_lines(rect.x + 46, top, bottom, 200, 42)
 
   def _draw_egpu_icon(self, rect: rl.Rectangle) -> None:
     # dp - color = state, same mapping as the sidebar home-button icon

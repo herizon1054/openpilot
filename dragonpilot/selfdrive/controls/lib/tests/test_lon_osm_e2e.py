@@ -313,5 +313,19 @@ class TestCurve(unittest.TestCase):
     self.assertEqual(self.drive(90, matched=False), [])
 
 
+class TestCurveDistanceShown(unittest.TestCase):
+  def test_hold_distance_after_slowing_down(self):
+    o = OsmE2E()
+    self.assertEqual(o.curve_m, -1000.0)
+    o.odo = 100.0
+    c = o.curve_decider
+    c.crit = (180.0, 0.02)
+    self.assertEqual(o.curve_m, 80.0)
+    c.crit, c.active, c._hold_odo = None, True, 160.0
+    self.assertEqual(o.curve_m, 60.0)
+    c.active = False
+    self.assertEqual(o.curve_m, -1000.0)
+
+
 if __name__ == "__main__":
   unittest.main()

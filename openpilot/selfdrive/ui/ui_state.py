@@ -80,6 +80,7 @@ class UIState:
         "rawAudioData",
         "controlsStateExt",
         "radarTracks", # dp - for dp_ui_lead
+        "longitudinalPlanExt",  # dp - OSM/E2E labels
       ]
     )
 
