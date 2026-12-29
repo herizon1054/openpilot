@@ -8,6 +8,7 @@ dp - 動態 E2E（OSM），comma 端版本。
 osm_curve.dart CurveDecider（b42f359）。與 opview 的刻意分歧：
   1. 沒有延遲補償。opview 的提前距離另外加了「車速 × 1.35 s（測速 2.0 s）」補手機確認、判斷、送指令和 comma 反應的時間；
      這裡在 comma 上判斷，全部拿掉（2026-12-29 使用者指定）。測速、彎道的進入確認也從 0.5 s 改成和號誌一樣 0.25 s。
+     號誌 / 平交道 / 路口距離公式裡的「車速 × 1 s」反應時間也拿掉（同日使用者指定）；測速、彎道的 1 s 照 opview 保留。
   2. 沒有相機確認：上下重疊分不出哪一層、或有相鄰平行道路時，車速 >= 70 km/h 一律不切；70 以下照最近的號誌切。
   3. 沒標號誌的路口預設不切（opview 預設是開相機確認）；junctions=True = opview 的「全部路口」：上下重疊時不算、上限 80 km/h。
   4. 測速照相：所有道路都算；上下重疊分不出哪一層時不採用新的測速點。「僅警告」至少提前 5 秒警示。
@@ -22,9 +23,7 @@ PROFILES = ("short", "mid", "long")
 ENTER_DIST_M = {"short": (40.0, 160.0), "mid": (50.0, 170.0)}
 MIN_DECEL = {"short": 1.5, "mid": 1.2}
 MIN_CAP_M = {"short": 100.0, "mid": 110.0}
-MIN_REACT_S = 1.0
 STOP_LINE_M = 10.0
-LONG_REACT_S = 1.0
 LONG_DECEL = 1.0
 MAX_AHEAD_M = 300.0
 
@@ -55,10 +54,10 @@ def enter_distance(v_ego: float, profile: str = "mid") -> float:
   p = profile if profile in ENTER_DIST_M else "mid"
   lo, hi = ENTER_DIST_M[p]
   k = min(max((v * 3.6 - ENTER_KPH[0]) / (ENTER_KPH[1] - ENTER_KPH[0]), 0.0), 1.0)
-  min_m = min(v * MIN_REACT_S + v * v / (2 * MIN_DECEL[p]) + STOP_LINE_M, MIN_CAP_M[p])
+  min_m = min(v * v / (2 * MIN_DECEL[p]) + STOP_LINE_M, MIN_CAP_M[p])
   d = max(lo + (hi - lo) * k, min_m)
   if profile == "long":
-    d = min(max(v * LONG_REACT_S + v * v / (2 * LONG_DECEL), d), MAX_AHEAD_M)
+    d = min(max(v * v / (2 * LONG_DECEL), d), MAX_AHEAD_M)
   return d
 
 

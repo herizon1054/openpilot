@@ -21,7 +21,7 @@ ITEMS = [
     "key": "dp_lon_osm_e2e_dist",
     "type": "text_spin_button_item",
     "title": lambda: tr("+ E2E Switch Distance"),
-    "description": lambda: tr("How far before a traffic light e2e takes over. At 50 km/h: Short about 90 m, Medium about 105 m, Long about 110 m; at 70 km/h: about 110 m, 120 m, 210 m. Applied live."),
+    "description": lambda: tr("How far before a traffic light e2e takes over. At 50 km/h: Short about 75 m, Medium about 90 m, Long about 95 m; at 70 km/h: about 110 m, 120 m, 190 m. Applied live."),
     "options": [lambda: tr("Short"), lambda: tr("Medium"), lambda: tr("Long")],
     "depends_on": "dp_lon_osm_e2e == 1",
     "flags": "PERSISTENT",

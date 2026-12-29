@@ -49,12 +49,13 @@ class Road:
 
 
 class TestEnterDistance(unittest.TestCase):
-  def test_same_as_opview_without_latency(self):
-    # opview-tw newmain test/osm_roads_test.dart 的期望值（含延遲補償 1.35 s，這裡沒有）
-    for profile, table in (("mid", {40: 88, 45: 104, 50: 123, 55: 131, 60: 133, 90: 204, 100: 208}),
-                           ("short", {45: 91, 50: 107, 55: 121, 90: 194})):
+  def test_opview_formula_without_latency_and_reaction_time(self):
+    # 煞停距離 v²/2a + 停止線 10 m（上限 100 / 110 m）和 40～90 km/h 距離表取大的；沒有任何「車速 × 秒數」
+    for profile, table in (("short", {40: 51, 50: 74, 70: 112, 90: 160, 100: 160}),
+                           ("mid", {40: 61, 50: 90, 70: 122, 90: 170, 100: 170}),
+                           ("long", {40: 62, 50: 96, 70: 189, 90: 300, 100: 300})):
       for kph, m in table.items():
-        self.assertAlmostEqual(enter_distance(kph / 3.6, profile) + kph / 3.6 * 1.35, m, delta=0.51, msg=f'{profile} {kph}')
+        self.assertAlmostEqual(enter_distance(kph / 3.6, profile), m, delta=0.6, msg=f'{profile} {kph}')
 
   def test_long_capped_and_never_shorter_than_mid(self):
     for kph in range(0, 131, 5):
