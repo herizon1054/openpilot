@@ -83,7 +83,7 @@ struct LongitudinalPlanExt @0xa5cd762cd951a455 {
   opviewGate @9 :OpviewGate;       # 第三階段：最近一次進場判斷時 opview 路口先驗的結果
   opviewNodeM @10 :Float32;        # 對上的路口距離，-1 = 無
   osmE2e :group {                  # dp - 動態 E2E（OSM，comma 端）
-    active @11 :Bool;              # 要求 E2E（號誌或測速照相任一個）
+    active @11 :Bool;              # 要求 E2E（號誌、測速照相、彎道任一個）
     targetM @12 :Float32;          # 到目標號誌 / 平交道 / 路口的距離（通過後為負），-1000 = 無
     enterM @13 :Float32;           # 目前車速的進入距離
     kind @14 :Text;                # signal / rail / junction
@@ -94,6 +94,10 @@ struct LongitudinalPlanExt @0xa5cd762cd951a455 {
     camReason @19 :Text;           # over / hold / section / far / under / none / passed / off
     camAlert @20 :Bool;            # 顯示「前方測速照相」警示（每支測速點一次）
     camOver @21 :Bool;             # 警示當下超過速限
+    curveActive @22 :Bool;         # 彎道要求 E2E
+    curveM @23 :Float32;           # 到最急迫的急彎點的距離，-1000 = 無
+    curveLatG @24 :Float32;        # 照目前車速過那個點的預估側向加速度 (g)，0 = 無
+    curveReason @25 :Text;         # over / hold / far / under / none / off
   }
 
   enum OpviewGate {
@@ -196,6 +200,12 @@ struct LiveMapDataSP @0xf416ec09499d9d19 {
     fused @5 :Bool;                  # 定位是慣導融合解（false = GPS 原始值）
     targets @6 :List(Target);        # 前方 320 m 內的號誌 / 平交道 / 沒標號誌的路口，近到遠
     camera @7 :Camera;               # 前方最近的測速點（只有台灣資料有）
+    curves @8 :List(CurvePoint);     # 前方 700 m 內的急彎點（半徑 200 m 以內），近到遠；ambiguous 時沒有
+  }
+
+  struct CurvePoint {
+    distance @0 :Float32;            # 沿路距離 (m)
+    curvature @1 :Float32;           # 有號曲率 (1/m)，正 = 左彎
   }
 
   struct Camera {

@@ -74,6 +74,7 @@ func (e *Engine) EvaluateWithTraffic(gps types.GPSLocationIns, snap types.Traffi
 	// 4. 檢查前方紅綠燈與停止牌（比對節點 ID 與線段投影鄰近座標）
 	e.findUpcomingNodeFeatures(samples, tiles, &out)
 	e.fillE2E(match, tiles, samples, &out) // dp1.0_crazy 新增：動態 E2E（OSM）目標
+	fillE2ECurves(match, samples, float64(gps.Speed), &out)
 
 	// 5. 檢查前方測速照相（綁定道路 + 線段投影 + 行進方向過濾，輸出中文字串類型）
 	cameras := e.loader.GetSurroundingCameras(gps.Latitude, gps.Longitude)
@@ -296,8 +297,8 @@ func (e *Engine) traceUpcomingPath(match MatchResult, tiles []*tile.RoadTile, ou
 		wayID:     curWay.ID,
 	})
 
-	// 最多串接 12 段連續 Way，避免極端碎路段無限迴圈
-	for hop := 0; hop < 12 && cumDist < e.lookaheadDistM; hop++ {
+	// 最多串接 24 段連續 Way，避免極端碎路段無限迴圈（dp1.0_crazy：12 → 24，彎道要看 700 m，國道橋段常切成幾十 m 一段）
+	for hop := 0; hop < 24 && cumDist < e.lookaheadDistM; hop++ {
 		for idx := nextIdx; idx >= 0 && idx < len(curWay.Nodes); idx += step {
 			nd := curWay.Nodes[idx]
 			d := geo.HaversineDistanceM(prevLat, prevLon, nd.Lat, nd.Lon)

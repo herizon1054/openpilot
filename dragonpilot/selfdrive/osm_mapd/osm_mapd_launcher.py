@@ -195,6 +195,7 @@ def publish_live_map_data_sp(pm: Any, payload: dict[str, Any], valid: bool, fuse
   dst.horizontalStd = float(payload.get("last_gps_accuracy", 0.0))
   dst.fused = fused
   dst.targets = [{"id": int(t["id"]), "distance": float(t["d"]), "kind": str(t["kind"])} for t in e2e.get("targets") or []]
+  dst.curves = [{"distance": float(c["d"]), "curvature": float(c["k"])} for c in e2e.get("curves") or []]
   cam = e2e.get("camera")
   if cam:
     dst.camera = {"id": str(cam["id"]), "distance": float(cam["d"]), "limitKph": float(cam["limit"]),

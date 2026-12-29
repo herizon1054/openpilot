@@ -1,7 +1,7 @@
 import types
 import unittest
 
-from dragonpilot.selfdrive.controls.lib.lon_osm_e2e import NO_TARGET_M, CameraDecider, OsmE2E, enter_distance
+from dragonpilot.selfdrive.controls.lib.lon_osm_e2e import NO_TARGET_M, CameraDecider, CurveDecider, OsmE2E, enter_distance
 
 DT = 0.05
 
@@ -19,6 +19,7 @@ class Road:
     self.msg = None
     self.cams = []                   # [(id, 里程, 速限, 區間長度, fast)]
     self.road = ("中山路", "")
+    self.curves = []                 # [(里程, 曲率)]
 
   def step(self, kph, profile="mid", enabled=True, junctions=False, **kw):
     v = kph / 3.6
@@ -31,6 +32,7 @@ class Road:
       self.msg = types.SimpleNamespace(roadName=self.road[0], ref=self.road[1], e2eAhead=types.SimpleNamespace(
         matched=self.matched, ambiguous=self.ambiguous, adjacentRoads=self.adjacent, highway=self.highway,
         horizontalStd=self.std, fused=self.fused, targets=tg if self.matched else [],
+        curves=[types.SimpleNamespace(distance=c - self.x, curvature=k) for c, k in self.curves if self.matched and 0 <= c - self.x <= 700],
         camera=types.SimpleNamespace(**dict(zip(('id', 'distance', 'limitKph', 'sectionM', 'fast'), cam, strict=True)))))
     self.e.update(enabled, self.msg, self.mono, self.valid, self.t, v, profile, junctions, **kw)
     return self.e.active
@@ -47,12 +49,12 @@ class Road:
 
 
 class TestEnterDistance(unittest.TestCase):
-  def test_same_as_opview_minus_network_round_trip(self):
-    # opview-tw newmain test/osm_roads_test.dart 的期望值（含手機來回 0.15 s）
+  def test_same_as_opview_without_latency(self):
+    # opview-tw newmain test/osm_roads_test.dart 的期望值（含延遲補償 1.35 s，這裡沒有）
     for profile, table in (("mid", {40: 88, 45: 104, 50: 123, 55: 131, 60: 133, 90: 204, 100: 208}),
                            ("short", {45: 91, 50: 107, 55: 121, 90: 194})):
       for kph, m in table.items():
-        self.assertAlmostEqual(enter_distance(kph / 3.6, profile) + kph / 3.6 * 0.15, m, delta=0.51, msg=f'{profile} {kph}')
+        self.assertAlmostEqual(enter_distance(kph / 3.6, profile) + kph / 3.6 * 1.35, m, delta=0.51, msg=f'{profile} {kph}')
 
   def test_long_capped_and_never_shorter_than_mid(self):
     for kph in range(0, 131, 5):
@@ -154,7 +156,7 @@ class TestOsmE2E(unittest.TestCase):
     r.run(72, 300)
     msg = types.SimpleNamespace(e2eAhead=types.SimpleNamespace(
       matched=True, ambiguous=False, adjacentRoads=0, highway="", horizontalStd=2.0, fused=True,
-      targets=[types.SimpleNamespace(id=9, distance=100.0, kind="signal")], camera=types.SimpleNamespace(id="", limitKph=0.0)),
+      targets=[types.SimpleNamespace(id=9, distance=100.0, kind="signal")], curves=[], camera=types.SimpleNamespace(id="", limitKph=0.0)),
       roadName="", ref="")
     r.e.update(True, msg, int((r.t + DT - 0.5) * 1e9), True, r.t + DT, 20.0)
     self.assertAlmostEqual(r.e.target_m, 90.0, delta=0.1)
@@ -205,11 +207,11 @@ class TestSpeedCamera(unittest.TestCase):
       last, la = a, r.e.cam_alert
     return ev, alerts
 
-  def test_enter_distance_matches_opview_except_latency(self):
-    # opview CameraDecider.enterM：車速 × 2.0 + (v² − vl²) / 1.6 + vl × 1，上限 600 / 300 m
+  def test_enter_distance_matches_opview_without_latency(self):
+    # opview CameraDecider.enterM：車速 × 2.0（延遲，這裡沒有）+ (v² − vl²) / 1.6 + vl × 1，上限 600 / 300 m
     for kph, limit in ((70, 60), (110, 100), (50, 50)):
       v, vl = kph / 3.6, limit / 3.6
-      self.assertAlmostEqual(CameraDecider.enter_m(v, limit, True), v * 1.3 + (v * v - vl * vl) / 1.6 + vl, places=6)
+      self.assertAlmostEqual(CameraDecider.enter_m(v, limit, True), (v * v - vl * vl) / 1.6 + vl, places=6)
     self.assertEqual(CameraDecider.enter_m(180 / 3.6, 50, False), 300.0)
     self.assertEqual(CameraDecider.enter_m(180 / 3.6, 50, True), 600.0)
 
@@ -218,7 +220,7 @@ class TestSpeedCamera(unittest.TestCase):
       ev, alerts = self.drive(kph, None)
       self.assertEqual(ev, [])
       self.assertEqual([o for _, o in alerts], [over])
-      self.assertLess(alerts[0][0], 590)
+      self.assertLess(alerts[0][0], 600 - kph / 3.6 * 4.5)      # 至少提前約 5 秒
 
   def test_tolerance(self):
     self.assertEqual(self.drive(64, 5)[0], [])                 # 沒超過 65
@@ -259,6 +261,55 @@ class TestSpeedCamera(unittest.TestCase):
     r.cams = [("c1", 300.0, 60.0, 0.0, False)]
     self.assertEqual(r.run(90, 600), [])
     self.assertIsNone(r.e.cam)
+
+
+class TestCurve(unittest.TestCase):
+  """規則同 opview osm_curve.dart CurveDecider；期望值取自 opview test/osm_mapd_port_test.dart（扣掉延遲）"""
+  BEND = [(600.0 + 5 * i, 0.01) for i in range(20)]   # 半徑 100 m，600～695 m
+
+  def drive(self, kph, curve="mid", points=None, until=1000, **attrs):
+    r = Road([])
+    r.curves = self.BEND if points is None else points
+    for k, v in attrs.items():
+      setattr(r, k, v)
+    ev, last = [], False
+    while r.x < until:
+      a = r.step(kph(r.x) if callable(kph) else kph, curve=curve)
+      if a != last:
+        ev.append((r.x, a))
+      last = a
+    return ev
+
+  def test_enter_distance(self):
+    lead = 25 + (625 - 200) / 1.6                                       # 90 km/h 進半徑 100 m（建議 51 km/h）
+    for profile, m in (("short", 0.6 * lead), ("mid", lead), ("long", 1.5 * lead)):
+      self.assertAlmostEqual(CurveDecider.enter_m(25, 0.01, profile), m, places=6)
+    self.assertEqual([CurveDecider.enter_m(40, 0.02, p) for p in ("short", "mid", "long")], [240.0, 400.0, 600.0])
+
+  def test_lateral_g_threshold(self):
+    self.assertAlmostEqual(CurveDecider.LAT_ACCEL_MAX, 3.4323, places=3)
+    for radius, kph in ((50, 47.2), (100, 66.7), (200, 94.3)):          # 0.35 g 的車速
+      pts = [(600.0 + 5 * i, -1 / radius) for i in range(20)]           # 右彎也一樣
+      self.assertEqual(self.drive(kph - 1, points=pts), [])
+      self.assertEqual([a for _, a in self.drive(kph + 1, points=pts)], [True, False])
+
+  def test_switches_before_and_holds_through(self):
+    ev = self.drive(lambda x: 90 if x < 400 else 40)                    # 彎前就減到很慢：照樣維持到過彎
+    self.assertEqual([a for _, a in ev], [True, False])
+    self.assertAlmostEqual(ev[0][0], 600 - 290.6 + 25 * 0.25, delta=3)
+    self.assertGreater(ev[1][0], 600)
+    ev = self.drive(90)
+    self.assertAlmostEqual(ev[1][0], 695 + 10 + 25 * 0.5, delta=3)
+
+  def test_profiles_switch_in_order(self):
+    on = [self.drive(90, p)[0][0] for p in ("long", "mid", "short")]
+    self.assertEqual(on, sorted(on))
+    self.assertGreater(on[2] - on[0], 200)
+
+  def test_off_stacked_or_unmatched(self):
+    self.assertEqual(self.drive(90, None), [])
+    self.assertEqual(self.drive(90, ambiguous=True), [])
+    self.assertEqual(self.drive(90, matched=False), [])
 
 
 if __name__ == "__main__":

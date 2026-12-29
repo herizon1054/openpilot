@@ -24,7 +24,7 @@ from dragonpilot.selfdrive.controls.lib.lon_accel_personality import AccelPerson
 from dragonpilot.selfdrive.controls.lib.lon_accel_logger import AccelLogger
 from dragonpilot.selfdrive.controls.lib.lon_dtsc import DTSC
 from dragonpilot.selfdrive.controls.lib.lon_traffic_stop import TrafficStop  # dp - 紅綠燈停等
-from dragonpilot.selfdrive.controls.lib.lon_osm_e2e import CAM_MODES, OsmE2E, PROFILES as OSM_E2E_PROFILES  # dp - 動態 E2E（OSM）
+from dragonpilot.selfdrive.controls.lib.lon_osm_e2e import CAM_MODES, CURVE_MODES, CurveDecider, OsmE2E, PROFILES as OSM_E2E_PROFILES  # dp - 動態 E2E（OSM）
 from openpilot.common.params import Params
 
 J_CRUISE_VALS = [1.6, 1.2, 0.8, 0.6]
@@ -109,6 +109,7 @@ class LongitudinalPlanner:
     self._osm_e2e_profile = "mid"
     self._osm_e2e_junctions = False
     self._osm_e2e_camera = False
+    self._osm_e2e_curve = None
     self._osm_e2e_cam_tol = None
     self._osm_e2e_param_t = 19  # 第一次 update 就讀
 
@@ -270,9 +271,13 @@ class LongitudinalPlanner:
           self._osm_e2e_profile = OSM_E2E_PROFILES[int(self._ts_params.get("dp_lon_osm_e2e_dist", return_default=True))]
         except (TypeError, ValueError, IndexError):
           self._osm_e2e_profile = "mid"
+        try:
+          self._osm_e2e_curve = CURVE_MODES[int(self._ts_params.get("dp_lon_osm_e2e_curve", return_default=True))]
+        except (TypeError, ValueError, IndexError):
+          self._osm_e2e_curve = None
       self.osm_e2e.update(True, sm['liveMapDataSP'], sm.logMonoTime['liveMapDataSP'], sm.valid['liveMapDataSP'],
                           sm.logMonoTime['modelV2'] * 1e-9, v_ego, self._osm_e2e_profile, self._osm_e2e_junctions,
-                          self._osm_e2e_camera, self._osm_e2e_cam_tol)
+                          self._osm_e2e_camera, self._osm_e2e_cam_tol, self._osm_e2e_curve)
     else:
       self.osm_e2e.update(False, None, 0, False, 0.0, v_ego)
 
@@ -336,4 +341,9 @@ class LongitudinalPlanner:
     ext.osmE2e.camReason = self.osm_e2e.cam_decider.why
     ext.osmE2e.camAlert = bool(self.osm_e2e.cam_alert)
     ext.osmE2e.camOver = bool(self.osm_e2e.cam_over)
+    curve = self.osm_e2e.curve_decider
+    ext.osmE2e.curveActive = bool(curve.active)
+    ext.osmE2e.curveM = float(self.osm_e2e.curve_m)
+    ext.osmE2e.curveLatG = float(sm['carState'].vEgo ** 2 * abs(curve.crit[1]) / CurveDecider.GRAVITY) if curve.crit is not None else 0.0
+    ext.osmE2e.curveReason = curve.why
     pm.send('longitudinalPlanExt', ext_send)
