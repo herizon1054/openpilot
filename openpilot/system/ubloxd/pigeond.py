@@ -261,15 +261,18 @@ def init_pigeon(pigeon: TTYPigeon) -> bool:
   return True
 
 def deinitialize_and_exit(pigeon: TTYPigeon | None):
-  if pigeon is not None:
-    # controlled GNSS stop
-    pigeon.send(b"\xB5\x62\x06\x04\x04\x00\x00\x00\x08\x00\x16\x74")
-    # dp - comma three, which also locates offroad: keep what was received since the last save (every 5 min) for the next start
-    if HARDWARE.get_device_type() == "tici" and time_source() == "gps":
-      save_almanac(pigeon)
-
-  # turn off power and exit cleanly
-  set_power(False)
+  try:
+    if pigeon is not None:
+      # controlled GNSS stop
+      pigeon.send(b"\xB5\x62\x06\x04\x04\x00\x00\x00\x08\x00\x16\x74")
+      # dp - comma three, which also locates offroad: keep what was received since the last save (every 5 min) for the next start
+      if HARDWARE.get_device_type() == "tici" and time_source() == "gps":
+        save_almanac(pigeon)
+  except Exception:
+    cloudlog.exception("failed to stop ublox cleanly")
+  finally:
+    # turn off power and exit cleanly
+    set_power(False)
   sys.exit(0)
 
 def send_time_and_position(pigeon: TTYPigeon) -> None:
