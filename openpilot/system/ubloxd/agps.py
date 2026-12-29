@@ -11,17 +11,14 @@ import sys
 import urllib.parse
 from datetime import datetime, UTC
 
-import requests
-
-from openpilot.common.api import Api
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
-from openpilot.system.athena.registration import UNREGISTERED_DONGLE_ID
 
 PUBLIC_URL = "https://github.com/herizon1054/opview-osm/releases/download/agps/agps.ubx"
 GPS_EPOCH = datetime(1980, 1, 6, tzinfo=UTC)
 WEEK_S = 604800
+# requests and Api are imported where they are used: timed and dashy only need the parsing
 EPH_VALID_S = 2 * 3600  # around toe
 MGA_GPS_EPH = b"\xb5\x62\x13\x00\x44\x00"
 
@@ -60,6 +57,7 @@ def usable(msgs: list[bytes], now: datetime) -> list[bytes]:
 
 
 def from_ublox(token: str) -> bytes:
+  import requests
   return _content(requests.get("https://online-live2.services.u-blox.com/GetOnlineData.ashx", params=urllib.parse.urlencode({
     'token': token,
     'gnss': 'gps,glo',
@@ -68,20 +66,23 @@ def from_ublox(token: str) -> bytes:
 
 
 def from_comma(dongle_id: str) -> bytes:
+  from openpilot.common.api import Api
   api = Api(dongle_id)
   return _content(api.get(f"v1/{dongle_id}/assist", access_token=api.get_token(), timeout=5))
 
 
 def from_public() -> bytes:
+  import requests
   return _content(requests.get(PUBLIC_URL, timeout=15))
 
 
-def _content(r: requests.Response) -> bytes:
+def _content(r) -> bytes:
   r.raise_for_status()
   return r.content
 
 
 def fetch() -> bytes:
+  from openpilot.system.athena.registration import UNREGISTERED_DONGLE_ID
   params = Params()
   sources = []
   if token := params.get('AssistNowToken'):

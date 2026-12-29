@@ -104,6 +104,17 @@ class TestDashyEndpoints(OpenpilotTestCase):
       self.skipTest("web/dist not built")
     assert "no-cache" in r.headers.get("Cache-Control", "") or "no-store" in r.headers.get("Cache-Control", "")
 
+  def test_opview_assist_endpoint(self, server):  # noqa: F811
+    st, _ = server.post_json("/api/opview/assist", {"unix_ms": 1})
+    assert st == 409   # opview is off
+    st, _ = server.post_json("/api/settings/params/dp_dev_opview", {"value": True})
+    assert st == 200
+    d = server.get_json("/api/opview/assist")
+    assert set(d) == {"time", "need_time", "need_agps"}
+    for bad in ({}, {"unix_ms": "1"}, {"unix_ms": 1}, {"unix_ms": 1798560000000, "agps": "%%"}):
+      st, body = server.post_json("/api/opview/assist", bad)
+      assert st == 400 and "error" in body
+
   def test_auto_hold_endpoint(self, server):  # noqa: F811
     # GET shape
     d = server.get_json("/api/auto_hold")

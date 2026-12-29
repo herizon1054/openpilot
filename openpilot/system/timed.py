@@ -12,6 +12,7 @@ from openpilot.common.time_helpers import TIME_SOURCE_FILE, min_date, MAX_DATE, 
 from openpilot.common.swaglog import cloudlog
 from openpilot.common.params import Params
 from openpilot.common.gps import get_gps_location_service
+from openpilot.system.ubloxd import phone_assist
 
 
 # dp - plain HTTP on purpose: with a wrong clock, HTTPS certificates look expired
@@ -58,6 +59,13 @@ def net_time_thread() -> None:
     time.sleep(NET_RETRY_S)
 
 
+def use_phone_time() -> None:
+  """No internet: opview may have sent the phone's time (phone_assist.py)."""
+  if not time_source() and (t := phone_assist.phone_time()) is not None:
+    set_time(t)
+    confirm_time("phone")
+
+
 def confirm_time(source: str) -> None:
   TIME_SOURCE_FILE.write_text(source)
 
@@ -98,6 +106,7 @@ def main() -> NoReturn:
   threading.Thread(target=net_time_thread, daemon=True).start()
   while True:
     sm.update(1000)
+    use_phone_time()
     clock_check.update()
 
     msg = messaging.new_message('clocks')

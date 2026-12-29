@@ -14,7 +14,7 @@ from openpilot.common.swaglog import cloudlog
 from openpilot.common.hardware import COMMA_HARDWARE
 from openpilot.common.gpio import gpio_init, gpio_set
 from openpilot.common.hardware.comma.pins import GPIO
-from openpilot.system.ubloxd import agps
+from openpilot.system.ubloxd import agps, phone_assist
 
 UBLOX_TTY = "/dev/ttyHS0"
 
@@ -109,7 +109,7 @@ def time_usable() -> bool:
 
 
 class ClockWatch:
-  """dp - follows the system time after init(): it may get confirmed or corrected (NTP or web) only later."""
+  """dp - follows the system time after init(): it may get confirmed or corrected (NTP, web or phone) only later."""
   def __init__(self):
     self.sent: float | None = None   # wall clock - monotonic when the GPS was given the time
     self._next = 0.
@@ -123,7 +123,7 @@ class ClockWatch:
     if time.monotonic() < self._next:
       return ""
     self._next = time.monotonic() + 1.
-    if time_source() not in ("ntp", "net"):   # "gps": it has a fix, leave it alone
+    if time_source() not in ("ntp", "net", "phone"):   # "gps": it has a fix, leave it alone
       return ""
     if self.sent is None:
       return "send" if time_usable() else ""
@@ -310,19 +310,24 @@ def run_receiving(duration: int = 0):
     nonlocal assist_messages
     sm = messaging.SubMaster(['deviceState'])
     start = time.monotonic()
+    next_download = 0.
     while not assist_messages:
       sm.update(1000)
+      time.sleep(1.)
       if not time_source() and time.monotonic() - start < 30.:
-        time.sleep(1.)  # dp - with a wrong time all of it looks expired; timed is getting the right one
+        continue  # dp - with a wrong time all of it looks expired; timed is getting the right one
+      if not time_usable():
         continue
-      if time_usable() and sm['deviceState'].networkType != log.DeviceState.NetworkType.none:
+      if msgs := phone_assist.ephemeris(datetime.now(UTC)):   # dp - opview brought it along
+        cloudlog.warning(f"AGPS: {len(msgs)} messages from the phone")
+        assist_messages = msgs
+        break
+      if time.monotonic() >= next_download and sm['deviceState'].networkType != log.DeviceState.NetworkType.none:
         try:
           assist_messages = agps.download()  # dp - in its own process, see agps.py
         except Exception:
           cloudlog.exception("failed to get AssistNow messages")
-        if not assist_messages:
-          time.sleep(ASSIST_RETRY_S)
-      time.sleep(10.)
+        next_download = time.monotonic() + ASSIST_RETRY_S
   threading.Thread(target=download_assistnow, daemon=True).start()
 
   while (duration == 0) or (time.monotonic() - start_time < duration):
