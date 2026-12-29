@@ -119,9 +119,11 @@ _services: dict[str, tuple] = {
 
   # dp_service_7
 
-  # dp_service_8
+  "liveMapDataSP": (True, 20., 20),  # dp - osm_mapd
 
   # dp_service_9
+
+  "gpsLocationIns": (True, 20., 4),  # dp - gps_ins_fuser (slot 11)
 }
 SERVICE_LIST = {name: Service(*vals) for
                 idx, (name, vals) in enumerate(_services.items())}

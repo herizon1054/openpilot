@@ -20,7 +20,7 @@ import os
 from openpilot.system.ui.widgets import Widget, DialogResult
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.widgets.scroller_tici import Scroller
-from dragonpilot.system.ui.lib.multilang import tr
+from dragonpilot.system.ui.lib.multilang import multilang, tr
 from dragonpilot.selfdrive.ui.lib.section_header import SectionHeader
 from openpilot.system.ui.widgets.list_view import toggle_item, button_item, spin_button_item, double_spin_button_item, text_spin_button_item
 from openpilot.system.ui.lib.application import gui_app
@@ -32,6 +32,10 @@ from dragonpilot.selfdrive.controls.lib.lon_mode import ALPHA_PARAM
 
 LITE = os.getenv("LITE") is not None
 MICI = HARDWARE.get_device_type() == "mici"
+
+OSM_SECTION = "OSM"
+OWN_PAGES = (OSM_SECTION, "EGPU")  # shown on their own settings pages, see osm_panel.py and big_model.py
+
 
 class DragonpilotLayout(Widget):
   def __init__(self):
@@ -53,29 +57,36 @@ class DragonpilotLayout(Widget):
 
     self._openpilot_longitudinal_control = False
     self._is_metric = ui_state.params.get_bool("IsMetric")
+    self._lang = multilang.language
     if ui_state.CP is not None:
       self._brand = ui_state.CP.brand
       self._openpilot_longitudinal_control = ui_state.CP.openpilotLongitudinalControl
-
-    self._load_settings()
 
     self._reset_dp_conf_btn = button_item(
       lambda: tr("Reset DP Settings"),
       lambda: tr("RESET"),
       lambda: tr("Reset dragonpilot settings to default and restart the device."),
       callback=self._reset_dp_conf)
-    self._toggles['btn_reset_dp_conf'] = self._reset_dp_conf_btn
 
+    self._build()
+
+  def _build(self):
+    self._load_settings()
+    self._add_extra_items()
     self._scroller = Scroller(list(self._toggles.values()), line_separator=True, spacing=0)
+
+  def _shows_section(self, title) -> bool:
+    return title not in OWN_PAGES
+
+  def _add_extra_items(self):
+    self._toggles['btn_reset_dp_conf'] = self._reset_dp_conf_btn
 
   def _load_settings(self):
     settings_data = SETTINGS
     self._build_dependency_maps(settings_data)
 
     for i, section in enumerate(settings_data):
-      if section["title"] == "EGPU":  # its own panel, see big_model.py
-        continue
-      if not self._check_condition(section.get("condition")):
+      if not self._shows_section(section['title']) or not self._check_condition(section.get("condition")):
         continue
 
       title_key = f"title_{i}"
@@ -97,7 +108,7 @@ class DragonpilotLayout(Widget):
     if not condition:
       return True
 
-    context = {"LITE": LITE, "MICI": MICI, "brand": self._brand, "openpilotLongitudinalControl": self._openpilot_longitudinal_control}
+    context = {"DASHY": False, "LANG": multilang.language, "LITE": LITE, "MICI": MICI, "brand": self._brand, "openpilotLongitudinalControl": self._openpilot_longitudinal_control}
 
     try:
       return eval(condition, context)
@@ -187,15 +198,15 @@ class DragonpilotLayout(Widget):
     if "depends_on" in setting:
       args["enabled"] = self._eval_depends_on(setting["depends_on"])
 
-    # Handle callback creation
+    # Handle callback creation. block=True: combined_callback re-reads the param right after to update dependents
     primary_action = None
     if param_name:
       if item_type == "toggle_item":
-        primary_action = lambda val, p=param_name: ui_state.params.put_bool(p, bool(val))
+        primary_action = lambda val, p=param_name: ui_state.params.put_bool(p, bool(val), block=True)
       elif item_type == "double_spin_button_item":
-        primary_action = lambda val, p=param_name: ui_state.params.put(p, float(val))
+        primary_action = lambda val, p=param_name: ui_state.params.put(p, float(val), block=True)
       else: # spin_button_item, text_spin_button_item
-        primary_action = lambda val, p=param_name: ui_state.params.put(p, int(val))
+        primary_action = lambda val, p=param_name: ui_state.params.put(p, int(val), block=True)
 
     # When this item changes, re-evaluate every child that depends on it
     parent_deps = self._reverse_deps.get(key, [])
@@ -214,7 +225,7 @@ class DragonpilotLayout(Widget):
       args["callback"] = combined_callback
 
     # D. Add other properties from JSON
-    for prop in ["min_val", "max_val", "step"]:
+    for prop in ["min_val", "max_val", "step", "width"]:
       if prop in setting:
         args[prop] = setting[prop]
     # These properties don't support callables in the widgets, so resolve them
@@ -247,6 +258,7 @@ class DragonpilotLayout(Widget):
         "widget": widget,
         "param_name": param_name,
         "item_type": item_type,
+        "depends_on": setting.get("depends_on"),
         "default": setting.get("default")
       }
 
@@ -269,18 +281,18 @@ class DragonpilotLayout(Widget):
     brand = ui_state.CP.brand if ui_state.CP is not None else ""
     oplong = ui_state.CP.openpilotLongitudinalControl if ui_state.CP is not None else False
     is_metric = ui_state.params.get_bool("IsMetric")
-    if brand == self._brand and oplong == self._openpilot_longitudinal_control and is_metric == self._is_metric:
+    if brand == self._brand and oplong == self._openpilot_longitudinal_control and is_metric == self._is_metric and \
+       multilang.language == self._lang:
       return
     self._brand = brand
     self._openpilot_longitudinal_control = oplong
     self._is_metric = is_metric
+    self._lang = multilang.language  # dp - some items are per language (speed cameras)
     self._toggles = {}
     self._toggle_metadata = {}
     self._defaults = {}
     self._reverse_deps = {}
-    self._load_settings()
-    self._toggles['btn_reset_dp_conf'] = self._reset_dp_conf_btn
-    self._scroller = Scroller(list(self._toggles.values()), line_separator=True, spacing=0)
+    self._build()
 
   def show_event(self):
     self._refresh_visibility()
@@ -296,6 +308,8 @@ class DragonpilotLayout(Widget):
       param_name = meta["param_name"]
       item_type = meta["item_type"]
       default = meta.get("default")
+      if meta["depends_on"]:  # the parent may be on another page or changed in dashy
+        widget.action_item.set_enabled(self._eval_depends_on(meta["depends_on"]))
 
       if item_type == "toggle_item":
         widget.action_item.set_state(ui_state.params.get_bool(param_name))

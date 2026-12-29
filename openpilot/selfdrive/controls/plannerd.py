@@ -25,8 +25,9 @@ def main():
   ldw = LaneDepartureWarning()
   longitudinal_planner = LongitudinalPlanner(CP)
   pm = messaging.PubMaster(['longitudinalPlan', 'driverAssistance', 'longitudinalPlanExt'])  # dp - traffic stop state
-  sm = messaging.SubMaster(['carControl', 'carState', 'controlsState', 'radarState', 'modelV2', 'selfdriveState', 'vehicleParameters'],
-                           poll='modelV2')
+  sm = messaging.SubMaster(['carControl', 'carState', 'controlsState', 'radarState', 'modelV2', 'selfdriveState', 'vehicleParameters',
+                            'liveMapDataSP'],  # dp - 動態 E2E（OSM）；沒開功能 / 地圖程式掛掉都不能影響 plan 的 valid
+                           poll='modelV2', ignore_alive=['liveMapDataSP'], ignore_avg_freq=['liveMapDataSP'], ignore_valid=['liveMapDataSP'])
 
   while True:
     sm.update()

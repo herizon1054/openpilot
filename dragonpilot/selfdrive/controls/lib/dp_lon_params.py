@@ -44,6 +44,7 @@ from opendbc.car.dp_params import DpParams
 DP_LON_PARAMS_KEYS: tuple[str, ...] = (
   "dp_lon_apm",
   "dp_lon_lbm",
+  "dp_lon_osm_e2e",
   "dp_lon_traffic_stop",
 )
 # DP_LON_PARAMS_END

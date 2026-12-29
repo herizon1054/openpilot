@@ -66,18 +66,18 @@ def test_filter_time_constant():
   assert 0.55 < lbm.blend_ratio < 0.68
 
 
-def test_opview_e2e_immediate_and_not_diluted():
+def test_osm_e2e_immediate_and_not_diluted():
   lbm = lbm_after(brake_prob=0.0)
-  lbm.update(sm(brake_prob=0.0), opview_e2e=True)
+  lbm.update(sm(brake_prob=0.0), osm_e2e=True)
   assert lbm.blend_ratio == 1.0
   assert lbm.get_blend(20.0, 0.0, -1.5) == -1.5
 
 
-def test_opview_release_jumps_back():
+def test_osm_e2e_release_jumps_back():
   # 指令結束當幀跳回模型算的比例（同 Candy LongBlend）
   lbm = lbm_after(brake_prob=0.3)
   for _ in range(50):
-    lbm.update(sm(brake_prob=0.3), opview_e2e=True)
+    lbm.update(sm(brake_prob=0.3), osm_e2e=True)
     assert lbm.blend_ratio == 1.0
   lbm.update(sm(brake_prob=0.3))
   assert abs(lbm.blend_ratio - 0.5) < 0.01

@@ -2450,3 +2450,12 @@ msgstr "稍後"
 
 msgid "Panda not detected. openpilot can't drive until it is found. Turn off the car, unplug the device from the harness for 30 seconds, then plug it back in."
 msgstr "偵測不到 panda，目前無法使用駕駛輔助。請先熄火，將裝置從線束拔下 30 秒，再重新接上。"
+
+msgid "Speed Camera Ahead"
+msgstr "前方測速照相"
+
+msgid "Limit {} km/h"
+msgstr "限速 {} km/h"
+
+msgid "Limit {} km/h, slow down"
+msgstr "限速 {} km/h，請減速"

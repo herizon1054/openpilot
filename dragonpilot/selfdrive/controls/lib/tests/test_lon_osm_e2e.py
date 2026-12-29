@@ -1,0 +1,265 @@
+import types
+import unittest
+
+from dragonpilot.selfdrive.controls.lib.lon_osm_e2e import NO_TARGET_M, CameraDecider, OsmE2E, enter_distance
+
+DT = 0.05
+
+
+class Road:
+  """直路：號誌放在固定里程，照 osm_mapd 的格式每幀給前方目標。"""
+  def __init__(self, signals, highway="secondary", start=0.0, std=2.0, fused=True):
+    self.signals = signals           # [(id, 里程, kind)]
+    self.x = start
+    self.t = 100.0
+    self.highway, self.std, self.fused = highway, std, fused
+    self.ambiguous, self.adjacent, self.matched, self.valid, self.publish = False, 0, True, True, True
+    self.mono = 0
+    self.e = OsmE2E()
+    self.msg = None
+    self.cams = []                   # [(id, 里程, 速限, 區間長度, fast)]
+    self.road = ("中山路", "")
+
+  def step(self, kph, profile="mid", enabled=True, junctions=False, **kw):
+    v = kph / 3.6
+    self.t += DT
+    self.x += v * DT
+    if self.publish:
+      self.mono = int(self.t * 1e9)
+      tg = [types.SimpleNamespace(id=i, distance=s - self.x, kind=k) for i, s, k in self.signals if 0 <= s - self.x <= 320]
+      cam = next(((i, s - self.x, *r) for i, s, *r in self.cams if 5 < s - self.x < 1000), ("", 0.0, 0.0, 0.0, False))
+      self.msg = types.SimpleNamespace(roadName=self.road[0], ref=self.road[1], e2eAhead=types.SimpleNamespace(
+        matched=self.matched, ambiguous=self.ambiguous, adjacentRoads=self.adjacent, highway=self.highway,
+        horizontalStd=self.std, fused=self.fused, targets=tg if self.matched else [],
+        camera=types.SimpleNamespace(**dict(zip(('id', 'distance', 'limitKph', 'sectionM', 'fast'), cam, strict=True)))))
+    self.e.update(enabled, self.msg, self.mono, self.valid, self.t, v, profile, junctions, **kw)
+    return self.e.active
+
+  def run(self, kph, until, **kw):
+    """開到里程 until，回傳 active 改變的里程 [(里程, active)]"""
+    out, last = [], self.e.active
+    while self.x < until:
+      a = self.step(kph, **kw)
+      if a != last:
+        out.append((self.x, a))
+        last = a
+    return out
+
+
+class TestEnterDistance(unittest.TestCase):
+  def test_same_as_opview_minus_network_round_trip(self):
+    # opview-tw newmain test/osm_roads_test.dart 的期望值（含手機來回 0.15 s）
+    for profile, table in (("mid", {40: 88, 45: 104, 50: 123, 55: 131, 60: 133, 90: 204, 100: 208}),
+                           ("short", {45: 91, 50: 107, 55: 121, 90: 194})):
+      for kph, m in table.items():
+        self.assertAlmostEqual(enter_distance(kph / 3.6, profile) + kph / 3.6 * 0.15, m, delta=0.51, msg=f'{profile} {kph}')
+
+  def test_long_capped_and_never_shorter_than_mid(self):
+    for kph in range(0, 131, 5):
+      d = enter_distance(kph / 3.6, "long")
+      self.assertGreaterEqual(d, enter_distance(kph / 3.6, "mid") - 1e-9)
+      self.assertLessEqual(d, 300.0)
+
+
+class TestOsmE2E(unittest.TestCase):
+  def test_enter_and_release_10m_after(self):
+    for kph in (30, 50, 70):
+      r = Road([(1, 500.0, "signal")])
+      ev = r.run(kph, 700)
+      self.assertEqual([a for _, a in ev], [True, False], kph)
+      v = kph / 3.6
+      self.assertAlmostEqual(500 - ev[0][0], enter_distance(v) - v * 0.25, delta=v * 0.1 + 1)
+      self.assertAlmostEqual(ev[1][0] - 500, 10 + v * 0.5, delta=v * 0.15 + 1)
+      self.assertEqual(r.e.target_m, NO_TARGET_M)
+
+  def test_next_signal_far_releases_near_continues(self):
+    far = Road([(1, 500.0, "signal"), (2, 790.0, "signal")]).run(50, 900)
+    self.assertEqual([a for _, a in far], [True, False, True, False])
+    near = Road([(1, 500.0, "signal"), (2, 590.0, "signal")]).run(50, 700)
+    self.assertEqual([a for _, a in near], [True, False])
+    self.assertGreater(near[1][0], 600)
+
+  def test_speed_caps(self):
+    self.assertEqual(Road([(1, 500.0, "signal")]).run(85, 700), [])
+    self.assertEqual(len(Road([(1, 500.0, "signal")], highway="trunk").run(85, 700)), 2)
+    self.assertEqual(Road([(1, 500.0, "signal")], highway="trunk").run(95, 700), [])
+
+  def test_stacked_or_adjacent_needs_below_70(self):
+    for attr in ("ambiguous", "adjacent"):
+      r = Road([(1, 500.0, "signal")])
+      setattr(r, attr, 1)
+      self.assertEqual(r.run(75, 700), [], attr)
+      r = Road([(1, 500.0, "signal")])
+      setattr(r, attr, 1)
+      self.assertEqual(len(r.run(60, 700)), 2, attr)
+
+  def test_rail_crossing(self):
+    r = Road([(1, 500.0, "rail")])
+    r.run(50, 450)
+    self.assertTrue(r.e.active)
+    self.assertEqual(r.e.kind, "rail")
+
+  def test_junctions_only_when_enabled(self):
+    def ev(kph, **kw):
+      attrs = {k: kw.pop(k) for k in ("ambiguous",) if k in kw}
+      r = Road([(1, 500.0, "junction")], highway="trunk")
+      for k, v in attrs.items():
+        setattr(r, k, v)
+      return r.run(kph, 700, **kw)
+    self.assertEqual(ev(50), [])
+    self.assertEqual(len(ev(50, junctions=True)), 2)
+    self.assertEqual(ev(50, junctions=True, ambiguous=True), [])
+    self.assertEqual(ev(85, junctions=True), [])   # 省道放寬到 90 只給號誌 / 平交道
+
+  def test_waiting_at_red_light_keeps(self):
+    r = Road([(1, 500.0, "signal")])
+    r.run(50, 495)
+    for _ in range(20 * 90):
+      self.assertTrue(r.step(0))
+
+  def test_map_dropout_dead_reckons_then_gives_up(self):
+    r = Road([(1, 500.0, "signal")])
+    r.run(50, 450)
+    r.publish = False
+    ev = r.run(50, 600)
+    self.assertEqual([a for _, a in ev], [False])
+    self.assertAlmostEqual(ev[0][0], 510 + 50 / 3.6 * 0.5, delta=3)   # 照車速推算到通過
+    r = Road([(1, 500.0, "signal")])
+    r.run(50, 490)
+    r.publish = False
+    n = 0
+    while r.step(0) and n < 1000:                                      # 停著、地圖程式掛掉：8 s 後放掉
+      n += 1
+    self.assertAlmostEqual(n * DT, 8.5, delta=0.3)
+    self.assertEqual(r.e.target_m, NO_TARGET_M)
+
+  def test_bad_position_never_enters(self):
+    for kw, valid in (({"std": 20.0}, True), ({"std": 30.0, "fused": False}, True), ({"std": float("nan")}, True), ({}, False)):
+      r = Road([(1, 500.0, "signal")], **kw)
+      r.valid = valid
+      self.assertEqual(r.run(50, 700), [], kw)
+      self.assertEqual(r.e.reason, "gps")
+
+  def test_turning_onto_another_road_drops_old_target(self):
+    r = Road([(1, 500.0, "signal")])
+    r.run(50, 420)
+    self.assertTrue(r.e.active)
+    r.signals = []
+    ev = r.run(50, 480)
+    self.assertEqual([a for _, a in ev], [False])
+    self.assertLess(ev[0][0], 432)
+
+  def test_message_age_is_compensated(self):
+    r = Road([(1, 500.0, "signal")])
+    r.run(72, 300)
+    msg = types.SimpleNamespace(e2eAhead=types.SimpleNamespace(
+      matched=True, ambiguous=False, adjacentRoads=0, highway="", horizontalStd=2.0, fused=True,
+      targets=[types.SimpleNamespace(id=9, distance=100.0, kind="signal")], camera=types.SimpleNamespace(id="", limitKph=0.0)),
+      roadName="", ref="")
+    r.e.update(True, msg, int((r.t + DT - 0.5) * 1e9), True, r.t + DT, 20.0)
+    self.assertAlmostEqual(r.e.target_m, 90.0, delta=0.1)
+
+  def test_disabled(self):
+    r = Road([(1, 500.0, "signal")])
+    r.run(50, 480)
+    self.assertFalse(r.step(50, enabled=False))
+    self.assertEqual(r.e.reason, "off")
+
+
+class TestJunctionPrior(unittest.TestCase):
+  """紅綠燈停等的路口先驗：原本由手機 opview 給"""
+  def test_prior(self):
+    r = Road([(1, 500.0, "junction")])
+    self.assertIsNone(r.e.junction_prior())                    # 沒開
+    r.run(60, 400)
+    age, nodes = r.e.junction_prior()
+    self.assertLess(age, 0.1)
+    self.assertEqual(nodes[0][0], "junction")                  # 和「沒標號誌的路口也切」開關無關
+    self.assertAlmostEqual(nodes[0][1], 500 - r.x, delta=0.1)
+    r.ambiguous = True
+    r.step(60)
+    self.assertEqual(r.e.junction_prior(), (None, []))         # 不確定在哪條路：停等只靠模型
+
+  def test_goes_stale(self):
+    r = Road([(1, 500.0, "signal")])
+    r.run(60, 300)
+    r.matched = False
+    for _ in range(60):
+      r.step(0)
+    self.assertGreater(r.e.junction_prior()[0], 2.0)           # > OPVIEW_FRESH_S
+
+
+class TestSpeedCamera(unittest.TestCase):
+  def drive(self, kph, tol, section=0.0, limit=60.0, until=1200, fast=False, at=600.0, **attrs):
+    r = Road([])
+    r.cams = [("c1", at, limit, section, fast)]
+    for k, v in attrs.items():
+      setattr(r, k, v)
+    ev, alerts, last, la = [], [], False, False
+    while r.x < until:
+      a = r.step(kph(r.x) if callable(kph) else kph, camera=True, cam_tol_kph=tol)
+      if a != last:
+        ev.append((r.x, a))
+      if r.e.cam_alert and not la:
+        alerts.append((r.x, r.e.cam_over))
+      last, la = a, r.e.cam_alert
+    return ev, alerts
+
+  def test_enter_distance_matches_opview_except_latency(self):
+    # opview CameraDecider.enterM：車速 × 2.0 + (v² − vl²) / 1.6 + vl × 1，上限 600 / 300 m
+    for kph, limit in ((70, 60), (110, 100), (50, 50)):
+      v, vl = kph / 3.6, limit / 3.6
+      self.assertAlmostEqual(CameraDecider.enter_m(v, limit, True), v * 1.3 + (v * v - vl * vl) / 1.6 + vl, places=6)
+    self.assertEqual(CameraDecider.enter_m(180 / 3.6, 50, False), 300.0)
+    self.assertEqual(CameraDecider.enter_m(180 / 3.6, 50, True), 600.0)
+
+  def test_off_only_alerts_once_at_any_speed(self):
+    for kph, over in ((50, False), (75, True)):
+      ev, alerts = self.drive(kph, None)
+      self.assertEqual(ev, [])
+      self.assertEqual([o for _, o in alerts], [over])
+      self.assertLess(alerts[0][0], 590)
+
+  def test_tolerance(self):
+    self.assertEqual(self.drive(64, 5)[0], [])                 # 沒超過 65
+    self.assertEqual(len(self.drive(66, 5)[0]), 2)
+    self.assertEqual(self.drive(69, 10)[0], [])
+    self.assertEqual(len(self.drive(71, 10)[0]), 2)
+    self.assertEqual(self.drive(74, 15)[0], [])
+    self.assertEqual(len(self.drive(76, 15)[0]), 2)
+
+  def test_holds_until_passed_even_after_slowing(self):
+    ev, alerts = self.drive(lambda x: 80 if x < 520 else 50, 5)
+    self.assertEqual([a for _, a in ev], [True, False])
+    self.assertLess(ev[0][0], 540)
+    self.assertGreater(ev[1][0], 600 + 3 * 50 / 3.6 - 1)
+    self.assertEqual(len(alerts), 1)
+
+  def test_average_speed_zone(self):
+    speed = lambda x: 90 if x < 900 or x > 1500 else 60
+    ev, _ = self.drive(speed, 5, section=2000.0, until=3200)
+    self.assertEqual([a for _, a in ev], [True, False, True, False])   # 降速交回、區間內再超速再切、出區間交回
+    self.assertTrue(900 < ev[1][0] < 960 and 1500 < ev[2][0] < 1560)
+    self.assertAlmostEqual(ev[3][0], 2600 + 3 * 25 + 12, delta=8)
+
+  def test_leaving_zone_road(self):
+    r = Road([])
+    r.cams = [("c1", 300.0, 60.0, 5000.0, False)]
+    r.run(90, 800, camera=True, cam_tol_kph=5)
+    self.assertTrue(r.e.active)
+    r.road = ("民生路", "")
+    ev = r.run(90, 1100, camera=True, cam_tol_kph=5)
+    self.assertEqual([a for _, a in ev], [False])
+
+  def test_ambiguous_layer_ignores_camera(self):
+    self.assertEqual(self.drive(90, 5, ambiguous=True), ([], []))
+
+  def test_not_available_outside_traditional_chinese(self):
+    r = Road([])
+    r.cams = [("c1", 300.0, 60.0, 0.0, False)]
+    self.assertEqual(r.run(90, 600), [])
+    self.assertIsNone(r.e.cam)
+
+
+if __name__ == "__main__":
+  unittest.main()

@@ -23,10 +23,9 @@ from dragonpilot.selfdrive.controls.lib.dp_lon_params import DP_LON
 from dragonpilot.selfdrive.controls.lib.lon_accel_personality import AccelPersonalityController
 from dragonpilot.selfdrive.controls.lib.lon_accel_logger import AccelLogger
 from dragonpilot.selfdrive.controls.lib.lon_dtsc import DTSC
-import time
-from dragonpilot.selfdrive.controls.lib.lon_traffic_stop import TrafficStop, opview_nodes_from_record  # dp - 紅綠燈停等
+from dragonpilot.selfdrive.controls.lib.lon_traffic_stop import TrafficStop  # dp - 紅綠燈停等
+from dragonpilot.selfdrive.controls.lib.lon_osm_e2e import CAM_MODES, OsmE2E, PROFILES as OSM_E2E_PROFILES  # dp - 動態 E2E（OSM）
 from openpilot.common.params import Params
-from openpilot.system.opview.common import ExpCommandReader  # opview 動態E2E模式-OSM判定
 
 J_CRUISE_VALS = [1.6, 1.2, 0.8, 0.6]
 J_CRUISE_BP = [0., 10.0, 25., 40.]
@@ -98,9 +97,6 @@ class LongitudinalPlanner:
     self.accel_personality = AccelPersonalityController(CP, self.mpc)
     self.accel_logger = AccelLogger(CP)
     self.dtsc = DTSC()  # dp - dynamic turn speed control
-    # opview 動態E2E模式-OSM判定: 手機經 serverd :5088 /api/opview/exp_command 寫 /dev/shm, 有效時間內 'blended' = 要 E2E
-    self.opview_exp = ExpCommandReader()
-    self.opview_mode = None
     # dp - traffic stop: 開關走 DP_LON（needs_restart）；距離微調每 1 s 讀一次，可即時調
     self.traffic_stop = TrafficStop()
     self._ts_params = Params()
@@ -108,6 +104,13 @@ class LongitudinalPlanner:
     self._ts_param_t = 0
     self._ts_log_state = None
     self.traffic_stop_enabled = False
+    # dp - 動態 E2E（OSM，comma 端）: osm_mapd 的前方號誌 -> 要求純 e2e
+    self.osm_e2e = OsmE2E()
+    self._osm_e2e_profile = "mid"
+    self._osm_e2e_junctions = False
+    self._osm_e2e_camera = False
+    self._osm_e2e_cam_tol = None
+    self._osm_e2e_param_t = 19  # 第一次 update 就讀
 
   def update(self, sm):
     has_cc = _sm_has(sm, 'carControl')
@@ -162,11 +165,10 @@ class LongitudinalPlanner:
     ts_enabled = bool(DP_LON.get("dp_lon_traffic_stop")) and self.CP.openpilotLongitudinalControl and not reset_state
     self.traffic_stop_enabled = ts_enabled
     self._update_traffic_stop_params()
-    # dp - traffic stop 第三階段：opview 路口先驗（固定開啟；opview 不在線時模組自己退回只靠模型）
-    ts_opview = None
-    if ts_enabled:
-      self.opview_exp.mode()  # 刷新 .last（最多每 0.1 s 讀一次檔）
-      ts_opview = opview_nodes_from_record(self.opview_exp.last, time.monotonic(), v_ego)
+    # dp - 動態 E2E（OSM）：traffic stop 的路口先驗和下面的 LBM 都用，先更新
+    self._update_osm_e2e(sm, v_ego)
+    # dp - traffic stop 第三階段：路口先驗（沒開 OSM、或不確定在哪條路時，模組自己退回只靠模型）
+    ts_opview = self.osm_e2e.junction_prior() if ts_enabled else None
     self.traffic_stop.update(enabled=ts_enabled, model=sm['modelV2'], car_state=sm['carState'],
                              lead_one=sm['radarState'].leadOne, v_ego=v_ego, a_ego=sm['carState'].aEgo,
                              v_cruise=v_cruise, distance_adjust_m=self._ts_adjust_m,
@@ -228,12 +230,10 @@ class LongitudinalPlanner:
     # v1.0 always blends e2e; dp LBM (when enabled) replaces the e2e candidate
     # with a cruise/e2e blend ratio from brake-press predictions.
     # No 'blend' LongitudinalPlanSource in cereal, so the candidate is tagged e2e.
-    # opview: 'blended' -> LBM 當幀純 e2e, 結束當幀跳回; 'acc' / None -> 不介入 (和 sunnypilot 版一樣不處理 'acc')。
-    # LBM 關閉時 v1.0 本來就一直有 e2e 候選, 手機指令沒有影響。
-    self.opview_mode = self.opview_exp.mode()
+    # 動態 E2E（OSM）要求時：LBM 當幀純 e2e，結束當幀跳回。LBM 關閉時 v1.0 本來就一直有 e2e 候選，沒有影響。
     if DP_LON["dp_lon_lbm"]:
       # dp - traffic stop: 模型已規劃停車（不是辨識燈號）、停止線還沒交給 MPC 時也要純 e2e，否則 30 km/h 以上 LBM 會把 e2e 的減速稀釋掉
-      self.lbm.update(sm, force_e2e=self.traffic_stop.wants_e2e, opview_e2e=self.opview_mode == 'blended')
+      self.lbm.update(sm, force_e2e=self.traffic_stop.wants_e2e, osm_e2e=self.osm_e2e.active)
       blend_accel = self.lbm.get_blend(v_ego, min(output_a_target_mpc, self.a_cruise), output_a_target_e2e)
       candidates.append((blend_accel, LongitudinalPlanSource.e2e, output_should_stop_e2e))
     else:
@@ -253,6 +253,28 @@ class LongitudinalPlanner:
         self._ts_adjust_m = float(np.clip(float(self._ts_params.get("dp_lon_traffic_stop_offset_m") or 0), -5, 5))
       except (TypeError, ValueError):
         self._ts_adjust_m = 0.0
+
+  def _update_osm_e2e(self, sm, v_ego):
+    enabled = bool(DP_LON.get("dp_lon_osm_e2e")) and _sm_has(sm, 'liveMapDataSP') and hasattr(sm, 'logMonoTime')
+    if enabled:
+      self._osm_e2e_param_t += 1
+      if self._osm_e2e_param_t >= 20:
+        self._osm_e2e_param_t = 0
+        self._osm_e2e_junctions = self._ts_params.get_bool("dp_lon_osm_e2e_junctions")
+        self._osm_e2e_camera = str(self._ts_params.get("LanguageSetting")).removeprefix("main_") == "zh-CHT"  # 只有繁體版有
+        try:
+          self._osm_e2e_cam_tol = CAM_MODES[int(self._ts_params.get("dp_lon_osm_e2e_cam", return_default=True))]
+        except (TypeError, ValueError, IndexError):
+          self._osm_e2e_cam_tol = None
+        try:
+          self._osm_e2e_profile = OSM_E2E_PROFILES[int(self._ts_params.get("dp_lon_osm_e2e_dist", return_default=True))]
+        except (TypeError, ValueError, IndexError):
+          self._osm_e2e_profile = "mid"
+      self.osm_e2e.update(True, sm['liveMapDataSP'], sm.logMonoTime['liveMapDataSP'], sm.valid['liveMapDataSP'],
+                          sm.logMonoTime['modelV2'] * 1e-9, v_ego, self._osm_e2e_profile, self._osm_e2e_junctions,
+                          self._osm_e2e_camera, self._osm_e2e_cam_tol)
+    else:
+      self.osm_e2e.update(False, None, 0, False, 0.0, v_ego)
 
   def _log_traffic_stop(self, v_ego):
     ts = self.traffic_stop
@@ -303,4 +325,15 @@ class LongitudinalPlanner:
     ext.enabled = bool(self.traffic_stop_enabled)
     ext.opviewGate = ('off', 'stale', 'match', 'block')[int(ts.opview_gate)]
     ext.opviewNodeM = float(ts.opview_node_m) if ts.opview_node_m is not None else -1.0
+    ext.osmE2e.active = bool(self.osm_e2e.active)
+    ext.osmE2e.targetM = float(self.osm_e2e.target_m)
+    ext.osmE2e.enterM = float(self.osm_e2e.enter_m)
+    ext.osmE2e.kind = self.osm_e2e.kind
+    ext.osmE2e.reason = self.osm_e2e.reason
+    ext.osmE2e.camActive = bool(self.osm_e2e.cam_decider.command)
+    ext.osmE2e.camM = float(self.osm_e2e.cam_m)
+    ext.osmE2e.camLimitKph = float(self.osm_e2e.cam[2]) if self.osm_e2e.cam is not None else 0.0
+    ext.osmE2e.camReason = self.osm_e2e.cam_decider.why
+    ext.osmE2e.camAlert = bool(self.osm_e2e.cam_alert)
+    ext.osmE2e.camOver = bool(self.osm_e2e.cam_over)
     pm.send('longitudinalPlanExt', ext_send)

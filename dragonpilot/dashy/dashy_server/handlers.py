@@ -33,7 +33,9 @@ import urllib.request
 from datetime import datetime
 from urllib.parse import quote
 
-from dragonpilot.settings import SETTINGS
+from dragonpilot.selfdrive.osm_mapd import panel as osm_panel
+from dragonpilot.selfdrive.osm_mapd.regions import visible as osm_visible_regions
+from dragonpilot.settings import SETTINGS, tr as dp_tr
 from dragonpilot.system.manager.vehicle_model_collector import pack_selection, selection_name
 from opendbc.car.common.conversions import Conversions
 
@@ -43,7 +45,7 @@ from .cache import AppCache
 from .config import DEFAULT_DIR, DP_LOG_DIR, WEB_DIST_PATH, logger
 from .http import HTTPError, api_handler, get_safe_path, json_response, route_regex, text_response
 from .i18n import _build_i18n_map, _sync_language, base_multilang
-from openpilot.system.opview.common import auto_hold_status, handle_auto_hold, handle_exp_command
+from openpilot.system.opview.common import auto_hold_status, handle_auto_hold
 from .params_util import _PARAM_SETTINGS, _get_param_value, _get_setting_value, _param_allowed, _save_param, eval_condition, resolve_value
 
 
@@ -148,7 +150,8 @@ def get_settings_config_api(request):
   # Apply the current LanguageSetting (the switch only writes the param).
   _sync_language(params)
 
-  context = cache.get_settings_context()
+  # dp - LANG: some items are per language (synced just above, so not cached with the rest)
+  context = {**cache.get_settings_context(), "LANG": base_multilang.language}
   settings_with_values = []
 
   for section in SETTINGS:
@@ -159,6 +162,8 @@ def get_settings_config_api(request):
     settings_list = []
 
     for setting in section.get('settings', []):
+      if setting['type'] == 'osm_region':  # dp - drawn by js/osm_panel.js, see get_osm_api
+        continue
       if not eval_condition(setting.get('condition'), context):
         continue
 
@@ -187,6 +192,10 @@ def get_settings_config_api(request):
       # Get current value based on type
       setting_copy['current_value'] = _get_setting_value(params, setting)
       settings_list.append(setting_copy)
+
+    if section['title'] == 'OSM':
+      # placeholder: js/osm_panel.js replaces this row with the map list
+      settings_list.append({'key': 'dp_osm_maps', 'type': 'text_display_item', 'title': dp_tr('OSM Map'), 'current_value': '...'})
 
     if settings_list:
       section_copy['settings'] = settings_list
@@ -359,7 +368,39 @@ def _action_ssh_key_clear(request, payload, cache):
   return {'status': 'ok'}
 
 
+@api_handler
+def get_osm_api(request):
+  """Map list on the OSM page (js/osm_panel.js). Regions follow the current language."""
+  cache: AppCache = request.app['cache']
+  _sync_language(cache.params)
+  state = osm_panel.MapState(cache.params, base_multilang.language)
+  return json_response({'regions': [row._asdict() for row in state.rows()],
+                        'can_check': state.can_check, 'check_text': state.check_text, 'hint': state.hint})
+
+
+def _action_osm_region(request, payload, cache):
+  """Body: {"region": "<id>", "on": bool}. On = download and keep updated, off = delete."""
+  region = payload.get('region')
+  if region not in osm_visible_regions(base_multilang.language) or not isinstance(payload.get('on'), bool):
+    raise HTTPError(400, 'Invalid region')
+  osm_panel.set_region(cache.params, region, payload['on'])
+  return {'status': 'ok'}
+
+
+def _action_osm_check(request, payload, cache):
+  osm_panel.request_check(cache.params)
+  return {'status': 'ok'}
+
+
+def _action_osm_delete_all(request, payload, cache):
+  osm_panel.delete_all(cache.params, base_multilang.language)
+  return {'status': 'ok'}
+
+
 _ACTION_HANDLERS = {
+  'osm_check': _action_osm_check,
+  'osm_delete_all': _action_osm_delete_all,
+  'osm_region': _action_osm_region,
   'ssh_key_set': _action_ssh_key_set,
   'ssh_key_clear': _action_ssh_key_clear,
 }
@@ -487,22 +528,6 @@ def set_auto_hold_api(request):
   return json_response(body, status=status)
 
 
-# opview 動態E2E模式-OSM判定 (e2e-osm): 手機每 0.5 秒送一次指令
-# POST /api/opview/exp_command {"seq", "mode": "blended" | "acc" | null, "ttl_ms", "reason", "sig_m", ...}
-# 只驗證並原子寫入 /dev/shm/opview_exp_cmd.json (共用 handle_exp_command, 記 comma 收到的 time.monotonic);
-# 規劃器 (longitudinal_planner.py) 用 ExpCommandReader 讀, 有效時間 (ttl_ms, 預設 1.5 s) 內照做。
-@api_handler
-def set_opview_exp_command_api(request):
-  try:
-    payload = request.json()
-  except ValueError:
-    return json_response({'error': 'invalid json'}, status=400)
-  status, body = handle_exp_command(payload)
-  if status != 200:
-    logger.info(f"opview: exp_command refused ({status}): {body.get('error')}")
-  return json_response(body, status=status)
-
-
 # --- Route table ---
 def build_routes():
   """(method, compiled route, handler) list. Patterns are mutually exclusive;
@@ -516,13 +541,13 @@ def build_routes():
     ('GET', '/api/settings', get_settings_config_api),
     ('GET', '/api/settings/params/{param_name}', get_param_api),
     ('POST', '/api/settings/params/{param_name}', save_param_api),
+    ('GET', '/api/osm', get_osm_api),
     ('GET', '/api/models', get_model_list_api),
     ('POST', '/api/models/select', save_model_selection_api),
     ('GET', '/api/big_models', get_big_models_api),
     ('POST', '/api/big_models', set_big_models_api),
     ('GET', '/api/auto_hold', get_auto_hold_api),
     ('POST', '/api/auto_hold', set_auto_hold_api),
-    ('POST', '/api/opview/exp_command', set_opview_exp_command_api),  # opview 動態E2E模式-OSM判定
     ('POST', '/api/action/{name}', run_action_api),
   ]
   return [(m, route_regex(p), fn) for m, p, fn in spec]

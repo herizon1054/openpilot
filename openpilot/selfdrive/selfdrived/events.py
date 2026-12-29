@@ -282,6 +282,17 @@ def too_distracted_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubM
 
 # *** debug alerts ***
 
+def speed_camera_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
+  # dp - 動態 E2E（OSM）
+  osm = sm['longitudinalPlanExt'].osmE2e
+  text2 = f"Limit {osm.camLimitKph:.0f} km/h, slow down" if osm.camOver else f"Limit {osm.camLimitKph:.0f} km/h"
+  return Alert(
+    "Speed Camera Ahead",
+    text2,
+    AlertStatus.userPrompt if osm.camOver else AlertStatus.normal, AlertSize.mid,
+    Priority.LOW, VisualAlert.none, AudibleAlert.prompt, .2)
+
+
 def out_of_space_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
   full_perc = round(100. - sm['deviceState'].freeSpacePercent)
   return NormalPermanentAlert("Out of Storage", f"{full_perc}% full")
@@ -646,6 +657,11 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
       "",
       AlertStatus.normal, AlertSize.small,
       Priority.LOWEST, VisualAlert.none, AudibleAlert.none, .2),
+  },
+
+  # dp - 動態 E2E（OSM）: 前方測速照相。PERMANENT = 沒接合時也顯示；每支測速點一次、4 秒、提示音一聲
+  EventName.speedCameraAhead: {
+    ET.PERMANENT: speed_camera_alert,
   },
 
   EventName.trafficStopHolding: {
