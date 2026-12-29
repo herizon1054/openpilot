@@ -122,6 +122,37 @@ class TestOpviewShared(unittest.TestCase):
     self.setattr(stream, "Params", lambda: FakeParams(OpviewAutoHoldState=1, UsbGpuPresent=False))
     return stream.OpviewOutgoing(services, _NullDebug)
 
+  # ----- stream：動態 E2E（OSM）的前方目標 -----
+  @staticmethod
+  def _osm(**kw):
+    d = dict(active=False, targetM=-1000.0, kind="", reason="none", camActive=False, camM=-1000.0, camLimitKph=0.0,
+             curveActive=False, curveM=-1000.0)
+    return SimpleNamespace(**{**d, **kw})
+
+  def test_osm_items(self):
+    o = self._osm(active=True, targetM=86.4, kind="signal", reason="on", camM=280.0, camLimitKph=50.0, curveM=230.0)
+    assert stream.opview_osm_items(o, True) == [["signal", 86, True], ["camera", 280, False], ["curve", 230, False]]
+    assert stream.opview_osm_items(o, False) == [["signal", 86, False], ["camera", 280, False], ["curve", 230, False]]
+    assert stream.opview_osm_items(self._osm(targetM=-15.0, kind="rail"), True) == [["rail", -15, False]]
+    assert stream.opview_osm_items(self._osm(targetM=-25.0, kind="rail", camM=800.0, camLimitKph=50.0), True) == []
+
+  def test_osm_reader(self):
+    r = stream.OpviewOsmReader.__new__(stream.OpviewOsmReader)
+    r.sock, r.osm, r.received_at, r.last_attach, r.can_control = object(), None, -1e9, -1e9, False
+    r._read_can_control = lambda: True
+    box = [SimpleNamespace(longitudinalPlanExt=SimpleNamespace(osmE2e=self._osm(active=True, targetM=50.0, kind="junction", reason="on")))]
+    now = [100.0]
+    self.setattr(stream.messaging, "recv_one_or_none", lambda _: box.pop() if box else None)
+    self.setattr(stream.time, "monotonic", lambda: now[0])
+    assert r.get(True) == {"items": [["junction", 50, True]], "e2e": True}
+    assert r.get(True) is None                                                          # 節流
+    now[0] += 0.3
+    assert r.get(False) == {"items": [["junction", 50, False]], "e2e": False}           # 沒接合：只有距離
+    now[0] += 1.0
+    assert r.get(True) == {"items": [], "e2e": False}                                   # plannerd 沒在送
+    r.sock = None
+    assert r.get(True) is None                                                          # 分支沒有這個功能：不附欄位
+
   def test_outgoing_encode_and_rate_limit(self):
     out = self._outgoing(["carState", "deviceState"])
     cs = SimpleNamespace(vEgo=10.0, cruiseState=SimpleNamespace(enabled=True))

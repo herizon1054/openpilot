@@ -7,7 +7,7 @@
 這個檔案只放和傳輸層無關的 opview 邏輯：
   - service 名稱別名 / 不轉送的 service
   - 精簡 modelV2 與其他 service 欄位（OPVIEW_COMPACT_FIELDS）
-  - 附加欄位：opviewAutoHold、opviewEgpu、opviewTracks / opviewTracksSrc
+  - 附加欄位：opviewAutoHold、opviewEgpu、opviewTracks / opviewTracksSrc、opviewOsm（2026-12-29）
   - selfdriveState 的 alertText1 / alertText2 翻成 comma 目前的語言（alert_i18n.py，2026-12-25）
   - 主通道訊息組裝與節流（OpviewOutgoing）
   - 專業模式除錯通道（OpviewDebugLinkBase + aiortc / libdatachannel 兩種實作）
@@ -40,7 +40,7 @@ except ImportError:
 if TYPE_CHECKING:
   from aiortc.rtcdatachannel import RTCDataChannel
 
-OPVIEW_STREAM_VERSION = "2026-12-17a"
+OPVIEW_STREAM_VERSION = "2026-12-29a"
 
 
 # ===== 請求：鏡頭、service 名稱 =====
@@ -256,6 +256,78 @@ class OpviewEgpuReader:
         self.value = {"present": present or active or loading, "active": active, "loading": loading and not active,
                       "compiled": True}
     return self.value
+
+
+# comma 端動態 E2E（OSM）的前方目標（2026-12-29）：附在 selfdriveState 的 "opviewOsm"，opview 道路畫面顯示「號誌 / 120 m」等標籤。
+#   {"items": [[種類, 距離 m, 是不是它在要求 E2E], ...], "e2e": 正在切 E2E}
+#   種類：signal 號誌、junction 路口、rail 平交道、camera 測速、curve 彎道；由上往下的順序，沒有目標 = []
+# 顯示規則和 comma 螢幕 HUD 相同（dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py）：通過 20 m 後消失、測速 700 m 內；
+# E2E 只在真的會作用時才標示：op 縱向接合中、LBM 有開。
+# 附加在現有訊息、不新增 service：opview 不必多訂，沒有這個功能的分支不送這個欄位，連線不受影響。
+# 0.2 秒附一次；plannerd 沒在跑、功能關閉 → 送空的，opview 就清掉。
+OPVIEW_OSM_INTERVAL = 0.2
+OPVIEW_OSM_STALE = 1.0
+OPVIEW_OSM_PASSED_M = -20.0
+OPVIEW_OSM_CAM_AHEAD_M = 700.0
+
+
+def opview_osm_items(osm: Any, controlling: bool) -> list[list]:
+  out: list[list] = []
+  if osm.targetM >= OPVIEW_OSM_PASSED_M and osm.kind:
+    kind = osm.kind if osm.kind in ("junction", "rail") else "signal"
+    out.append([kind, round(osm.targetM), controlling and osm.reason == "on"])
+  if OPVIEW_OSM_PASSED_M <= osm.camM <= OPVIEW_OSM_CAM_AHEAD_M and osm.camLimitKph > 0:
+    out.append(["camera", round(osm.camM), controlling and bool(osm.camActive)])
+  if osm.curveM >= OPVIEW_OSM_PASSED_M:
+    out.append(["curve", round(osm.curveM), controlling and bool(osm.curveActive)])
+  return out
+
+
+class OpviewOsmReader:
+  def __init__(self):
+    self.params = Params()
+    self.sock = None
+    self.osm = None
+    self.received_at = -1e9
+    self.last_attach = -1e9
+    self.can_control = False   # LBM 有開、op 縱向：都是重新上路才會變，每趟（plannerd 重新開始送）讀一次
+    try:
+      if "longitudinalPlanExt" in SERVICE_LIST and hasattr(messaging.new_message("longitudinalPlanExt").longitudinalPlanExt, "osmE2e"):
+        self.sock = messaging.sub_sock("longitudinalPlanExt", conflate=True)
+    except Exception:
+      self.sock = None
+
+  def _read_can_control(self) -> bool:
+    try:
+      if not self.params.get_bool("dp_lon_lbm"):
+        return False
+      from opendbc.car.structs import car
+      cp = self.params.get("CarParams")
+      return cp is not None and bool(messaging.log_from_bytes(cp, car.CarParams).openpilotLongitudinalControl)
+    except Exception:
+      return False
+
+  def get(self, enabled: bool) -> dict | None:
+    """None = 這次不附（節流，或這個分支沒有這個功能）"""
+    if self.sock is None:
+      return None
+    now = time.monotonic()
+    if now - self.last_attach < OPVIEW_OSM_INTERVAL:
+      return None
+    self.last_attach = now
+    try:
+      msg = messaging.recv_one_or_none(self.sock)
+      if msg is not None:
+        if now - self.received_at > OPVIEW_OSM_STALE:
+          self.can_control = self._read_can_control()
+        self.osm = msg.longitudinalPlanExt.osmE2e
+        self.received_at = now
+      if self.osm is None or now - self.received_at > OPVIEW_OSM_STALE or self.osm.reason in ("", "off"):
+        return {"items": [], "e2e": False}
+      controlling = enabled and self.can_control
+      return {"items": opview_osm_items(self.osm, controlling), "e2e": controlling and bool(self.osm.active)}
+    except Exception:
+      return {"items": [], "e2e": False}
 
 
 # ===== opview 專業除錯模式（2026-11-27）=====
@@ -1107,6 +1179,7 @@ class OpviewOutgoing:
     self.auto_hold = OpviewAutoHoldReader()
     self.egpu = OpviewEgpuReader()
     self.tracks = OpviewTracksReader()
+    self.osm = OpviewOsmReader()
     # 2026-12-25：警示文字照 comma 的語言設定翻好再送（comma 螢幕同一套 tr_alert；英文時不變）
     self.alert_tr = OpviewAlertTranslator(params_factory=lambda: Params())
     self.debug = debug_link_cls(self.tracks)  # 專業模式除錯通道（opview 開了除錯通道才有作用）
@@ -1130,6 +1203,9 @@ class OpviewOutgoing:
       msg_dict["opviewEgpu"] = self.egpu.get()
     elif out_name == "selfdriveState":
       self.alert_tr.apply(msg_dict)
+      osm = self.osm.get(bool(msg_dict.get("enabled")))
+      if osm is not None:
+        msg_dict["opviewOsm"] = osm
     elif out_name == "radarState":
       tracks = self.tracks.get()
       if tracks is not None:
