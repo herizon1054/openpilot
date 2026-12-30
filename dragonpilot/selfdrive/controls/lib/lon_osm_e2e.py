@@ -7,7 +7,8 @@ dp - 動態 E2E（OSM），comma 端版本。
 判斷規則移植自 opview-tw newmain lib/services/osm/ 的 osm_roads.dart ExpDecider、osm_cameras.dart CameraDecider、
 osm_curve.dart CurveDecider（b42f359）。與 opview 的刻意分歧：
   1. 沒有延遲補償。opview 的提前距離另外加了「車速 × 1.35 s（測速 2.0 s）」補手機確認、判斷、送指令和 comma 反應的時間；
-     這裡在 comma 上判斷，全部拿掉（2026-12-29 使用者指定）。測速、彎道的進入確認也從 0.5 s 改成和號誌一樣 0.25 s。
+     這裡在 comma 上判斷，全部拿掉（2026-12-29 使用者指定）。測速、彎道的進入確認也從 0.5 s 改成 0.25 s；
+     號誌 / 平交道 / 路口不確認，進入距離內當幀就切（2026-12-30 使用者指定）。交回的確認都還是 0.5 s，避免來回跳。
      號誌 / 平交道 / 路口距離公式裡的「車速 × 1 s」反應時間也拿掉（同日使用者指定）；測速、彎道的 1 s 照 opview 保留。
   2. 沒有相機確認：上下重疊分不出哪一層、或有相鄰平行道路時，車速 >= 70 km/h 一律不切；70 以下照最近的號誌切。
   3. 沒標號誌的路口預設不切（opview 預設是開相機確認）；junctions=True = opview 的「全部路口」：上下重疊時不算、上限 80 km/h。
@@ -32,7 +33,7 @@ MAX_KPH = 80.0             # 這個車速以上不要求
 MAX_KPH_HIGH = 90.0        # 省道等級（trunk / primary）
 HIGH_CLASSES = ("trunk", "primary", "trunk_link", "primary_link")
 STACKED_KPH = 70.0
-ENTER_CONFIRM_S = 0.25
+ENTER_CONFIRM_S = 0.25     # 測速、彎道。號誌 / 平交道 / 路口當幀就切
 CONFIRM_S = 0.5
 
 HOLD_WITHIN_M = 25.0       # 換目標時，舊目標在這之內就保留到通過
@@ -62,7 +63,7 @@ def enter_distance(v_ego: float, profile: str = "mid") -> float:
 
 
 class ExpDecider:
-  """進入 / 維持 / 解除，含防彈跳（opview ExpDecider.update）。"""
+  """進入 / 維持 / 解除（opview ExpDecider.update）。進入當幀就切，解除要連續 CONFIRM_S。"""
   def __init__(self):
     self.reset()
 
@@ -85,7 +86,7 @@ class ExpDecider:
       self._pending_t += dt
     else:
       self._pending, self._pending_t = cand, 0.0
-    if self._pending != self.active and self._pending_t >= (ENTER_CONFIRM_S if self._pending else CONFIRM_S) - 1e-6:
+    if self._pending != self.active and self._pending_t >= (0.0 if self._pending else CONFIRM_S) - 1e-6:
       self.active = self._pending
     if not self.active:
       self.active_id = None
@@ -97,7 +98,7 @@ class ExpDecider:
       self._sp_t += dt
     else:
       self._sp_pending, self._sp_t = ok, 0.0
-    if self._sp_pending != self.speed_ok and self._sp_t >= CONFIRM_S - 1e-6:
+    if self._sp_pending != self.speed_ok and self._sp_t >= (0.0 if self._sp_pending and cand else CONFIRM_S) - 1e-6:
       self.speed_ok = self._sp_pending
 
   @property
