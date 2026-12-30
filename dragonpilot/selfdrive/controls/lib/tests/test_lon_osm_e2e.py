@@ -95,6 +95,28 @@ class TestOsmE2E(unittest.TestCase):
     for kph in (81, 79) * 20:          # 車速在上限附近跳動：不跟著跳
       self.assertTrue(r.step(kph))
 
+  def test_released_3_kph_above_the_speed_cap(self):
+    for cap, attrs in ((80, {}), (90, {"highway": "trunk"}), (70, {"ambiguous": True}), (70, {"adjacent": 1})):
+      with self.subTest(cap=cap, **attrs):
+        r = Road([(1, 2000.0, "signal")])
+        for k, v in attrs.items():
+          setattr(r, k, v)
+        r.run(cap - 1, 1900)
+        self.assertTrue(r.e.active)
+        for kph in (cap + 2, cap - 1) * 2:              # 在上限附近慢慢來回，各 0.75 秒
+          for _ in range(15):
+            r.x = 1900.0                               # 固定距離，只看車速
+            self.assertTrue(r.step(kph))
+        for _ in range(12):
+          r.x = 1900.0
+          r.step(cap + 4)
+        self.assertFalse(r.e.active)
+        for _ in range(20):                            # 交回後要回到上限以下才再切
+          r.x = 1900.0
+          self.assertFalse(r.step(cap + 2))
+        r.x = 1900.0
+        self.assertTrue(r.step(cap - 1))
+
   def test_one_frame_without_the_signal_does_not_release(self):
     r = Road([(1, 500.0, "signal")])
     r.run(50, 450)

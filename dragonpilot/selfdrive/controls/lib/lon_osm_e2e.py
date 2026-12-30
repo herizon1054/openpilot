@@ -33,6 +33,7 @@ MAX_KPH = 80.0             # 這個車速以上不要求
 MAX_KPH_HIGH = 90.0        # 省道等級（trunk / primary）
 HIGH_CLASSES = ("trunk", "primary", "trunk_link", "primary_link")
 STACKED_KPH = 70.0
+CAP_HYST_KPH = 3.0         # 切了之後要超過車速上限（80 / 90 / 重疊 70）這麼多才交回，在上限附近不會來回切
 CONFIRM_S = 0.5            # 交回要連續這麼久；進入不確認，當幀就切
 
 HOLD_WITHIN_M = 25.0       # 換目標時，舊目標在這之內就保留到通過
@@ -80,7 +81,7 @@ class ExpDecider:
     # 維持中的同一個目標到通過 PASS_M；新目標要還沒過、而且在進入距離內
     cand = d is not None and (d >= -PASS_M if same else 0.0 < d <= enter_m)
     if stacked:
-      cand = cand and v * 3.6 < STACKED_KPH
+      cand = cand and v * 3.6 < STACKED_KPH + (CAP_HYST_KPH if self.active else 0.0)
     if cand == self._pending:
       self._pending_t += dt
     else:
@@ -92,7 +93,7 @@ class ExpDecider:
     elif self.active_id is None or (cand and target_id != self.active_id):
       self.active_id = target_id
 
-    ok = v * 3.6 < limit_kph
+    ok = v * 3.6 < limit_kph + (CAP_HYST_KPH if self.command else 0.0)
     if ok == self._sp_pending:
       self._sp_t += dt
     else:
