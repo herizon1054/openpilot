@@ -23,6 +23,7 @@ CRUISE_DISABLED_CHAR = '–'
 PERF_FONT_SIZE = 50
 PERF_PADDING = 14
 PERF_MARGIN_BOTTOM = 0
+PERF_BAR_HEIGHT = PERF_FONT_SIZE + 2 * PERF_PADDING  # the driver icon sits above it, see augmented_road_view.py
 PERF_BG_COLOR = rl.Color(0, 0, 0, 160)
 
 # dp - eGPU (chestnut) HUD icon, right-middle (aligned with top-right badge
@@ -189,7 +190,7 @@ class HudRenderer(Widget):
     if alert and alert.size == AlertSize.full:
       return
     top = rect.y + 45 + UI_CONFIG.set_speed_height + 20
-    bottom = rect.y + rect.height - UI_CONFIG.border_size - UI_CONFIG.button_size - 20
+    bottom = rect.y + rect.height - UI_CONFIG.border_size - UI_CONFIG.button_size - PERF_BAR_HEIGHT - PERF_MARGIN_BOTTOM - 20
     if alert:
       bottom = min(bottom, rect.y + rect.height - ALERT_HEIGHTS.get(alert.size, rect.height) + ALERT_MARGIN - 20)
     self._osm_e2e.draw_two_lines(rect.x + 46, top, bottom, 200, 42)
@@ -274,7 +275,7 @@ class HudRenderer(Widget):
     ]
     measurements = [measure_text_cached(self._perf_font, text, PERF_FONT_SIZE) for text in items]
     bar_width = max(rect.width - 20, 0)
-    bar_height = PERF_FONT_SIZE + 2 * PERF_PADDING
+    bar_height = PERF_BAR_HEIGHT
     bar_x = rect.x + (rect.width - bar_width) / 2
     bar_y = rect.y + rect.height - bar_height - PERF_MARGIN_BOTTOM
     if bar_y < rect.y + PERF_MARGIN_BOTTOM:

@@ -174,13 +174,14 @@ class Sidebar(Widget):
     rl.draw_texture_ex(self._settings_img, rl.Vector2(SETTINGS_BTN.x, SETTINGS_BTN.y), 0.0, 1.0, tint)
 
     # dp - Candy0707 sunnypilot: chestnut icon replaces the home/flag button
-    # while an eGPU is attached; the dashy QR code shows only when disconnected
+    # while an eGPU is attached; the dashy QR code shows only when disconnected.
+    # Onroad the HUD has the chestnut icon already, so the flag button stays
     chestnut_img, chestnut_pos, chestnut_opacity = self._get_home_icon()
     self._qr.update()
     if chestnut_img is not None:
       tint = rl.Color(255, 255, 255, int(255 * chestnut_opacity))
       rl.draw_texture_ex(chestnut_img, chestnut_pos, 0.0, 1.0, tint)
-    elif self._qr.texture:
+    elif self._qr.texture and not (ui_state.started and ui_state.chestnut_state != ChestnutState.DISCONNECTED):
       scale = HOME_BTN.width / self._qr.texture.width
       pos = rl.Vector2(HOME_BTN.x, HOME_BTN.y)
       rl.draw_texture_ex(self._qr.texture, pos, 0.0, scale, rl.WHITE)
@@ -206,7 +207,7 @@ class Sidebar(Widget):
   def _get_home_icon(self) -> tuple[rl.Texture | None, rl.Vector2, float]:
     # dp - ported from Candy0707 sunnypilot SidebarSP._get_home_icon
     state = ui_state.chestnut_state
-    if state == ChestnutState.DISCONNECTED:
+    if state == ChestnutState.DISCONNECTED or ui_state.started:
       return None, rl.Vector2(HOME_BTN.x, HOME_BTN.y), 1.0
     if state == ChestnutState.LOADING:
       icon = self._chestnut_default_img
