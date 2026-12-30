@@ -646,7 +646,7 @@ msgstr ""
 msgid "Dynamic Turn Speed Control (DTSC)"
 msgstr ""
 
-msgid "DTSC automatically adjusts the vehicle's predicted speed based on upcoming road curvature and grip conditions.<br>Originally from the openpilot TACO branch."
+msgid "DTSC automatically adjusts the vehicle's predicted speed based on upcoming road curvature and grip conditions.<br>Based on dragonpilot DTSC (Rick Lan), concept from the openpilot TACO branch."
 msgstr ""
 
 msgid "Enable Human Turn Detection (HTD)"
