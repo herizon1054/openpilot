@@ -645,8 +645,8 @@ msgstr "Sport"
 msgid "Dynamic Turn Speed Control (DTSC)"
 msgstr "動態轉彎速度控制 (DTSC)"
 
-msgid "DTSC automatically adjusts the vehicle's predicted speed based on upcoming road curvature and grip conditions.<br>Originally from the openpilot TACO branch."
-msgstr "DTSC 依前方道路曲率與抓地力自動調整預測速度。<br>源自 openpilot TACO 分支。"
+msgid "DTSC automatically adjusts the vehicle's predicted speed based on upcoming road curvature and grip conditions.<br>Based on dragonpilot DTSC (Rick Lan), concept from the openpilot TACO branch."
+msgstr "DTSC 依前方道路曲率與抓地力自動調整預測速度。<br>源自 dragonpilot DTSC（Rick Lan），概念來自 openpilot TACO 分支。"
 
 msgid "Enable Human Turn Detection (HTD)"
 msgstr "啟用人工轉向偵測 (HTD)"
