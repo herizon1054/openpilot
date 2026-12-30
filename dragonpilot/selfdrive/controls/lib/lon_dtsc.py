@@ -1,4 +1,27 @@
 """
+Copyright (c) 2025, Rick Lan
+Modifications Copyright (c) 2026, herizon1054
+
+Based on dragonpilot DTSC by Rick Lan (dragonpilot/dev, branch min-feat/lon/dtsc).
+Curve-speed concept originally from the commaai/openpilot TACO branch (MIT, Copyright (c) 2018, Comma.ai, Inc.).
+Smoothing / hysteresis ideas credited to Candy.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, and/or sublicense,
+for non-commercial purposes only, subject to the following conditions:
+
+- The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+- Commercial use (e.g. use in a product, service, or activity intended to
+  generate revenue) is prohibited without explicit written permission from
+  the copyright holder.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+"""
+
+"""
 Dynamic Turn Speed Controller (DTSC) - v29 出彎狀態機重新設計版
 基於 v28 台灣路況強化版修改，v28 基於 v27 物理重生版 (Golden Right Foot Hybrid)。
 
