@@ -71,7 +71,7 @@ class TestOsmE2E(unittest.TestCase):
       ev = r.run(kph, 700)
       self.assertEqual([a for _, a in ev], [True, False], kph)
       v = kph / 3.6
-      self.assertAlmostEqual(500 - ev[0][0], enter_distance(v) - v * 0.25, delta=v * 0.1 + 1)
+      self.assertAlmostEqual(500 - ev[0][0], enter_distance(v), delta=v * DT + 0.1)   # 進入距離內當幀就切
       self.assertAlmostEqual(ev[1][0] - 500, 10 + v * 0.5, delta=v * 0.15 + 1)
       self.assertEqual(r.e.target_m, NO_TARGET_M)
 
@@ -86,6 +86,22 @@ class TestOsmE2E(unittest.TestCase):
     self.assertEqual(Road([(1, 500.0, "signal")]).run(85, 700), [])
     self.assertEqual(len(Road([(1, 500.0, "signal")], highway="trunk").run(85, 700)), 2)
     self.assertEqual(Road([(1, 500.0, "signal")], highway="trunk").run(95, 700), [])
+
+  def test_below_the_speed_cap_at_once_but_not_back_and_forth(self):
+    r = Road([(1, 500.0, "signal")])
+    r.run(85, 400)
+    self.assertFalse(r.e.active)
+    self.assertTrue(r.step(79))        # 距離內、降到上限以下：當幀就切
+    for kph in (81, 79) * 20:          # 車速在上限附近跳動：不跟著跳
+      self.assertTrue(r.step(kph))
+
+  def test_one_frame_without_the_signal_does_not_release(self):
+    r = Road([(1, 500.0, "signal")])
+    r.run(50, 450)
+    signals, r.signals = r.signals, []
+    self.assertTrue(r.step(50))
+    r.signals = signals
+    self.assertTrue(r.step(50))
 
   def test_stacked_or_adjacent_needs_below_70(self):
     for attr in ("ambiguous", "adjacent"):
