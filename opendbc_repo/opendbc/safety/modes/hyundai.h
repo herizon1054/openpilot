@@ -364,6 +364,12 @@ static void hyundai_rx_ext_hook(const CANPacket_t *msg) {
     if (msg_matches(msg, 0x420U, safety_setup.hyundai_camera_scc ? 2U : 0U) && !safety_setup.hyundai_longitudinal) {
       safety.lkas_on = GET_BIT(msg, 0U);  // ACC main on = ALKA enabled
     }
+    // dp - ALKA with openpilot longitudinal (Custin only): the car's SCC is off and openpilot sends SCC11 itself, so the
+    // branch above never runs. Mirror carstate.py: armed while TCS13.ACCEnable == 0 (ESC permits ACC).
+    // TCS13 is an rx check, so its counter and checksum are validated before it gets here.
+    if (safety_setup.hyundai_alka_long && safety_setup.hyundai_longitudinal && msg_matches(msg, 0x394U, 0U)) {
+      safety.lkas_on = ((msg->data[5] >> 3U) & 0x3U) == 0U;
+    }
   }
 }
 

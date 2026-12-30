@@ -46,6 +46,10 @@ bool hyundai_alt_limits_2 = false;
 extern bool hyundai_escc;
 bool hyundai_escc = false;
 
+// dp - Custin only: ALKA with openpilot longitudinal, armed from TCS13.ACCEnable
+extern bool hyundai_alka_long;
+bool hyundai_alka_long = false;
+
 static uint8_t hyundai_last_button_interaction;  // button messages since the user pressed an enable button
 
 void hyundai_common_init(uint16_t param) {
@@ -57,6 +61,7 @@ void hyundai_common_init(uint16_t param) {
   const uint16_t HYUNDAI_PARAM_FCEV_GAS = 256;
   const uint16_t HYUNDAI_PARAM_ALT_LIMITS_2 = 512;
   const uint16_t HYUNDAI_PARAM_ESCC = 1024;  // dp
+  const uint16_t HYUNDAI_PARAM_ALKA_LONG = 2048;  // dp - Custin only: ALKA with openpilot longitudinal
 
   hyundai_ev_gas_signal = GET_FLAG(param, HYUNDAI_PARAM_EV_GAS);
   hyundai_hybrid_gas_signal = !hyundai_ev_gas_signal && GET_FLAG(param, HYUNDAI_PARAM_HYBRID_GAS);
@@ -66,6 +71,7 @@ void hyundai_common_init(uint16_t param) {
   hyundai_fcev_gas_signal = GET_FLAG(param, HYUNDAI_PARAM_FCEV_GAS);
   hyundai_alt_limits_2 = GET_FLAG(param, HYUNDAI_PARAM_ALT_LIMITS_2);
   hyundai_escc = GET_FLAG(param, HYUNDAI_PARAM_ESCC);  // dp
+  hyundai_alka_long = GET_FLAG(param, HYUNDAI_PARAM_ALKA_LONG);  // dp
 
   hyundai_last_button_interaction = HYUNDAI_PREV_BUTTON_SAMPLES;
 

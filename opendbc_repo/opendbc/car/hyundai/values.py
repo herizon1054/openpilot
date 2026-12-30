@@ -67,6 +67,7 @@ class HyundaiSafetyFlags(IntFlag):
   FCEV_GAS = 256
   ALT_LIMITS_2 = 512
   ESCC = 1024  # dp - ESCC radar interceptor
+  ALKA_LONG = 2048  # dp - Custin only: ALKA with openpilot longitudinal, armed from TCS13.ACCEnable
 
 
 # Hyundai/Kia/Genesis SCC (Smart Cruise Control) and steering architecture:
@@ -156,6 +157,10 @@ class HyundaiFlags(IntFlag):
   # dp - ESCC without fingerprinted radar tracks: radar interface uses the single lead in 0x2AB
   ESCC_LEAD = 2 ** 29
 
+  # dp - Custin's front radar is ten targets of three messages at 0x238 on bus 1, not the Mando 0x500 block.
+  # Only HYUNDAI_CUSTIN_1ST_GEN carries it. (2 ** 27 on dp0111pre-custin; that bit is HAS_BSM here)
+  CUSTIN_RADAR = 2 ** 30
+
 
 @dataclass
 class HyundaiCarDocs(CarDocs):
@@ -169,6 +174,10 @@ class HyundaiPlatformConfig(PlatformConfig):
   def init(self):
     if self.flags & HyundaiFlags.MANDO_RADAR:
       self.dbc_dict = {Bus.pt: "hyundai_can_generated", Bus.radar: 'hyundai_kia_mando_front_radar_generated'}
+
+    # dp - Custin
+    if self.flags & HyundaiFlags.CUSTIN_RADAR:
+      self.dbc_dict = {Bus.pt: "hyundai_can_generated", Bus.radar: 'custin_radar'}
 
     if self.flags & HyundaiFlags.MIN_STEER_32_MPH:
       self.specs = self.specs.override(minSteerSpeed=32 * CV.MPH_TO_MS)
@@ -397,7 +406,7 @@ class CAR(Platforms):
   HYUNDAI_CUSTIN_1ST_GEN = HyundaiPlatformConfig(
     [HyundaiCarDocs("Hyundai Custin 2023", "All", car_parts=CarParts.common([CarHarness.hyundai_k]))],
     CarSpecs(wheelbase=3.055, steerRatio=17),  # steerRatio: from learner
-    flags=HyundaiFlags.CHECKSUM_CRC8,
+    flags=HyundaiFlags.CHECKSUM_CRC8 | HyundaiFlags.CUSTIN_RADAR,
   )
 
   # Kia

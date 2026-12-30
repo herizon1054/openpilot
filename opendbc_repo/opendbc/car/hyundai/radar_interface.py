@@ -22,7 +22,9 @@ def get_radar_can_parser(CP):
 class RadarInterface(RadarInterfaceBase):
   def __init__(self, CP):
     super().__init__(CP)
-    self.rcp = None if CP.radarUnavailable else get_radar_can_parser(CP)
+    # dp - Custin: its radar (0x238) has a parser of its own, the Mando one below doesn't fit its DBC
+    is_custin = bool(CP.flags & HyundaiFlags.CUSTIN_RADAR)
+    self.rcp = None if CP.radarUnavailable or is_custin else get_radar_can_parser(CP)
     self.trigger_msg = RADAR_START_ADDR + RADAR_MSG_COUNT - 1
 
 
@@ -33,6 +35,17 @@ class RadarInterface(RadarInterfaceBase):
     if self.use_escc_lead:
       self.rcp = self.escc.get_parser()
       self.trigger_msg = ESCC.MSG_ID
+
+    # dp - Custin: with ESCC fitted too, its own radar wins and 0x2AB's single lead is only used when 0x238 is missing
+    self.custin = None
+    if is_custin and not CP.radarUnavailable and not self.use_escc_lead:
+      from opendbc.car.hyundai.custin_radar import CustinRadar
+      self.custin = CustinRadar(CP)
+
+  def update(self, can_strings):  # dp - Custin: everything else goes to the base class
+    if self.custin is not None:
+      return self.custin.update(can_strings)
+    return super().update(can_strings)
 
   def _update(self, rcp, updated_messages):
     ret = structs.RadarData()

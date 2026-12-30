@@ -6,8 +6,9 @@ from opendbc.can import CANDefine, CANParser
 from opendbc.car import Bus, create_button_events, structs
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.hyundai.hyundaicanfd import CanBus
-from opendbc.car.hyundai.values import HyundaiFlags, CAR, DBC, Buttons, CarControllerParams
+from opendbc.car.hyundai.values import HyundaiFlags, HyundaiSafetyFlags, CAR, DBC, Buttons, CarControllerParams
 from opendbc.car.interfaces import CarStateBase
+from opendbc.safety import ALTERNATIVE_EXPERIENCE
 
 ButtonType = structs.CarState.ButtonEvent.Type
 
@@ -63,9 +64,19 @@ class CarState(CarStateBase):
 
     self.params = CarControllerParams(CP)
 
+    # dp - Custin with ALKA_LONG: main switch state, toggled by the main button. Always True on other cars
+    self.acc_main_on = True
+    self.main_toggle = False
+
     # dp - ESCC: interceptor state (AEB mirror for our SCC12 on non-FCA cars)
     from opendbc.car.hyundai.escc import ESCC
     self.escc = ESCC(CP.flags)
+
+  def update_main_toggle(self, ret) -> None:
+    if any(b.type == ButtonType.mainCruise and b.pressed for b in ret.buttonEvents):
+      self.main_toggle = not self.main_toggle
+    self.acc_main_on = self.main_toggle
+    ret.cruiseState.available = ret.cruiseState.available and self.acc_main_on
 
   def recent_button_interaction(self) -> bool:
     # On some newer model years, the CANCEL button acts as a pause/resume button based on the PCM state
@@ -221,7 +232,14 @@ class CarState(CarStateBase):
     # controls mismatch and a climbing safety_tx_blocked, with no steering either way.
     # panda cannot arm ALKA in this mode at all (safety/modes/hyundai.h gates its lkas_on
     # update on !hyundai_longitudinal), so report not-armed and agree with it.
-    self.lkas_on = ret.cruiseState.available and not self.CP.openpilotLongitudinalControl
+    # Custin is the exception (HyundaiSafetyFlags.ALKA_LONG): there panda allows ALKA on that same
+    # TCS13.ACCEnable (from dp0111pre-custin 395befb), so it never rejects what is sent here.
+    # ACCEnable is no main switch though, so with ALKA on the main button is one, as on Toyota:
+    # started = off, main = ALKA, SET = cruise, main again = both off. (toggle as in sunnypilot)
+    alka_long = bool(self.CP.safetyConfigs[-1].safetyParam & HyundaiSafetyFlags.ALKA_LONG)
+    if alka_long and self.CP.alternativeExperience & ALTERNATIVE_EXPERIENCE.ALKA:
+      self.update_main_toggle(ret)
+    self.lkas_on = ret.cruiseState.available and (not self.CP.openpilotLongitudinalControl or alka_long)
 
     ret.blockPcmEnable = not self.recent_button_interaction()
 

@@ -129,12 +129,19 @@ class CarInterface(CarInterfaceBase):
     # Common longitudinal control setup
 
     ret.radarUnavailable = RADAR_START_ADDR not in fingerprint[1] or Bus.radar not in DBC[ret.carFingerprint]
+    # dp - Custin: its radar targets start at 0x238 on bus 1 rather than the Mando 0x500 block
+    if ret.flags & HyundaiFlags.CUSTIN_RADAR:
+      from opendbc.car.hyundai.custin_radar import CUSTIN_RADAR_START_ADDR
+      ret.radarUnavailable = CUSTIN_RADAR_START_ADDR not in fingerprint[1]
     ret.openpilotLongitudinalControl = alpha_long and ret.alphaLongitudinalAvailable
     ret.pcmCruise = not ret.openpilotLongitudinalControl
     ret.longitudinalActuatorDelay = 0.5
 
     if ret.openpilotLongitudinalControl:
       ret.safetyConfigs[-1].safetyParam |= HyundaiSafetyFlags.LONG.value
+      # dp - Custin: ALKA stays available with openpilot longitudinal, see HyundaiSafetyFlags.ALKA_LONG
+      if candidate == CAR.HYUNDAI_CUSTIN_1ST_GEN:
+        ret.safetyConfigs[-1].safetyParam |= HyundaiSafetyFlags.ALKA_LONG.value
     if ret.flags & HyundaiFlags.HYBRID:
       ret.safetyConfigs[-1].safetyParam |= HyundaiSafetyFlags.HYBRID_GAS.value
     elif ret.flags & HyundaiFlags.EV:

@@ -293,6 +293,21 @@ def dp_use_radard_ext(CP) -> bool:
   return True
 
 
+# dp: Hyundai Custin 專用雷達融合（dragonpilot/selfdrive/controls/radard_custin.py）。False 時 Custin 退回原廠 RadarD
+# （雷達仍由 opendbc hyundai/custin_radar.py 提供，只是前車選擇改用原廠 gate）。
+DP_RADARD_CUSTIN = True
+
+
+def dp_use_radard_custin(CP, ext_radar: bool = False) -> bool:
+  """dp: radard_custin 是否啟用，只有帶 HyundaiFlags.CUSTIN_RADAR 的 Custin 會是 True。
+  門檻全部以 Custin 自己的雷達（bus 1 的 0x238）驗證，所以雷達點來自別處時用原廠 get_lead / Track：
+  外掛雷達（dp_lon_ext_radar），或 0x238 不存在而改用 ESCC 單一前車（ESCC_LEAD）。"""
+  if not DP_RADARD_CUSTIN or CP.brand != "hyundai" or ext_radar:
+    return False
+  from opendbc.car.hyundai.values import HyundaiFlags
+  return bool(CP.flags & HyundaiFlags.CUSTIN_RADAR) and not CP.flags & HyundaiFlags.ESCC_LEAD
+
+
 # fuses camera and radar data for best lead detection
 def main() -> None:
   config_realtime_process(6, Priority.CTRL_LOW)
@@ -311,6 +326,10 @@ def main() -> None:
     from dragonpilot.selfdrive.controls.radard_ext import RadarDExt
     RD = RadarDExt(CP.radarDelay)
     cloudlog.info(f"radard: radard_ext enabled (brand={CP.brand})")
+  elif dp_use_radard_custin(CP, Params().get_bool("dp_lon_ext_radar")):
+    from dragonpilot.selfdrive.controls.radard_custin import RadarDCustin
+    RD = RadarDCustin(CP.radarDelay)
+    cloudlog.info("radard: radard_custin enabled (Hyundai Custin radar fusion)")
   else:
     RD = RadarD(CP.radarDelay)
     cloudlog.info(f"radard: radard_ext disabled, using stock lead selection (brand={CP.brand}, flags={CP.flags})")

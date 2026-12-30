@@ -169,6 +169,11 @@ class TestHyundaiLongitudinalSafety(hyundai_common.HyundaiLongitudinalBase, Test
     self.assertFalse(self._tx(self._accel_msg(5.0, accel_value=0)))
 
 
+class TestHyundaiLongitudinalAlkaLongSafety(TestHyundaiLongitudinalSafety):
+  # dp - Custin: ALKA_LONG only adds an ALKA arming source, every limit stays
+  SAFETY_PARAM = HyundaiSafetyFlags.LONG | HyundaiSafetyFlags.ALKA_LONG
+
+
 class TestHyundaiLongitudinalEsccSafety(hyundai_common.HyundaiLongitudinalBase, TestHyundaiSafety):
   # dp - ESCC: FCA11 (0x38D), FCA12 (0x483) and radar UDS (0x7D0) are NOT sent - the live
   # radar owns them. SCC12 AEB signals ARE allowed - we relay the radar's AEB state.

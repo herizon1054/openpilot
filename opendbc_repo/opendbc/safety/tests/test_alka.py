@@ -15,6 +15,7 @@ Simplified behavior (v2):
 """
 import unittest
 
+from opendbc.car.hyundai.values import HyundaiSafetyFlags
 from opendbc.car.structs import CarParams
 from opendbc.car.toyota.values import ToyotaSafetyFlags
 from opendbc.safety import ALTERNATIVE_EXPERIENCE
@@ -353,6 +354,68 @@ class TestALKAHyundaiCameraSCC(TestALKABase):
 
     self._rx(self._acc_main_msg(0, bus=2))
     self.assertFalse(self.safety.get_lkas_on())
+
+
+class TestALKAHyundaiLong(TestALKAHyundai):
+  """ALKA with openpilot longitudinal: only with the ALKA_LONG param (Custin), armed from TCS13.ACCEnable."""
+
+  def setUp(self):
+    super().setUp()
+    self._set_param(HyundaiSafetyFlags.LONG | HyundaiSafetyFlags.ALKA_LONG)
+
+  def _set_param(self, param):
+    self.safety.set_safety_hooks(CarParams.SafetyModel.hyundai, param)
+    self.safety.init_tests()
+    self.safety.set_alternative_experience(ALTERNATIVE_EXPERIENCE.ALKA)
+
+  def _acc_main_msg(self, main_on):
+    # ACCEnable: 0 = SCC ready, 1-3 = SCC fault reported by the ESC
+    return self.packer.make_can_msg_safety("TCS13", 0, {"ACCEnable": 0 if main_on else 1})
+
+  def _steer(self, torque=3):
+    self.safety.set_desired_torque_last(0)
+    self.safety.set_rt_torque_last(0)
+    return self._tx(self._torque_cmd_msg(torque))
+
+  def test_every_fault_value_disarms(self):
+    for value in (1, 2, 3):
+      self._rx(self._acc_main_msg(1))
+      self.assertTrue(self.safety.get_lkas_on())
+      self._rx(self.packer.make_can_msg_safety("TCS13", 0, {"ACCEnable": value}))
+      self.assertFalse(self.safety.get_lkas_on())
+
+  def test_steers_without_cruise_and_stops_with_alka(self):
+    self.safety.set_controls_allowed(False)
+    self.assertFalse(self._steer())  # nothing received yet
+    self._rx(self._acc_main_msg(1))
+    self.assertFalse(self._steer())  # standstill
+    self._set_vehicle_moving(True)
+    self.assertTrue(self._steer())
+    self.assertFalse(self.safety.get_controls_allowed())  # longitudinal stays off
+    self.assertFalse(self._steer(4))  # rate limit unchanged: 3 up per frame
+    self._set_vehicle_moving(False)
+    self.assertFalse(self._steer())
+    self._set_vehicle_moving(True)
+    self._rx(self._acc_main_msg(0))  # ESC fault
+    self.assertFalse(self._steer())
+    self._rx(self._acc_main_msg(1))
+    self.safety.set_alternative_experience(ALTERNATIVE_EXPERIENCE.DEFAULT)  # ALKA setting off
+    self.assertFalse(self._steer())
+
+  def test_scc11_is_ignored(self):
+    self._rx(self.packer.make_can_msg_safety("SCC11", 0, {"MainMode_ACC": 1}))
+    self.assertFalse(self.safety.get_lkas_on())
+
+  def test_needs_both_params(self):
+    # openpilot longitudinal on every other car: still no ALKA. Without longitudinal: SCC11 as before
+    for param in (HyundaiSafetyFlags.LONG, HyundaiSafetyFlags.LONG | HyundaiSafetyFlags.CAMERA_SCC,
+                  HyundaiSafetyFlags.LONG | HyundaiSafetyFlags.ESCC, 0, HyundaiSafetyFlags.ALKA_LONG):
+      with self.subTest(param=param):
+        self._set_param(param)
+        self._rx(self._acc_main_msg(1))
+        self._set_vehicle_moving(True)
+        self.assertFalse(self.safety.get_lkas_on())
+        self.assertFalse(self._steer())
 
 
 class TestALKAHonda(TestALKABase):
