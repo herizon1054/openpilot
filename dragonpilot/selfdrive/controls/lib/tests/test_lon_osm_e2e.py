@@ -247,6 +247,19 @@ class TestSpeedCamera(unittest.TestCase):
     self.assertEqual(self.drive(74, 15)[0], [])
     self.assertEqual(len(self.drive(76, 15)[0]), 2)
 
+  def test_at_once_and_not_back_and_forth(self):
+    enter = CameraDecider.enter_m(76 / 3.6, 70, False)
+    n = [0]
+    def kph(x):                                        # 車速在觸發速度 70 上下跳動
+      n[0] += 1
+      return 76 if x < 600 - enter + 2 else (69, 71)[n[0] % 2]
+    ev, _ = self.drive(kph, 10)
+    self.assertEqual([a for _, a in ev], [True, False])
+    self.assertAlmostEqual(ev[0][0], 600 - enter, delta=76 / 3.6 * DT + 0.1)
+    n[0] = 0
+    ev, _ = self.drive(lambda x: kph(x) if x < 1400 else 60, 10, section=1000.0, until=2200)   # 區間內也一樣
+    self.assertEqual([a for _, a in ev], [True, False])
+
   def test_holds_until_passed_even_after_slowing(self):
     ev, alerts = self.drive(lambda x: 80 if x < 520 else 50, 5)
     self.assertEqual([a for _, a in ev], [True, False])
@@ -313,10 +326,17 @@ class TestCurve(unittest.TestCase):
   def test_switches_before_and_holds_through(self):
     ev = self.drive(lambda x: 90 if x < 400 else 40)                    # 彎前就減到很慢：照樣維持到過彎
     self.assertEqual([a for _, a in ev], [True, False])
-    self.assertAlmostEqual(ev[0][0], 600 - 290.6 + 25 * 0.25, delta=3)
+    self.assertAlmostEqual(ev[0][0], 600 - 290.6, delta=25 * DT + 0.5)   # 當幀就切
     self.assertGreater(ev[1][0], 600)
     ev = self.drive(90)
     self.assertAlmostEqual(ev[1][0], 695 + 10 + 25 * 0.5, delta=3)
+
+  def test_not_back_and_forth_at_the_threshold(self):
+    n = [0]
+    def kph(x):                                        # 0.35 g = 66.7 km/h
+      n[0] += 1
+      return (66, 68)[n[0] % 2]
+    self.assertEqual([a for _, a in self.drive(kph)], [True, False])
 
   def test_profiles_switch_in_order(self):
     on = [self.drive(90, p)[0][0] for p in ("long", "mid", "short")]
