@@ -24,6 +24,7 @@ PERF_FONT_SIZE = 50
 PERF_PADDING = 14
 PERF_MARGIN_BOTTOM = 0
 PERF_BAR_HEIGHT = PERF_FONT_SIZE + 2 * PERF_PADDING  # the driver icon sits above it, see augmented_road_view.py
+PERF_MIN_GAP = 16  # between the fields, below it the font gets smaller
 PERF_BG_COLOR = rl.Color(0, 0, 0, 160)
 
 # dp - eGPU (chestnut) HUD icon, right-middle (aligned with top-right badge
@@ -266,14 +267,14 @@ class HudRenderer(Widget):
     if rect.width <= 0 or rect.height <= 0:
       return
     stats = self._get_perf_stats()
+    # label, value, a usual value: a field is at least as wide as that, so the others do not move with every digit
     items = [
-      f"{tr('Lead Dist')} {self.lead_dist}",
-      f"{tr('CPU Temp')} {stats.get('cpu_temp', '-')}",
-      f"{tr('Memory')} {stats.get('mem_usage', '-')}",
-      f"{tr('Disk Free')} {stats.get('disk_free', '-')}",
-      f"{tr('Steering Angle')} {self.steering_angle_deg:.0f}°",
+      (tr('Lead Dist'), self.lead_dist, "88m"),
+      (tr('CPU Temp'), stats.get('cpu_temp', '-'), "88°C"),
+      (tr('Memory'), stats.get('mem_usage', '-'), "88%"),
+      (tr('Disk Free'), stats.get('disk_free', '-'), "88G"),
+      (tr('Steering Angle'), f"{self.steering_angle_deg:.0f}°", "-8°"),
     ]
-    measurements = [measure_text_cached(self._perf_font, text, PERF_FONT_SIZE) for text in items]
     bar_width = max(rect.width - 20, 0)
     bar_height = PERF_BAR_HEIGHT
     bar_x = rect.x + (rect.width - bar_width) / 2
@@ -281,12 +282,26 @@ class HudRenderer(Widget):
     if bar_y < rect.y + PERF_MARGIN_BOTTOM:
       bar_y = rect.y + PERF_MARGIN_BOTTOM
     rl.draw_rectangle_rounded(rl.Rectangle(bar_x, bar_y, bar_width, bar_height), 0.2, 8, PERF_BG_COLOR)
-    slot_width = bar_width / len(items)
-    text_y = bar_y + PERF_PADDING
-    for i, (text, measurement) in enumerate(zip(items, measurements)):
-      cursor_x = bar_x + (i * slot_width) + (slot_width - measurement.x) / 2
+
+    def widths(size: int) -> list[float]:
+      return [max(measure_text_cached(self._perf_font, f"{label} {v}", size).x for v in (value, usual)) for label, value, usual in items]
+
+    # the same gap between all fields and at both ends
+    font_size = PERF_FONT_SIZE
+    field_widths = widths(font_size)
+    room = bar_width - PERF_MIN_GAP * (len(items) + 1)
+    if 0 < room < sum(field_widths):
+      font_size = max(int(font_size * room / sum(field_widths)), 1)
+      field_widths = widths(font_size)
+    gap = (bar_width - sum(field_widths)) / (len(items) + 1)
+    text_y = bar_y + (bar_height - font_size) / 2
+    cursor_x = bar_x + gap
+    for i, ((label, value, _), field_width) in enumerate(zip(items, field_widths, strict=True)):
+      text = f"{label} {value}"
+      text_x = cursor_x + (field_width - measure_text_cached(self._perf_font, text, font_size).x) / 2
       text_color = rl.Color(255, 188, 0, 200) if i == 0 and self.lead_dist != "-" and self.lead_dist_raw < 15.0 else rl.WHITE
-      rl.draw_text_ex(self._perf_font, text, rl.Vector2(cursor_x, text_y), PERF_FONT_SIZE, 0, text_color)
+      rl.draw_text_ex(self._perf_font, text, rl.Vector2(text_x, text_y), font_size, 0, text_color)
+      cursor_x += field_width + gap
 
   def _get_perf_stats(self) -> dict[str, str]:
     with self._perf_lock:
@@ -332,6 +347,6 @@ class HudRenderer(Widget):
   def _read_disk_free() -> str:
     try:
       free_gb = shutil.disk_usage("/data").free / (1024 ** 3)
-      return f"{free_gb:.1f}G" if free_gb >= 1.0 else f"{free_gb * 1024:.0f}MB"
+      return f"{int(free_gb)}G" if free_gb >= 1.0 else f"{free_gb * 1024:.0f}MB"
     except Exception:
       return "-"
