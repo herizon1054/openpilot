@@ -13,8 +13,9 @@ import numpy as np
 
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.realtime import DT_MDL
-# dp: ported verbatim from sunnypilot master (fa0c401, openpilot/sunnypilot/modeld_v2/blendful.py);
-#     only this import path changed (dp1.0_crazy ModelConstants has the same X_IDXS).
+# dp: ported from sunnypilot master (fa0c401, openpilot/sunnypilot/modeld_v2/blendful.py);
+#     changes: this import path (dp1.0_crazy ModelConstants has the same X_IDXS), and Candy's smoothing floor in
+#     update() (Candy0707/openpilot Candy-OSM 3036a08, not in sunnypilot), marked "dp:" there.
 from openpilot.selfdrive.modeld.constants import ModelConstants
 
 LANE_WIDTH_DEFAULT = 3.6  # m
@@ -60,7 +61,8 @@ class Blendful:
       self.lane_width.initialized = False
       self.going_around = False
     target = 0.0 if fading else self._target(model_output, v_ego, model_curvature)
-    target = self.smooth = self.smooth + (target - self.smooth) * DT_MDL / (DT_MDL + np.interp(abs(model_curvature) * v_ego ** 2, [0.18, 0.53], [0.5, 0.0]))
+    # dp: Candy's fix for over-correction: keeps a DT_MDL time constant in curves (sunnypilot: 0.0, no smoothing at all)
+    target = self.smooth = self.smooth + (target - self.smooth) * DT_MDL / (DT_MDL + np.interp(abs(model_curvature) * v_ego ** 2, [0.18, 0.53], [0.5, DT_MDL]))
     build = 0.5 / max(v_ego, 1.0) ** 2 * DT_MDL  # jerk over 1 second
     release = (0.5 if fading else 2.0) / max(v_ego, 1.0) ** 2 * DT_MDL  # lets go fast, but past zero it builds like any other pull
     k = self.curvature
