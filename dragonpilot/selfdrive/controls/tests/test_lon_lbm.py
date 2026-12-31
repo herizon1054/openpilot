@@ -149,3 +149,20 @@ def test_big_model_lost_falls_back_after_20_frames():
 
 def test_small_model_unchanged():
   assert lbm_after(brake_prob=0.0, v_ego=69 / 3.6).blend_ratio < 0.01
+
+
+def test_big_model_brake_prob_threshold():
+  # 80 km/h 以上：大模型 0.15~0.3，小模型維持 0.2~0.4
+  for prob, small, big in ((0.12, 0.0, 0.0), (0.15, 0.0, 0.0), (0.225, 0.125, 0.5), (0.3, 0.5, 1.0), (0.4, 1.0, 1.0)):
+    assert abs(lbm_after(brake_prob=prob, v_ego=90 / 3.6).blend_ratio - small) < 0.01, prob
+    assert abs(lbm_after(brake_prob=prob, v_ego=90 / 3.6, big=True).blend_ratio - big) < 0.01, prob
+
+
+def test_big_model_threshold_falls_back_after_20_frames():
+  lbm = lbm_after(brake_prob=0.3, v_ego=90 / 3.6, big=True)
+  for _ in range(19):
+    lbm.update(sm(brake_prob=0.3, v_ego=90 / 3.6))
+  assert lbm.blend_ratio > 0.99
+  for _ in range(200):
+    lbm.update(sm(brake_prob=0.3, v_ego=90 / 3.6))
+  assert abs(lbm.blend_ratio - 0.5) < 0.01
