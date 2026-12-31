@@ -1,4 +1,4 @@
-dragonpilot 1.0 - dp1.0_acm (2026-12-30)
+dragonpilot 1.0 - dp1.0-custom (2026-12-31)
 =======================
 * ✅ openpilot 1.0 (commaai/openpilot@8773a6b) (2026-12-18)
 * ✨ 移植 dragonpilot (dev-alpha) 到 openpilot 1.0，感謝 Rick Lan 與 dragonpilot 團隊 (https://github.com/dragonpilot/dev) (2026-12-18)
