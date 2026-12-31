@@ -998,6 +998,10 @@ msgstr "+ 沒標號誌的路口也切"
 msgid "Also switch to e2e before junctions that have no traffic light on the map. Useful where OSM has few traffic lights marked (most of mainland China); small side streets will also trigger it. Not used on motorways or above 80 km/h. Applied live."
 msgstr "地圖上沒標號誌的路口也切到 e2e。適合 OSM 很少標號誌的地方（中國大陸大多如此），但小巷口也會切。國道、時速 80 公里以上不切。立即生效。"
 
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "OSM/E2E Settings"
+msgstr "OSM/E2E設定"
+
 #: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
 msgid "OSM Map"
 msgstr "OSM 圖資"
