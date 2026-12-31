@@ -7,8 +7,8 @@ catalog, comma's master and comma's pull requests name, each with the SHA-256 of
 comma publishes some models only compiled, never as ONNX (Fidx, ETCW, Ass Driving Model), so the index cannot list them.
 sunnypilot's catalog has them as plain files, which plain_model.py reads. Those, and only those, are taken from there.
 
-lat2v-2 is added here: comma's ETCW Driving model as sunnypilot republishes it, unchanged. The name is the one
-TonyBinheWu/sunnypilot carrot-wip lists it under, "lat2v-2(Nvidia)". It is not an NVIDIA model.
+lat2v-2 is added here: comma's ETCW Driving model as sunnypilot republishes it, unchanged. TonyBinheWu/sunnypilot
+carrot-wip lists it as lat2v-2.
 """
 import json
 import re
