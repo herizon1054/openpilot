@@ -41,7 +41,7 @@ dragonpilot 1.0 - dp1.0-custom (2026-12-31)
 * ✨ 🚧 DEV: eGPU 大模型選擇器（下載、編譯、選用、刪除；TICI UI 與 dashy）(2026-12-27)
   * 模型清單與下載方式：感謝 Zeph Leggett @zoompilot (https://github.com/zoompilot/jetlink-model-index)
   * 免編譯模型格式、模型檔與 tinygrad：感謝 sunnypilot
-  * NVIDIA 選項 lat2v-2 (ETCW Driving)：感謝 @TonyBinheWu
+  * ETCW Driving (lat2v-2) 大模型：模型來自 comma，檔案由 sunnypilot 提供，感謝 @TonyBinheWu 建議採用
   * C3 供電、PCIe 等待與編譯設定：感謝 @chx2025 (https://github.com/chx2025/openpilot4)
   * 原始大模型：感謝 commaai
 * ✨ DEV: opview 連線程式更新、警示文字依 comma 語言翻譯，感謝 @efinilan (2026-12-19)

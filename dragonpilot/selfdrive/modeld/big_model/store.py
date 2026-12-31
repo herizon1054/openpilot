@@ -36,7 +36,7 @@ BUILTIN_PKL = Path(BASEDIR) / "openpilot/selfdrive/modeld/models/big_driving_tin
 BUILTIN_SIZE = 764648487  # a checkout without LFS has a pointer of 134 bytes there
 BUILTIN_TINYGRAD = "8f0b0218c8bde7177eba8626d67a2db77bff6f7b"
 
-# TonyBinheWu's lat2v-2: published compiled, see plain_model.py
+# comma's ETCW Driving, lat2v-2 in TonyBinheWu's list: published compiled, see plain_model.py
 LAT2V2_ID = "b42fec8f405c8f1d98c8a5ad8ca14c99d94b3de460461113f894f4366dd72520"
 
 # raise when compile_model.py's output changes in a way modeld cannot read

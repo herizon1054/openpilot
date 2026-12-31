@@ -7,8 +7,8 @@ catalog, comma's master and comma's pull requests name, each with the SHA-256 of
 comma publishes some models only compiled, never as ONNX (Fidx, ETCW, Ass Driving Model), so the index cannot list them.
 sunnypilot's catalog has them as plain files, which plain_model.py reads. Those, and only those, are taken from there.
 
-lat2v-2 is added here: the NVIDIA entry of TonyBinheWu/sunnypilot carrot-wip. Its file is comma's ETCW Driving model as
-sunnypilot republishes it, unchanged.
+lat2v-2 is added here: comma's ETCW Driving model as sunnypilot republishes it, unchanged. The name is the one
+TonyBinheWu/sunnypilot carrot-wip lists it under, "lat2v-2(Nvidia)". It is not an NVIDIA model.
 """
 import json
 import re
@@ -52,7 +52,7 @@ class BigModel:
   url: str = ""         # where the download is, when it is not one of comma's LFS objects
 
 
-LAT2V2 = BigModel(id=store.LAT2V2_ID, name="lat2v-2 (NVIDIA) = ETCW Driving", size=798295893, date="2026-11-21", url=LAT2V2_URL)
+LAT2V2 = BigModel(id=store.LAT2V2_ID, name="ETCW Driving (lat2v-2)", size=798295893, date="2026-11-21", url=LAT2V2_URL)
 
 
 def _size(value) -> int:
