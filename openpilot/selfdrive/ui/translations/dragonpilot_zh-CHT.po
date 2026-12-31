@@ -51,6 +51,9 @@ msgid "Accel EQ"
 msgstr "加速等化器 (Accel EQ)"
 
 #: dragonpilot/settings/min-feat.lon.lbm.py
+msgid "Not for eGPU"
+msgstr "不建議EGPU使用"
+
 msgid "Long Blend Mode (LBM)"
 msgstr "縱向混合模式 (LBM)"
 

@@ -202,6 +202,9 @@ msgid "dashy - dragonpilot's all-in-one system hub.<br><br>Visit http://&lt;devi
 msgstr ""
 
 #: dragonpilot/settings/min-feat.lon.lbm.py
+msgid "Not for eGPU"
+msgstr ""
+
 msgid "Long Blend Mode (LBM)"
 msgstr ""
 

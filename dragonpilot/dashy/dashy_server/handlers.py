@@ -173,6 +173,8 @@ def get_settings_config_api(request):
           setting_copy[field] = resolve_value(setting_copy[field])
       if 'options' in setting_copy:
         setting_copy['options'] = [resolve_value(opt) for opt in setting_copy['options']]
+      if note := resolve_value(setting_copy.pop('title_note', None)):  # app.js renders titles as HTML
+        setting_copy['title'] += f' <span style="display:inline-block;font-size:.65em;opacity:.6">{note}</span>'
 
       # Speed items are authored in km/h; convert the range + suffix to the
       # driver's display unit here so the web frontend stays a pure display
