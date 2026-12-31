@@ -51,10 +51,11 @@ class FakeSM(dict):
     return True
 
 
-def run(target_m, osm=True, lbm=True, curve=None, curve_mode=0):
+def run(target_m, osm=True, lbm=True, curve=None, curve_mode=0, big=False):
   CP = car.CarParams.new_message(openpilotLongitudinalControl=True, longitudinalActuatorDelay=0.2)
   sm = FakeSM(target_m)
   sm.curve = curve
+  sm['modelV2'].big = big
   with mock.patch.dict(lp.DP_LON, {k: False for k in lp.DP_LON} | {'dp_lon_osm_e2e': osm, 'dp_lon_lbm': lbm}):
     p = lp.LongitudinalPlanner(CP, init_v=V)
     p._ts_params = mock.Mock(get=lambda k, **kw: curve_mode if k == 'dp_lon_osm_e2e_curve' else 1, get_bool=lambda k: False)
@@ -77,6 +78,13 @@ class TestPlanner(unittest.TestCase):
     self.assertTrue(ext.osmE2e.active)
     self.assertEqual(ext.osmE2e.reason, 'on')
     self.assertAlmostEqual(ext.osmE2e.targetM, 60.0, delta=1.0)
+
+  def test_big_model_low_speed_is_pure_e2e(self):
+    # 50 km/h、沒有號誌、煞車機率 0：小模型時 e2e 被稀釋掉，大模型時完整採用
+    small, _ = run(None)
+    big, _ = run(None, big=True)
+    self.assertGreater(small.output_a_target, -0.3)
+    self.assertLess(big.output_a_target, -0.8)
 
   def test_sharp_curve_is_pure_e2e(self):
     # 50 km/h、半徑 50 m = 0.39 g
