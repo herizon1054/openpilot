@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="CandyPilot osm_mapd (Candy)" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>Kaohsiung Nanzih to National Freeway 1 Sample Track</name>
+    <trkseg>
+      <trkpt lat="22.7252" lon="120.3200"/>
+      <trkpt lat="22.7258" lon="120.3200"/>
+      <trkpt lat="22.7267" lon="120.3200"/>
+      <trkpt lat="22.7275" lon="120.3200"/>
+      <trkpt lat="22.7284" lon="120.3201"/>
+      <trkpt lat="22.7294" lon="120.3205"/>
+      <trkpt lat="22.7306" lon="120.3212"/>
+      <trkpt lat="22.7318" lon="120.3215"/>
+      <trkpt lat="22.7330" lon="120.3215"/>
+      <trkpt lat="22.7341" lon="120.3215"/>
+    </trkseg>
+  </trk>
+</gpx>

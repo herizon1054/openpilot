@@ -1,0 +1,2431 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#: openpilot/system/ui/widgets/confirm_dialog.py
+#: openpilot/system/ui/widgets/keyboard.py
+#: openpilot/system/ui/widgets/network.py
+#: openpilot/system/ui/widgets/option_dialog.py
+msgid "Cancel"
+msgstr ""
+
+#: openpilot/system/ui/widgets/option_dialog.py
+msgid "Select"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Advanced"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/onboarding.py
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/system/ui/widgets/network.py
+msgid "Back"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Enter APN"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "leave blank for automatic configuration"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Enter SSID"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Enter new tethering password"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Enable Tethering"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "EDIT"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Tethering Password"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Enable Roaming"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Cellular Metered"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "APN Setting"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Wi-Fi Network Metered"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Enter password"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Scanning Wi-Fi networks..."
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "CONNECTING..."
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Forget"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Prevent large data uploads when on a metered cellular connection"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "default"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "metered"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "unmetered"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Prevent large data uploads when on a metered Wi-Fi connection"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "IP Address"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Hidden Network"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+#: openpilot/system/ui/widgets/network.py
+msgid "CONNECT"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Wrong password"
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "FORGETTING..."
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "for \"{}\""
+msgstr ""
+
+#: openpilot/system/ui/widgets/network.py
+msgid "Forget Wi-Fi Network \"{}\"?"
+msgstr ""
+
+#: openpilot/system/ui/widgets/list_view.py
+msgid "Error"
+msgstr ""
+
+#: openpilot/system/ui/widgets/confirm_dialog.py
+#: openpilot/system/ui/widgets/html_render.py
+msgid "OK"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "LOADING"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "ADD"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "REMOVE"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "Request timed out"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "Enter your GitHub username"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/ssh_key.py
+msgid "No SSH keys found for user '{}'"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/widgets/setup.py
+msgid "Pair your device with comma connect (connect.comma.ai) and claim your comma prime offer."
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/setup.py
+msgid "Maximize your training data uploads to improve openpilot's driving models."
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/setup.py
+msgid "Finish Setup"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/setup.py
+msgid "Pair device"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/setup.py
+msgid "Open"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/firehose.py
+#: openpilot/selfdrive/ui/widgets/setup.py
+msgid "Firehose Mode"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/setup.py
+msgid "Please connect to Wi-Fi to complete initial pairing"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Upgrade Now"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "PRIME FEATURES:"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Remote access"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "24/7 LTE connectivity"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "1 year of drive storage"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Remote snapshots"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "✓ SUBSCRIBED"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "comma prime"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/prime.py
+msgid "Become a comma prime member at connect.comma.ai"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Pair your device to your comma account"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Go to https://connect.comma.ai on your phone"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Click \"add new device\" and scan the QR code on the right"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "Bookmark connect.comma.ai to your home screen to use it like an app"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/pairing_dialog.py
+msgid "QR Code Error"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+msgid "Close"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+msgid "Snooze Update"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+msgid "Acknowledge Excessive Actuation"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+msgid "Reboot and Update"
+msgstr ""
+
+#: openpilot/selfdrive/ui/widgets/offroad_alerts.py
+msgid "No release notes available."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "MAX"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "mph"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Pay Attention"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Driver Distracted"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/onboarding.py
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Welcome to openpilot"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Let's review the functionality and limitations of openpilot before getting started."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Improve Driver Monitoring"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Congratulations! You have completed openpilot training."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Begin Training"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "No"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Yes"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "This guide can be replayed at any time from the device settings."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "To read more about openpilot, visit github.com/commaai/openpilot and join the community at discord.comma.ai."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Restart"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Finish Training"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "What is openpilot?"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Before we continue, please confirm the following:"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "The Driving Path"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap the driving path to continue"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "The Lead Car Indicator"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "How to engage and control openpilot"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Engage openpilot"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap “SET” in the image to continue"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Driver Monitoring"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap the driver to continue"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Distracted Driving"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap the alert to continue"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Adjust the Max Speed"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap the max speed to continue"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "How to change lanes with openpilot"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Perform Lane Change"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap the steering wheel to continue"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "How to disengage openpilot"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Limited Features"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Disengage openpilot"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap the brake pedal to continue"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Let's review. openpilot can:"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "openpilot cannot:"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Help improve driver monitoring by including your driving data in the training data set."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Your preference can be changed at any time in Settings. Would you like to share your data?"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "openpilot is an advanced driver assistance system."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "I will keep my eyes on the road."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "I will be ready to take over at any time."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "I will be ready to take over at any time!"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "openpilot uses the road-facing camera to plan the best path to drive."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Alongside this path, lane lines are displayed in white and road edges are displayed in red."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Press + or - on your cruise control inputs to adjust the max speed shown in the upper left corner."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "This is only a maximum, not a set speed. openpilot may drive slower for curves, the road scene, red lights, and stop signs."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "While openpilot is engaged, disengage at any time by pressing the brake pedal or your car's cancel button."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Keep in mind that openpilot will not recognize certain scenarios including construction zones, close cut-ins, or pedestrians."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "You must stay alert and be ready to retake control of the vehicle at all times."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Read more at docs.comma.ai/limitations."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Determine a path to drive."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Maintain a maximum speed."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Maintain a safe distance from a lead car."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Change lanes with driver assistance."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Stay engaged while the driver is distracted."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "See other cars during a lane change."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Avoid construction barriers, cones, or pedestrians."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "React to unsafe situations like close vehicle cut-ins or road hazards."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "A driver assistance system is not a self-driving car."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "This means openpilot is designed to work with you, not without you."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Your attention is required at all times to drive with openpilot."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "The lead car indicator is displayed as a triangle under the lead car."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "openpilot can detect 2 cars simultaneously. The second triangle will appear when a cut-in is detected."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "If no triangle is present, your car may be using its stock ACC system, and some openpilot features may not be available."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "openpilot is controlled using your car's cruise control inputs."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "These are usually located on the steering wheel or on a control lever near the steering column."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "When you are ready to engage openpilot at a comfortable speed, engage the cruise control system and press “SET” to begin."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "A green border will appear around the screen whenever openpilot is engaged."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "openpilot monitors your awareness through the device's driver-facing camera."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "If openpilot senses that your eyes aren't on the road, the system will go through a series of alerts and actions."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "You must pay attention at all times."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "If you are distracted, openpilot will show alerts of increasing severity, and you will be locked out from engaging."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "If the problem persists, the system will begin decelerating the vehicle."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "If you are traveling above 20 mph (32 km/h), openpilot can perform a lane change."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Keep in mind that it is not capable of checking if a lane change is safe. This is your job."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Once initiated, openpilot will change lanes regardless if another vehicle is present."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "With openpilot engaged, turn on your signal and check your surroundings."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "When it's safe, gently nudge the steering wheel towards your desired lane."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "The sequence of turn signal and wheel nudge will prompt openpilot to change lanes."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "While openpilot is engaged, you can override the accelerator and steering at any time."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Both steering and distance to the lead car will be managed by openpilot until you press the brake pedal or your car's cancel button."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/training_guide.py
+msgid "Tap the lead car indicator"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "--"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "Wi-Fi"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "ETH"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "2G"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "3G"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "LTE"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "5G"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "TEMP"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "GOOD"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "VEHICLE"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "ONLINE"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "OFFLINE"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "Unknown"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "HIGH"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "NO"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "PANDA"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/sidebar.py
+msgid "ERROR"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/onboarding.py
+msgid "You must accept the Terms and Conditions to use openpilot. Read the latest terms at https://comma.ai/terms before continuing."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/onboarding.py
+msgid "Decline"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/onboarding.py
+msgid "Agree"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/onboarding.py
+msgid "You must accept the Terms and Conditions in order to use openpilot."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/onboarding.py
+msgid "Decline, uninstall openpilot"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/home.py
+msgid "UPDATE"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/home.py
+msgid "{} ALERT"
+msgid_plural "{} ALERTS"
+msgstr[0] ""
+msgstr[1] ""
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "When enabled, pressing the accelerator pedal will disengage openpilot."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Enable driver monitoring even when openpilot is not engaged."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Upload data from the cabin camera and help improve the driver monitoring algorithm."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Display speed in km/h instead of mph."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Record and store microphone audio while driving. The audio will be included in the dashcam video in comma connect."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Disable logging service"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Disable update service"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Driving Personality"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Changing this setting will restart openpilot if the car is powered on."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Enable openpilot"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Disengage on Accelerator Pedal"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Enable Lane Departure Warnings"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Always-On Driver Monitoring"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Record and Upload Cabin Camera"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Record and Upload Microphone Audio"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Use Metric System"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Disable Logging"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Disable Updates"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Initial Max Speed"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Aggressive"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Standard"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/toggles.py
+msgid "Relaxed"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "checking..."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "downloading..."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "finalizing update..."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "never"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "now"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "CHECK"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Are you sure you want to uninstall?"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Uninstall"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Select a branch"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "{} minute ago"
+msgid_plural "{} minutes ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "{} hour ago"
+msgid_plural "{} hours ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "{} day ago"
+msgid_plural "{} days ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Updates are only downloaded while the car is off."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Current Version"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Download"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Install Update"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "INSTALL"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "Target Branch"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "SELECT"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "failed to check for update"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "UNINSTALL"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "update available"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "DOWNLOAD"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "up to date, last checked never"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/software.py
+msgid "up to date, last checked {}"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/settings.py
+msgid "Device"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/settings.py
+msgid "Network"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/settings.py
+msgid "Toggles"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/settings.py
+msgid "Software"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/settings.py
+msgid "Firehose"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/settings.py
+msgid "Developer"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/initial_cruise_speed.py
+#: openpilot/selfdrive/ui/onroad/hud_renderer.py
+msgid "km/h"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Preview the cabin camera to ensure that driver monitoring has good visibility. (vehicle must be off)"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "openpilot requires the device to be mounted within 4° left or right and within 5° up or 9° down."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Review the rules, features, and limitations of openpilot"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "[AUTO DETECT]"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Select a language"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Are you sure you want to reset calibration?"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Reset"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "<br><br>Steering lag calibration is complete."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Are you sure you want to reboot?"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Reboot"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Are you sure you want to power off?"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Power Off"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Select a Make"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Are you sure you want to switch?"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "CONFIRM"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Vehicle Model"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Pair Device"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "PAIR"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Reset Calibration"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "RESET"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "On/Off Road"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Go Offroad"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Force openpilot to go into onroad/offroad state.<br>(e.g. for update purpose)"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Select a Model"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Dongle ID"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Serial"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Cabin Camera"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "PREVIEW"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Review Training Guide"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "REVIEW"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Regulatory"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "VIEW"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Change Language"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "CHANGE"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Disengage to Reset Calibration"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "<br><br>Steering lag calibration is {}% complete."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Disengage to Reboot"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Disengage to Power Off"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Vehicle Model list not found."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Vehicle Model list is not a valid format."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "Go Onroad"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "N/A"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid " Steering torque response calibration is complete."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid " Your device is pointed {:.1f}° {} and {:.1f}° {}."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "down"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "up"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "left"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid "right"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/device.py
+msgid " Steering torque response calibration is {}% complete."
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "Enable ADB"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "Enable SSH"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "SSH Keys"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "Joystick Debug Mode"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "Longitudinal Maneuver Mode"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "Lateral Maneuver Mode"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "openpilot Longitudinal Control (Alpha)"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "UI Debug Mode"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "Enable"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "Show Last Errors"
+msgstr ""
+
+#: openpilot/selfdrive/ui/layouts/settings/developer.py
+msgid "Show"
+msgstr ""
+
+#: openpilot/selfdrive/ui/onroad/cabin_camera_dialog.py
+msgid "camera starting"
+msgstr ""
+
+#: openpilot/selfdrive/ui/onroad/alert_renderer.py
+msgid "openpilot Unavailable"
+msgstr ""
+
+#: openpilot/selfdrive/ui/onroad/alert_renderer.py
+msgid "Waiting to start"
+msgstr ""
+
+#: openpilot/selfdrive/ui/onroad/alert_renderer.py
+msgid "TAKE CONTROL IMMEDIATELY"
+msgstr ""
+
+#: openpilot/selfdrive/ui/onroad/alert_renderer.py
+msgid "System Unresponsive"
+msgstr ""
+
+#: openpilot/selfdrive/ui/onroad/alert_renderer.py
+msgid "Reboot Device"
+msgstr ""
+
+msgid "ADB (Android Debug Bridge) allows connecting to your device over USB or over the network. See https://docs.comma.ai/how-to/connect-to-comma for more info."
+msgstr ""
+
+msgid "Warning: This grants SSH access to all public keys in your GitHub settings. Never enter a GitHub username other than your own. A comma employee will NEVER ask you to add their GitHub username."
+msgstr ""
+
+msgid "<b>WARNING: openpilot longitudinal control is in alpha for this car and may disable Automatic Emergency Braking (AEB).</b><br><br>On this car, openpilot defaults to the car's built-in ACC instead of openpilot's longitudinal control. Enable this to switch to openpilot longitudinal control. Changing this setting will restart openpilot if the car is powered on."
+msgstr ""
+
+msgid "openpilot is continuously calibrating, resetting is rarely required. Resetting calibration will restart openpilot if the car is powered on."
+msgstr ""
+
+msgid ""
+"openpilot learns to drive by watching humans, like you, drive.\n"
+"\n"
+"Firehose Mode allows you to maximize your training data uploads to improve openpilot's driving models. More data means bigger models, which means better driving."
+msgstr ""
+
+msgid ""
+"For maximum effectiveness, bring your device inside and connect to a good USB-C adapter and Wi-Fi weekly.\n"
+"\n"
+"Firehose Mode can also work while you're driving if connected to a hotspot or unlimited SIM card.\n"
+"\n"
+"\n"
+"Frequently Asked Questions\n"
+"\n"
+"Does it matter how or where I drive? Nope, just drive as you normally would.\n"
+"\n"
+"Do all of my segments get pulled in Firehose Mode? No, we selectively pull a subset of your segments.\n"
+"\n"
+"What's a good USB-C adapter? Any fast phone or laptop charger should be fine.\n"
+"\n"
+"Does it matter which software I run? Yes, only upstream openpilot (and particular forks) are able to be used for training."
+msgstr ""
+
+msgid "Use the openpilot system for adaptive cruise control and lane keep driver assistance. Your attention is required at all times to use this feature."
+msgstr ""
+
+msgid "Standard is recommended. Aggressive follows closer, with firmer gas and braking. Relaxed follows at the same distance as Standard, with gentler acceleration. On supported cars, you can cycle through these personalities with your steering wheel distance button."
+msgstr ""
+
+msgid "Receive alerts to steer back into the lane when your vehicle drifts over a detected lane line without a turn signal activated while driving over 31 mph (50 km/h)."
+msgstr ""
+
+msgid "Max speed when engaging openpilot. If you are already driving faster, your current speed is used. Resume restores the previous max speed. Changes apply the next time you engage."
+msgstr ""
+
+msgid "openpilot learns to drive by watching humans, like you, drive."
+msgstr ""
+
+msgid "Firehose Mode maximizes your training data uploads to improve openpilot."
+msgstr ""
+
+msgid "More data means bigger models, which means better driving."
+msgstr ""
+
+msgid "For maximum effectiveness, bring your device inside weekly."
+msgstr ""
+
+msgid "Connect it to a good USB-C adapter and Wi-Fi."
+msgstr ""
+
+msgid "Firehose Mode can also work while you're driving if connected to a hotspot or unlimited SIM card."
+msgstr ""
+
+msgid "uploaded segments:"
+msgstr ""
+
+msgid "active"
+msgstr ""
+
+msgid ""
+"connect to an\n"
+"unmetered network"
+msgstr ""
+
+msgid "ACTIVE"
+msgstr ""
+
+msgid "INACTIVE: connect to an unmetered network"
+msgstr ""
+
+msgid "KPH"
+msgstr ""
+
+msgid "MPH"
+msgstr ""
+
+msgid "kph"
+msgstr ""
+
+msgid "Please connect to Wi-Fi to update."
+msgstr ""
+
+msgid "Failed to get available branches. Ensure you're connected to the internet and try again."
+msgstr ""
+
+msgid "Ensure you're connected to the internet and try again."
+msgstr ""
+
+msgid "Please connect to Wi-Fi to complete initial pairing."
+msgstr ""
+
+msgid "Device must be registered with the comma.ai backend to pair."
+msgstr ""
+
+
+msgid "Lead Dist"
+msgstr ""
+
+msgid "CPU Temp"
+msgstr ""
+
+msgid "Memory"
+msgstr ""
+
+msgid "Disk Free"
+msgstr ""
+
+msgid "Steering Angle"
+msgstr ""
+
+msgid "Road Edge Detected"
+msgstr ""
+
+msgid "Lane Change Blocked"
+msgstr ""
+
+msgid "AEB: Risk of Collision"
+msgstr ""
+
+msgid "Adaptive Cruise Disabled"
+msgstr ""
+
+msgid "BRAKE!"
+msgstr ""
+
+msgid "Be ready to take over at any time"
+msgstr ""
+
+msgid "Big Model Failed "
+msgstr ""
+
+msgid "Big Model Loading"
+msgstr ""
+
+msgid "Bookmark Saved"
+msgstr ""
+
+msgid "CAN Bus Disconnected"
+msgstr ""
+
+msgid "CAN Bus Disconnected: Check Connections"
+msgstr ""
+
+msgid "CAN Bus Disconnected: Likely Faulty Cable"
+msgstr ""
+
+msgid "Calibrating"
+msgstr ""
+
+msgid "Recalibrating"
+msgstr ""
+
+msgid "Calibration Invalid"
+msgstr ""
+
+msgid "Calibration Invalid: Remount Device & Recalibrate"
+msgstr ""
+
+msgid "Calibration in Progress"
+msgstr ""
+
+msgid "Camera Frame Rate Low"
+msgstr ""
+
+msgid "Camera Frame Rate Low: Reboot Your Device"
+msgstr ""
+
+msgid "Camera Malfunction"
+msgstr ""
+
+msgid "Camera Malfunction: Reboot Your Device"
+msgstr ""
+
+msgid "Cancel Pressed"
+msgstr ""
+
+msgid "Car Detected in Blindspot"
+msgstr ""
+
+msgid "Car Not Ready"
+msgstr ""
+
+msgid "Car Unrecognized"
+msgstr ""
+
+msgid "Car in Blindspot"
+msgstr ""
+
+msgid "Changing Lanes"
+msgstr ""
+
+msgid "Communication Issue Between Processes"
+msgstr ""
+
+msgid "Confirm Lane Change"
+msgstr ""
+
+msgid "Contact comma.ai/support"
+msgstr ""
+
+msgid "Controls Mismatch"
+msgstr ""
+
+msgid "Cruise Canceled"
+msgstr ""
+
+msgid "Cruise Fault: Restart the Car"
+msgstr ""
+
+msgid "Cruise Fault: Restart the car to engage"
+msgstr ""
+
+msgid "Cruise Is Off"
+msgstr ""
+
+msgid "Cruise was on at startup"
+msgstr ""
+
+msgid "DISENGAGE IMMEDIATELY"
+msgstr ""
+
+msgid "Dashcam Mode"
+msgstr ""
+
+msgid "Dashcam mode"
+msgstr ""
+
+msgid "Dashcam mode for unsupported car"
+msgstr ""
+
+msgid "Door Open"
+msgstr ""
+
+msgid "Drive to Calibrate"
+msgstr ""
+
+msgid "Driver Unresponsive"
+msgstr ""
+
+msgid "Driving Model Lagging"
+msgstr ""
+
+msgid "Electronic Stability Control Active"
+msgstr ""
+
+msgid "Electronic Stability Control Disabled"
+msgstr ""
+
+msgid "Emergency Braking: Risk of Collision"
+msgstr ""
+
+msgid "Ensure road ahead is clear"
+msgstr ""
+
+msgid "Excessive Actuation"
+msgstr ""
+
+msgid "Fan Malfunction"
+msgstr ""
+
+msgid "Gear not D"
+msgstr ""
+
+msgid "Joystick Mode"
+msgstr ""
+
+msgid "LKAS Fault: Restart the Car"
+msgstr ""
+
+msgid "LKAS Fault: Restart the car to engage"
+msgstr ""
+
+msgid "Lane Departure Detected"
+msgstr ""
+
+msgid "Low Communication Rate Between Processes"
+msgstr ""
+
+msgid "Low Memory"
+msgstr ""
+
+msgid "Low Memory: Reboot Your Device"
+msgstr ""
+
+msgid "Model uncertain at this speed"
+msgstr ""
+
+msgid "Out of Storage"
+msgstr ""
+
+msgid "PAY ATTENTION"
+msgstr ""
+
+msgid "Parking Brake Engaged"
+msgstr ""
+
+msgid "Pay Attention to Engage"
+msgstr ""
+
+msgid "Pedal Pressed"
+msgstr ""
+
+msgid "Posenet Speed Invalid"
+msgstr ""
+
+msgid "Press Resume"
+msgstr ""
+
+msgid "Press Resume to Exit Brake Hold"
+msgstr ""
+
+msgid "Press Resume to Exit Standstill"
+msgstr ""
+
+msgid "Press Set to Engage"
+msgstr ""
+
+msgid "Process Not Running"
+msgstr ""
+
+msgid "Radar Error: Restart the Car"
+msgstr ""
+
+msgid "Radar Temporarily Unavailable"
+msgstr ""
+
+msgid "Reboot your Device"
+msgstr ""
+
+msgid "Release Brake to Engage"
+msgstr ""
+
+msgid "Remount Detected: Recalibrating"
+msgstr ""
+
+msgid "Restart the car to retry,\nsmall model is still available"
+msgstr ""
+
+msgid "Resume Driving Manually"
+msgstr ""
+
+msgid "Reverse"
+msgstr ""
+
+msgid "Reverse\nGear"
+msgstr ""
+
+msgid "Reverse Gear"
+msgstr ""
+
+msgid "Risk of Collision"
+msgstr ""
+
+msgid "Seatbelt Unlatched"
+msgstr ""
+
+msgid "Security Key Not Available"
+msgstr ""
+
+msgid "Selfdrive Process Lagging: Reboot Your Device"
+msgstr ""
+
+msgid "Sensor Data Invalid"
+msgstr ""
+
+msgid "Sleep Detected"
+msgstr ""
+
+msgid "Slow down to engage"
+msgstr ""
+
+msgid "Speed Too High"
+msgstr ""
+
+msgid "Speed too low"
+msgstr ""
+
+msgid "Steer Left"
+msgstr ""
+
+msgid "Steer Left to Start Lane Change Once Safe"
+msgstr ""
+
+msgid "Steer Right"
+msgstr ""
+
+msgid "Steer Right to Start Lane Change Once Safe"
+msgstr ""
+
+msgid "Steering Assist Temporarily Unavailable"
+msgstr ""
+
+msgid "Steering Pressed"
+msgstr ""
+
+msgid "Steering Temporarily Unavailable"
+msgstr ""
+
+msgid "Stock AEB: Risk of Collision"
+msgstr ""
+
+msgid "Stock LKAS: Lane Departure Detected"
+msgstr ""
+
+msgid "System Initializing"
+msgstr ""
+
+msgid "System Overheated"
+msgstr ""
+
+msgid "TAKE CONTROL"
+msgstr ""
+
+msgid "Take Control"
+msgstr ""
+
+msgid "Too Distracted"
+msgstr ""
+
+msgid "Touch Steering Wheel"
+msgstr ""
+
+msgid "Touch Steering Wheel: No Face Detected"
+msgstr ""
+
+msgid "Turn Exceeds Steering Limit"
+msgstr ""
+
+msgid "Unavailable Until Restart"
+msgstr ""
+
+msgid "Unknown Vehicle Variant"
+msgstr ""
+
+msgid "Vehicle Sensors Calibrating"
+msgstr ""
+
+msgid "Vehicle Sensors Invalid"
+msgstr ""
+
+msgid "Vehicle Steering Time Limit"
+msgstr ""
+
+msgid "WARNING: This branch is not tested"
+msgstr ""
+
+msgid "locationd Temporary Error"
+msgstr ""
+
+msgid "openpilot Canceled"
+msgstr ""
+
+msgid "openpilot will disengage"
+msgstr ""
+
+msgid "pair to connect\nto view"
+msgstr ""
+
+msgid "paramsd Temporary Error"
+msgstr ""
+
+msgid "take control"
+msgstr ""
+
+msgid "turn exceeds limit"
+msgstr ""
+
+msgid "Always keep hands on wheel and eyes on road"
+msgstr ""
+
+msgid "Enable Adaptive Cruise to Engage"
+msgstr ""
+
+msgid "Enable Main Switch to Engage"
+msgstr ""
+
+msgid "Toggle stock LKAS on or off to engage"
+msgstr ""
+
+msgid "Switch to Traffic-Aware Cruise Control to engage"
+msgstr ""
+
+msgid "Enable your car's LKAS to engage"
+msgstr ""
+
+msgid "Disable your car's stock LKAS to engage"
+msgstr ""
+
+msgid "Steering misalignment detected"
+msgstr ""
+
+msgid "Steer ratio mismatch"
+msgstr ""
+
+msgid "Abnormal tire stiffness"
+msgstr ""
+
+msgid "Drive Above {}"
+msgstr ""
+
+msgid "Drive above {} to engage"
+msgstr ""
+
+msgid "Driving Personality: {}"
+msgstr ""
+
+msgid "Steer Assist Unavailable Below {}"
+msgstr ""
+
+msgid "{} minute{} Left"
+msgstr ""
+
+msgid "{} °C"
+msgstr ""
+
+msgid "{}% frames dropped"
+msgstr ""
+
+msgid "{}% full"
+msgstr ""
+
+msgid "{}% used"
+msgstr ""
+
+msgid "{}: {}%"
+msgstr ""
+
+msgid "Speed Error: {} m/s"
+msgstr ""
+
+msgid "Remount Device (Pitch: {}°, Yaw: {}°)"
+msgstr ""
+
+msgid "Gas: {}%, Steer: {}%"
+msgstr ""
+
+msgid "Angle offset too high (Offset: {}°)"
+msgstr ""
+
+msgid "Steering rack geometry may be off (Ratio: {})"
+msgstr ""
+
+msgid "Check tires, pressure, or alignment (Factor: {})"
+msgstr ""
+
+msgid "Harness Relay Malfunction"
+msgstr ""
+
+msgid "Invalid LKAS setting"
+msgstr ""
+
+msgid "Auto Brake Hold Active"
+msgstr ""
+
+msgid "Press gas to release, brake to restart timer"
+msgstr ""
+
+msgid "Slowing for Stop Line"
+msgstr ""
+
+msgid "Stopped at Stop Line"
+msgstr ""
+
+# dp - mici UI strings (extractor does not scan mici/; maintained manually)
+msgid "no alerts"
+msgstr ""
+
+msgid "driver detected"
+msgstr ""
+
+msgid "looking for driver"
+msgstr ""
+
+msgid "driving personality"
+msgstr ""
+
+msgid "driving"
+msgstr ""
+
+msgid "network"
+msgstr ""
+
+msgid "device"
+msgstr ""
+
+msgid "software"
+msgstr ""
+
+msgid "developer"
+msgstr ""
+
+msgid "firehose"
+msgstr ""
+
+msgid "aggressive"
+msgstr ""
+
+msgid "standard"
+msgstr ""
+
+msgid "relaxed"
+msgstr ""
+
+msgid "Standard is recommended.\nAggressive follows closer, with firmer gas and braking.\nRelaxed follows at the same distance as Standard, with gentler acceleration.\nUse the steering wheel distance button on supported cars."
+msgstr ""
+
+msgid "lane departure warnings"
+msgstr ""
+
+msgid "Warn when you drift across a detected lane line.\nOnly above 31 mph (50 km/h), with no turn signal."
+msgstr ""
+
+msgid "always-on driver monitor"
+msgstr ""
+
+msgid "Monitor the driver even when openpilot is not engaged."
+msgstr ""
+
+msgid "accel personality + acm"
+msgstr ""
+
+msgid "Limit cruise acceleration with Eco/Normal/Sport curves.\nACM: slows down early and gently for a slower lead."
+msgstr ""
+
+msgid "accel personality mode"
+msgstr ""
+
+msgid "eco"
+msgstr ""
+
+msgid "normal"
+msgstr ""
+
+msgid "sport"
+msgstr ""
+
+msgid "Eco: gentlest acceleration.\nNormal: balanced.\nSport: strongest acceleration."
+msgstr ""
+
+msgid "enable openpilot"
+msgstr ""
+
+msgid "Enable to use openpilot driver assistance.\nDisable to use your car's stock driver assistance."
+msgstr ""
+
+msgid "initial max speed"
+msgstr ""
+
+msgid "Max speed when engaging openpilot.\nIf you are already driving faster, your current speed is used.\nResume restores the previous max speed."
+msgstr ""
+
+msgid "device ID"
+msgstr ""
+
+msgid "serial"
+msgstr ""
+
+msgid "pair to connect"
+msgstr ""
+
+msgid "paired"
+msgstr ""
+
+msgid "prime"
+msgstr ""
+
+msgid "prime lite"
+msgstr ""
+
+msgid "claim prime trial"
+msgstr ""
+
+msgid "upgrade to prime"
+msgstr ""
+
+msgid "reset calibration"
+msgstr ""
+
+msgid "Mount the device within 4° left or right and 5° up or 9° down. openpilot calibrates continuously; resetting is rarely needed. Resetting clears learned calibration."
+msgstr ""
+
+msgid "reboot"
+msgstr ""
+
+msgid "power off"
+msgstr ""
+
+msgid "use metric units"
+msgstr ""
+
+msgid "record & upload cabin camera"
+msgstr ""
+
+msgid "Upload cabin camera data to help improve driver monitoring."
+msgstr ""
+
+msgid "record & upload mic audio"
+msgstr ""
+
+msgid "Record microphone audio while driving.\nAudio is included in dashcam videos in comma connect."
+msgstr ""
+
+msgid "regulatory info"
+msgstr ""
+
+msgid "driver\ncamera preview"
+msgstr ""
+
+msgid "Preview the cabin camera to check driver monitoring visibility. The vehicle must be off."
+msgstr ""
+
+msgid "review\ntraining guide"
+msgstr ""
+
+msgid "terms &\nconditions"
+msgstr ""
+
+msgid "slide to\nreset"
+msgstr ""
+
+msgid "slide to\nreboot"
+msgstr ""
+
+msgid "slide to\npower off"
+msgstr ""
+
+msgid "slide to\nuninstall"
+msgstr ""
+
+msgid "Disengage to reset"
+msgstr ""
+
+msgid "Disengage to reboot"
+msgstr ""
+
+msgid "Disengage to power off"
+msgstr ""
+
+msgid "Disengage to uninstall"
+msgstr ""
+
+msgid "account"
+msgstr ""
+
+msgid "status"
+msgstr ""
+
+msgid "not subscribed"
+msgstr ""
+
+msgid "try prime for\n30 days"
+msgstr ""
+
+msgid "scan to claim trial"
+msgstr ""
+
+msgid "scan to manage\nprime status"
+msgstr ""
+
+msgid "prime adds 24/7 LTE to device and 1 year of cloud storage in connect."
+msgstr ""
+
+msgid "prime lets you view live video and GPS location remotely in connect."
+msgstr ""
+
+msgid "prime also includes commacare extended device warranty."
+msgstr ""
+
+msgid "manage prime"
+msgstr ""
+
+msgid "scan to open\ndevice prime settings"
+msgstr ""
+
+msgid "claim\nprime trial"
+msgstr ""
+
+msgid "upgrade\nto prime"
+msgstr ""
+
+msgid "finish setup"
+msgstr ""
+
+msgid "scan QR code or visit connect.comma.ai"
+msgstr ""
+
+msgid "connect lets you review recent driving footage and bookmark events."
+msgstr ""
+
+msgid "version"
+msgstr ""
+
+msgid "branch"
+msgstr ""
+
+msgid "check for update"
+msgstr ""
+
+msgid "download update"
+msgstr ""
+
+msgid "failed to update"
+msgstr ""
+
+msgid "up to date"
+msgstr ""
+
+msgid "updater failed\nto respond"
+msgstr ""
+
+msgid "install now"
+msgstr ""
+
+msgid "target branch"
+msgstr ""
+
+msgid "Select the software branch to download on the next update check."
+msgstr ""
+
+msgid "uninstall openpilot"
+msgstr ""
+
+msgid "Remove openpilot from this device."
+msgstr ""
+
+msgid "enable alpha\nlongitudinal"
+msgstr ""
+
+msgid "enabling alpha longitudinal"
+msgstr ""
+
+msgid "scroll to continue"
+msgstr ""
+
+msgid "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"
+msgstr ""
+
+msgid "On this car, openpilot defaults to the stock system's built-in ACC."
+msgstr ""
+
+msgid "Enabling this will switch to openpilot longitudinal control."
+msgstr ""
+
+msgid "loading..."
+msgstr ""
+
+msgid "not set"
+msgstr ""
+
+msgid "enter GitHub username..."
+msgstr ""
+
+msgid "Please connect to Wi-Fi to fetch your key."
+msgstr ""
+
+msgid "ssh keys"
+msgstr ""
+
+msgid "Grant SSH access to all public keys in your GitHub settings. Only enter your own username."
+msgstr ""
+
+msgid "enable ADB"
+msgstr ""
+
+msgid "Use Android Debug Bridge (ADB) over USB or the network."
+msgstr ""
+
+msgid "enable SSH"
+msgstr ""
+
+msgid "Access the device remotely using your SSH keys."
+msgstr ""
+
+msgid "joystick debug\nmode"
+msgstr ""
+
+msgid "Control the car with a joystick for debugging."
+msgstr ""
+
+msgid "longitudinal maneuver mode"
+msgstr ""
+
+msgid "Run longitudinal maneuvers for testing gas and brake control."
+msgstr ""
+
+msgid "lateral maneuver mode"
+msgstr ""
+
+msgid "Run lateral maneuvers for testing steering control."
+msgstr ""
+
+msgid "alpha longitudinal"
+msgstr ""
+
+msgid "Use alpha openpilot longitudinal control instead of stock ACC. This may disable Automatic Emergency Braking (AEB)."
+msgstr ""
+
+msgid "navigation (alpha)"
+msgstr ""
+
+msgid "Turn-by-turn navigation with a route map. Set a destination from comma connect."
+msgstr ""
+
+msgid "ui debug mode"
+msgstr ""
+
+msgid "Show touch locations and the UI frame rate."
+msgstr ""
+
+msgid "wi-fi"
+msgstr ""
+
+msgid "not connected"
+msgstr ""
+
+msgid "connecting..."
+msgstr ""
+
+msgid "starting..."
+msgstr ""
+
+msgid "starting"
+msgstr ""
+
+msgid "obtaining IP..."
+msgstr ""
+
+msgid "esim"
+msgstr ""
+
+msgid "sim"
+msgstr ""
+
+msgid "no sim"
+msgstr ""
+
+msgid "enable tethering"
+msgstr ""
+
+msgid "Share the device's internet connection through a Wi-Fi hotspot."
+msgstr ""
+
+msgid "tethering password"
+msgstr ""
+
+msgid "enter password..."
+msgstr ""
+
+msgid "network usage"
+msgstr ""
+
+msgid "Metered prevents large uploads on this Wi-Fi connection. Default uses the network's detected setting."
+msgstr ""
+
+msgid "enable roaming"
+msgstr ""
+
+msgid "Allow cellular data roaming."
+msgstr ""
+
+msgid "apn settings"
+msgstr ""
+
+msgid "edit"
+msgstr ""
+
+msgid "Set the access point name required by your cellular carrier. Leave blank for automatic configuration."
+msgstr ""
+
+msgid "enter APN..."
+msgstr ""
+
+msgid "cellular metered"
+msgstr ""
+
+msgid "Prevent large uploads over the cellular connection."
+msgstr ""
+
+msgid "forgetting..."
+msgstr ""
+
+msgid "tethering"
+msgstr ""
+
+msgid "connected"
+msgstr ""
+
+msgid "not in range"
+msgstr ""
+
+msgid "unsupported"
+msgstr ""
+
+msgid "wrong password"
+msgstr ""
+
+msgid "connect"
+msgstr ""
+
+msgid "searching for networks"
+msgstr ""
+
+msgid "slide to forget"
+msgstr ""
+
+msgid "not an LPA code"
+msgstr ""
+
+msgid "hold QR code to camera"
+msgstr ""
+
+msgid "installing profile"
+msgstr ""
+
+msgid "please wait..."
+msgstr ""
+
+msgid "please wait"
+msgstr ""
+
+msgid "switch"
+msgstr ""
+
+msgid "nickname"
+msgstr ""
+
+msgid "enter a nickname..."
+msgstr ""
+
+msgid "slide to delete"
+msgstr ""
+
+msgid "esim error"
+msgstr ""
+
+msgid "add profile"
+msgstr ""
+
+msgid "scan QR code"
+msgstr ""
+
+msgid "firehose mode"
+msgstr ""
+
+msgid "next"
+msgstr ""
+
+msgid "back"
+msgstr ""
+
+msgid "dismiss"
+msgstr ""
+
+msgid "driver monitoring\ncheck"
+msgstr ""
+
+msgid "Next, we'll confirm comma four can see you."
+msgstr ""
+
+msgid "openpilot uses the cabin camera to monitor driver attentiveness."
+msgstr ""
+
+msgid "If it does not have a clear view of the driver, unplug and remount."
+msgstr ""
+
+msgid "make sure comma\nfour can see your face"
+msgstr ""
+
+msgid "Remount if your face is blocked, or driver monitoring has difficulty tracking your face."
+msgstr ""
+
+msgid "allow data uploading"
+msgstr ""
+
+msgid "no, don't upload"
+msgstr ""
+
+msgid "cabin camera data"
+msgstr ""
+
+msgid "do you want to share video data for training?"
+msgstr ""
+
+msgid "Sharing your data with comma helps improve openpilot for everyone."
+msgstr ""
+
+msgid "welcome to openpilot"
+msgstr ""
+
+msgid "openpilot is a driver assistance system."
+msgstr ""
+
+msgid "It can assist with steering, accelerating, and braking."
+msgstr ""
+
+msgid "It works with an attentive driver, not without one. You must be ready to take over at all times."
+msgstr ""
+
+msgid "openpilot is not a self-driving car. You are fully responsible for driving the car."
+msgstr ""
+
+msgid "not a self-driving car"
+msgstr ""
+
+msgid "engaging\nopenpilot"
+msgstr ""
+
+msgid "Engage openpilot with your cruise control buttons."
+msgstr ""
+
+msgid "While engaged, you can override the accelerator and steering at any time."
+msgstr ""
+
+msgid "Disengage at any time by pressing the brake or your car's cancel button."
+msgstr ""
+
+msgid "See your car's manual for info and limits that may apply."
+msgstr ""
+
+msgid "read more about openpilot limitations"
+msgstr ""
+
+msgid "swipe for QR code"
+msgstr ""
+
+msgid "changing\nlanes"
+msgstr ""
+
+msgid "openpilot can perform assisted lane changes."
+msgstr ""
+
+msgid "Above 20 mph (32 km/h), signal and nudge the wheel to initiate."
+msgstr ""
+
+msgid "Check the lane is clear. Once started, openpilot won't stop for other cars."
+msgstr ""
+
+msgid "openpilot adaptive cruise control"
+msgstr ""
+
+msgid "On certain supported cars, openpilot controls your speed."
+msgstr ""
+
+msgid "openpilot uses your set speed as a maximum, not a target speed to drive."
+msgstr ""
+
+msgid "It can slow for curves, stop for stop signs, stop for red lights, and more."
+msgstr ""
+
+msgid "Adjust the max speed using your cruise control buttons."
+msgstr ""
+
+msgid "accept\nterms"
+msgstr ""
+
+msgid "decline &\nuninstall"
+msgstr ""
+
+msgid "You must accept the Terms & Conditions to use openpilot."
+msgstr ""
+
+msgid "or go to https://comma.ai/terms"
+msgstr ""
+
+msgid "Update available."
+msgstr ""
+
+msgid "is ready to install."
+msgstr ""
+
+msgid "Tap to update. Read the release notes at blog.comma.ai."
+msgstr ""
+
+msgid "start the car"
+msgstr ""
+
+msgid "to use openpilot"
+msgstr ""
+
+msgid "openpilot starting"
+msgstr ""
+
+msgid "system booting"
+msgstr ""
+
+msgid "openpilot can't start"
+msgstr ""
+
+msgid "check alerts"
+msgstr ""
+
+msgid "Waiting for route"
+msgstr ""
+
+msgid "GPS fix"
+msgstr ""
+
+msgid "Route"
+msgstr ""
+
+msgid "Map frames"
+msgstr ""
+
+msgid "yes"
+msgstr ""
+
+msgid "no"
+msgstr ""
+
+msgid "scroll for details"
+msgstr ""
+
+msgid "Speed Camera Ahead"
+msgstr ""
+
+msgid "Limit {} km/h"
+msgstr ""
+
+msgid "Limit {} km/h, slow down"
+msgstr ""

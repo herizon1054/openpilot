@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "tile_step_deg": 0.25,
+  "maintainer": "Candy",
+  "regions": [
+    {
+      "id": "TW",
+      "name": "Taiwan",
+      "pbf_url": "https://download.geofabrik.de/asia/taiwan-latest.osm.pbf",
+      "bbox": [21.8, 119.3, 25.4, 122.1],
+      "default_speed_unit": "kmh",
+      "camera_sources": ["tw_npa_7320", "osm"],
+      "traffic_providers": ["tw_pbs", "tw_freeway_1968"],
+      "enabled": true
+    },
+    {
+      "id": "JP",
+      "name": "Japan",
+      "pbf_url": "https://download.geofabrik.de/asia/japan-latest.osm.pbf",
+      "bbox": [24.0, 122.9, 45.6, 146.0],
+      "default_speed_unit": "kmh",
+      "camera_sources": ["osm"],
+      "traffic_providers": [],
+      "enabled": true
+    },
+    {
+      "id": "KR",
+      "name": "South Korea",
+      "pbf_url": "https://download.geofabrik.de/asia/south-korea-latest.osm.pbf",
+      "bbox": [33.0, 124.5, 38.7, 131.0],
+      "default_speed_unit": "kmh",
+      "camera_sources": ["osm"],
+      "traffic_providers": [],
+      "enabled": true
+    },
+    {
+      "id": "US-CA",
+      "name": "US - California",
+      "pbf_url": "https://download.geofabrik.de/north-america/us/california-latest.osm.pbf",
+      "bbox": [32.5, -124.5, 42.1, -114.1],
+      "default_speed_unit": "mph",
+      "camera_sources": ["osm"],
+      "traffic_providers": [],
+      "enabled": true
+    },
+    {
+      "id": "DE",
+      "name": "Germany",
+      "pbf_url": "https://download.geofabrik.de/europe/germany-latest.osm.pbf",
+      "bbox": [47.2, 5.8, 55.1, 15.1],
+      "default_speed_unit": "kmh",
+      "camera_sources": ["osm"],
+      "traffic_providers": [],
+      "enabled": true
+    },
+    {
+      "id": "AU",
+      "name": "Australia",
+      "pbf_url": "https://download.geofabrik.de/australia-oceania/australia-latest.osm.pbf",
+      "bbox": [-43.7, 112.9, -10.0, 154.0],
+      "default_speed_unit": "kmh",
+      "camera_sources": ["osm"],
+      "traffic_providers": [],
+      "enabled": true
+    }
+  ]
+}

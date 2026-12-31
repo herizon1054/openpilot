@@ -1,0 +1,1218 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-09-17 21:22+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: dragonpilot/selfdrive/ui/mici/layouts/dashy_qrcode.py
+msgid "scan to access"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/mici/layouts/dashy_qrcode.py
+msgid "or open browser"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Reset DP Settings"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "RESET"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Reset dragonpilot settings to default and restart the device."
+msgstr ""
+
+#: dragonpilot/dashy/dashy_server/handlers.py
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid " km/h"
+msgstr ""
+
+#: dragonpilot/dashy/dashy_server/handlers.py
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid " mph"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Are you sure you want to reset ALL DP SETTINGS to default?"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Reset"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lat.alka-v2.py
+msgid "Always-on Lane Keeping Assist (ALKA)"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lat.alka-v2.py
+msgid "Enable lateral control even when ACC/cruise is disengaged, using ACC Main or LKAS button to toggle. Vehicle must be moving."
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lat.alka-v2.py
+msgid "ALKA Minimum Enable Speed"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lat.alka-v2.py
+msgid "ALKA only activates at or above this speed. Off = no minimum."
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.alert-mode.py
+#: dragonpilot/settings/min-feat.dev.auto-shutdown.py
+#: dragonpilot/settings/min-feat.dev.delay-loggerd.py
+#: dragonpilot/settings/min-feat.lat.alka-v2.py
+#: dragonpilot/settings/min-feat.lat.lca.py
+#: dragonpilot/settings/min-feat.ui.hide-hud.py
+#: dragonpilot/settings/min-feat.ui.lead-stats.py
+msgid "Off"
+msgstr ""
+
+#: dragonpilot/settings/brand.toyota.door-auto-lock-unlock.py
+msgid "Door Auto Lock/Unlock"
+msgstr ""
+
+#: dragonpilot/settings/brand.toyota.door-auto-lock-unlock.py
+msgid "Enable openpilot to auto-lock doors above 20 km/h and auto-unlock when shifting to Park."
+msgstr ""
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Enable ADB"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Enable SSH"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Joystick Debug Mode"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Longitudinal Maneuver Mode"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "openpilot Longitudinal Control (Alpha)"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "UI Debug Mode"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "GitHub Username (SSH Keys)"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Stored SSH Keys"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Clear SSH Keys"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Last Errors"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.opview.py
+msgid "Enable opview"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.opview.py
+msgid "Broadcasts telemetry to the opview App (available on Android). Requires the companion App to be running on an external display."
+msgstr ""
+
+#: dragonpilot/settings/brand-vag-avoid-eps-lockout.py
+msgid "Avoid EPS Lockout"
+msgstr ""
+
+#: dragonpilot/settings/brand-vag-avoid-eps-lockout.py
+msgid "Scale steering torque down at low speeds to avoid EPS lockout."
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.delay-loggerd.py
+msgid "Delay Starting Loggerd for:"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.delay-loggerd.py
+msgid "Delays the startup of loggerd and its related processes when the device goes on-road.<br>This prevents the initial moments of a drive from being recorded, protecting location privacy at the start of a trip."
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.delay-loggerd.py
+#: dragonpilot/settings/min-feat.lat.lca.py
+msgid "sec"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.auto-shutdown.py
+msgid "Auto Shutdown After"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.auto-shutdown.py
+msgid "0 min = Immediately"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.auto-shutdown.py
+msgid "min"
+msgstr ""
+
+#: dragonpilot/settings/brand-vag-a0-sng.py
+msgid "Enable Stop-and-Go on A0 Platform"
+msgstr ""
+
+#: dragonpilot/settings/brand-vag-a0-sng.py
+msgid "Restores stop-and-go behavior on VAG A0 platform vehicles (Polo, Fabia, Ibiza, etc.), allowing openpilot to resume from a full stop without driver intervention."
+msgstr ""
+
+#: dragonpilot/settings/min-feat.ui.rainbow-path.py
+msgid "Rainbow Driving Path like Tesla"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.ui.rainbow-path.py
+msgid "Why not?"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.apm.py
+msgid "Adaptive Personality Mode (APM)"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.apm.py
+msgid "Departure only: after a full stop, switches personality to \"Aggressive\" while departing below 5 km/h, then restores your selected personality."
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.dashy-v2.py
+msgid "Enable dashy Visual"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.dashy-v2.py
+msgid "dashy - dragonpilot's all-in-one system hub.<br><br>Visit http://&lt;device_ip&gt;:5088 to access.<br><br>Enable this to use Tesla Visual/HUD."
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.lbm.py
+msgid "Not for eGPU"
+msgstr ""
+
+msgid "Long Blend Mode (LBM)"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.lbm.py
+msgid "Blends ACC and e2e longitudinal control based on brake-press predictions; pure e2e below 20 km/h. With the eGPU model running, pure e2e starts below 70 km/h and ends above 80 km/h."
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.traffic-stop.py
+msgid "Red Light Stop Distance Adjustment (beta)"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.traffic-stop.py
+msgid "When the driving model (e2e) plans a stop, its stop point is given to the MPC, so red light stops are more accurate and steadier and the stop distance can be adjusted. If the model plans the stop too late, e2e stops the car by itself. Works with both the small and the big (chestnut) model. At a green light it waits about 0.7 s to confirm before starting; with the left blinker on, press the gas to start. Above 50 km/h with Dynamic E2E (OSM) on, it only steps in where the map shows an intersection ahead. The model gives a stop point, not a light color, and can be wrong: always be ready to take over."
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.traffic-stop.py
+msgid "+ Stop Distance Offset"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.traffic-stop.py
+msgid "Positive = stop earlier, further from the stop line. Negative = stop closer to the stop line. 0 = default. For example, +2 stops about 2 m earlier. Negative values cannot stop closer than e2e's own stop point. Applied live."
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.traffic-stop.py
+msgid "m"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.disable-connect.py
+msgid "Disable Comma Connect"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.disable-connect.py
+msgid "Disable Comma connect service if you do not wish to upload / being tracked by the service."
+msgstr ""
+
+#: dragonpilot/settings/min-feat.ui.display-mode.py
+msgid "Display Mode"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.ui.display-mode.py
+msgid "Std.: Stock behavior.<br>MAIN+: ACC MAIN on = Display ON.<br>OP+: OP enabled = Display ON.<br>MAIN-: ACC MAIN on = Display OFF<br>OP-: OP enabled = Display OFF."
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.alert-mode.py
+#: dragonpilot/settings/min-feat.ui.display-mode.py
+msgid "Std."
+msgstr ""
+
+#: dragonpilot/settings/min-feat.ui.display-mode.py
+msgid "MAIN+"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.ui.display-mode.py
+msgid "OP+"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.ui.display-mode.py
+msgid "MAIN-"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.ui.display-mode.py
+msgid "OP-"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.alert-mode.py
+msgid "Audible Alert"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.alert-mode.py
+msgid "Std.: Stock behaviour.<br>Warning: Only emits sound when there is a warning.<br>Off: Does not emit any sound at all."
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.alert-mode.py
+msgid "Warning"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.ui.hide-hud.py
+msgid "Hide HUD When Moves above:"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.ui.hide-hud.py
+msgid "To prevent screen burn-in, hide Speed, MAX Speed, and Steering/DM Icons when the car moves.<br>Off = Stock Behavior<br>1 km/h = 0.6 mph"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.ui.hide-hud.py
+msgid "km/h"
+msgstr ""
+
+#: dragonpilot/settings/brand-toyota-tss1-sng.py
+msgid "Enable Stop-and-Go on TSS1"
+msgstr ""
+
+#: dragonpilot/settings/brand-toyota-tss1-sng.py
+msgid "Restores stop-and-go behavior on Toyota Safety Sense 1.0 vehicles, allowing openpilot to resume from a full stop without driver intervention."
+msgstr ""
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Enable openpilot"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Experimental Mode"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Disengage on Accelerator Pedal"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Enable Lane Departure Warnings"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Always-On Driver Monitoring"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Record and Upload Driver Camera"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Record and Upload Microphone Audio"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Use Metric System"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Disable Logging"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Disable Updates"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Driving Personality"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Aggressive"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Standard"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Relaxed"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.o3-v2.py
+msgid "Enable Right-Hand Drive Mode"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.o3-v2.py
+msgid "Allow openpilot to obey right-hand traffic conventions on right driver seat."
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.o3-v2.py
+msgid "Enable Beep (Warning)"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.o3-v2.py
+msgid "Use Buzzer for audiable alerts."
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.ext-radar.py
+msgid "Use External Radar"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.ext-radar.py
+msgid "See https://github.com/eFiniLan/openpilot-ext-radar-addon for more information."
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lat.road-edge-detection.py
+msgid "Road Edge Detection (RED)"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lat.road-edge-detection.py
+msgid "Block lane change assist when the system detects the road edge."
+msgstr ""
+
+#: dragonpilot/settings/min-feat.ui.lead-stats.py
+msgid "Display Lead Stats"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.ui.lead-stats.py
+msgid "Display the statistics of lead car and/or radar tracking points.<br>Lead: Lead stats only<br>Radar: Radar tracking point stats only<br>All: Lead and Radar stats<br>NOTE: Radar option only works on certain vehicle models."
+msgstr ""
+
+#: dragonpilot/settings/min-feat.ui.lead-stats.py
+msgid "Lead"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.ui.lead-stats.py
+msgid "Radar"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.ui.lead-stats.py
+msgid "All"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lat.lca.py
+msgid "Lane Change Assist At:"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lat.lca.py
+msgid "Minimum speed for lane change assist with the turn signal. It does not work below this speed.<br>Off = Disable LCA.<br>20 mph = 32 km/h (1 mph = 1.6 km/h)."
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lat.lca.py
+msgid "mph"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lat.lca.py
+msgid "+ Auto Lane Change after:"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lat.lca.py
+msgid "Off = Disable Auto Lane Change."
+msgstr ""
+
+#: dragonpilot/dashy/dashy_server/handlers.py
+#: js/pages/settings/overlay.js
+msgid "Change Language"
+msgstr ""
+
+#: dragonpilot/dashy/dashy_server/handlers.py
+#: js/pages/settings/overlay.js
+msgid "Select a language"
+msgstr ""
+
+#: js/pages/settings/ui.js
+msgid "Search..."
+msgstr ""
+
+#: js/pages/settings/ui.js
+msgid "No results found"
+msgstr ""
+
+#: js/core/utils.js
+#: js/pages/settings/ui.js:369 js/pages/settings/overlay.js
+msgid "Cancel"
+msgstr ""
+
+#: js/pages/settings/ui.js
+msgid "(empty)"
+msgstr ""
+
+#: js/pages/settings/ui.js
+msgid "Save"
+msgstr ""
+
+#: js/pages/settings/ui.js
+msgid "Saving…"
+msgstr ""
+
+#: js/pages/settings/ui.js
+msgid "Saved"
+msgstr ""
+
+#: js/pages/settings/ui.js
+msgid "Error"
+msgstr ""
+
+#: js/pages/settings/ui.js
+msgid "Run"
+msgstr ""
+
+#: js/pages/settings/ui.js
+msgid "Changing this setting will restart openpilot if the car is powered on."
+msgstr ""
+
+#: js/pages/settings/overlay.js
+msgid "Settings"
+msgstr ""
+
+#: js/pages/settings/overlay.js
+msgid "Files"
+msgstr ""
+
+#: js/pages/settings/overlay.js
+msgid "Accel EQ"
+msgstr ""
+
+#: js/pages/settings/overlay.js
+msgid "No vehicle models available. Set dp_dev_model_list on the device to populate this list."
+msgstr ""
+
+#: js/pages/settings/overlay.js:437 js/pages/settings/overlay.js
+msgid "Force Offroad"
+msgstr ""
+
+#: js/pages/settings/overlay.js
+msgid "Force Offroad?"
+msgstr ""
+
+#: js/pages/settings/overlay.js
+msgid "This temporarily disables driving mode so you can update the system. Tap again to resume."
+msgstr ""
+
+#: js/pages/settings/overlay.js:446 js/core/utils.js:58 js/core/utils.js
+msgid "Confirm"
+msgstr ""
+
+#: js/pages/settings/overlay.js
+msgid "Resume Onroad"
+msgstr ""
+
+#: js/pages/settings/overlay.js
+msgid "Currently offroad — tap to resume"
+msgstr ""
+
+#: js/pages/settings/overlay.js
+msgid "Force offroad to update"
+msgstr ""
+
+#: js/pages/settings/overlay.js:465 js/pages/hud/common/alert_renderer.js
+msgid "Reboot Device"
+msgstr ""
+
+#: js/pages/settings/overlay.js
+msgid "Reboot Device?"
+msgstr ""
+
+#: js/pages/settings/overlay.js
+msgid "This will reboot the device to apply changes."
+msgstr ""
+
+#: js/pages/settings/overlay.js
+msgid "Reboot"
+msgstr ""
+
+#: js/pages/settings/overlay.js
+msgid "Default"
+msgstr ""
+
+#: js/pages/settings/overlay.js
+msgid "FILE BROWSER"
+msgstr ""
+
+#: js/pages/settings/overlay.js
+msgid "Name"
+msgstr ""
+
+#: js/pages/settings/overlay.js
+msgid "Last Modified"
+msgstr ""
+
+#: js/pages/settings/overlay.js
+msgid "Size"
+msgstr ""
+
+#: js/pages/settings/config.js
+msgid "Heads-up Display (HUD) Mode"
+msgstr ""
+
+#: js/pages/settings/config.js
+msgid "Mirror the display for windshield projection."
+msgstr ""
+
+#: js/pages/settings/config.js
+msgid "Rainbow Road"
+msgstr ""
+
+#: js/pages/settings/config.js
+msgid "Animated rainbow gradient on the driving path. Scrolls with vehicle speed."
+msgstr ""
+
+#: js/pages/settings/config.js
+msgid "Lead Stats Panel"
+msgstr ""
+
+#: js/pages/settings/config.js
+msgid "Show distance, speed, and TTC for the lead vehicle at the bottom of the HUD."
+msgstr ""
+
+#: js/pages/settings/index.js
+msgid "VEHICLE"
+msgstr ""
+
+#: js/pages/settings/index.js
+msgid "Vehicle Model"
+msgstr ""
+
+#: js/pages/settings/index.js
+msgid "Select your vehicle or use AUTO for detection."
+msgstr ""
+
+#: js/pages/settings/index.js
+msgid "Select Vehicle Model"
+msgstr ""
+
+#: js/pages/hud/common/alert_renderer.js
+msgid "openpilot Unavailable"
+msgstr ""
+
+#: js/pages/hud/common/alert_renderer.js
+msgid "Waiting to start"
+msgstr ""
+
+#: js/pages/hud/common/alert_renderer.js
+msgid "TAKE CONTROL IMMEDIATELY"
+msgstr ""
+
+#: js/pages/hud/common/alert_renderer.js
+msgid "System Unresponsive"
+msgstr ""
+
+#: js/core/data_stream.js:113 js/core/data_stream.js
+msgid "Connected"
+msgstr ""
+
+#: js/core/data_stream.js
+msgid "No data from dashyd"
+msgstr ""
+
+msgid "Accel Personality + ACM"
+msgstr ""
+
+msgid "Limit cruise acceleration with Eco/Normal/Sport curves, with ramp-off near cruise speed, and coast instead of braking when over the set speed.<br>Includes Adaptive Coasting Mode (ACM): slows down early and gently (up to 1 m/s²) when approaching a slower or stopped lead.<br>From Candy0707's openpilot."
+msgstr ""
+
+msgid "Accel Personality Mode"
+msgstr ""
+
+msgid "Eco: gentlest acceleration.<br>Normal: balanced.<br>Sport: strongest acceleration."
+msgstr ""
+
+msgid "Eco"
+msgstr ""
+
+msgid "Normal"
+msgstr ""
+
+msgid "Sport"
+msgstr ""
+
+msgid "Dynamic Turn Speed Control (DTSC)"
+msgstr ""
+
+msgid "DTSC automatically adjusts the vehicle's predicted speed based on upcoming road curvature and grip conditions.<br>Based on dragonpilot DTSC (Rick Lan), concept from the openpilot TACO branch."
+msgstr ""
+
+msgid "Enable Human Turn Detection (HTD)"
+msgstr ""
+
+msgid "Unavailable during auto cruise. Automatically pauses lateral control when the driver applies a large manual steering angle at speeds below 35 km/h, and smoothly resumes after the steering wheel is centered."
+msgstr ""
+
+msgid "HTD Trigger Angle"
+msgstr ""
+
+msgid "Driver steering angle that triggers HTD (degrees)."
+msgstr ""
+
+msgid " °"
+msgstr ""
+
+msgid "Use Lane Turn Desires (LTD)"
+msgstr ""
+
+msgid "If you're driving below the set speed and have your blinker on, the car will plan a turn in that direction at the nearest drivable path. This prevents situations (like at red lights) where the car might plan the wrong turn direction. From SunnyPilot."
+msgstr ""
+
+msgid "Adjust Lane Turn Speed"
+msgstr ""
+
+msgid "Set the maximum speed for lane turn desires (Default is 20 km/h)."
+msgstr ""
+
+msgid "Lane Centering (Blendful)"
+msgstr ""
+
+msgid "Adds a gentle nudge toward lane center on top of the model's own steering, stronger when lane lines are clear. Yields around obstacles. Turns on at 50 km/h and off at 40 km/h. This project uses software from Haibin Wen and SUNNYPILOT LLC and is licensed under a custom license requiring permission for use."
+msgstr ""
+
+msgid "+ Lane Centering Strength"
+msgstr ""
+
+msgid "How much of the Blendful lane-center nudge is applied. 100% = full strength (default). Lower values nudge less. Applied while driving within a few seconds."
+msgstr ""
+
+msgid "Auto Brake Hold (TSS2, Hybrid Only) Beta"
+msgstr ""
+
+msgid "<b>Hybrid models only (not supported on gasoline models).</b><br>For vehicles without a factory Auto Hold. Holds the car at a standstill using the PCS brake once stopped for 0.5 seconds with cruise disengaged. Press the gas to release; press the brake again to release and restart the timer.<br>Off: Disabled.<br>On: Active whenever in Drive (D).<br>Speed: Active in Drive (D) only after exceeding 18 km/h (5 m/s) since shifting into D.<br>Requires a TSS2 camera-ACC vehicle with openpilot longitudinal control. Takes effect after the car is restarted."
+msgstr ""
+
+msgid "On"
+msgstr ""
+
+msgid "Speed"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "Force the device offroad, stopping onroad processes. Tap again to resume."
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "slide to force offroad"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "slide to exit force offroad"
+msgstr ""
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "disengage to enable force offroad"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Longitudinal Mode"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Who controls gas and brake. Steering always runs through openpilot.<br>Stock: the car's built-in ACC.<br>OP Long: openpilot longitudinal control.<br>This car defaults to Stock. <b>WARNING: openpilot longitudinal is in alpha for this car and may disable Automatic Emergency Braking (AEB).</b>"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Who controls gas and brake. Steering always runs through openpilot.<br>Stock: the car's built-in ACC.<br>OP Long: openpilot longitudinal control.<br>This car defaults to openpilot."
+msgstr ""
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Stock ACC"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "OP Long"
+msgstr ""
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "openpilot longitudinal control is not supported on this car, the built-in ACC handles gas and brake."
+msgstr ""
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Only openpilot longitudinal control is supported on this car, the built-in ACC cannot be used."
+msgstr ""
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Start the car once so it can be identified, then the available modes are shown here."
+msgstr ""
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "No car yet"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.big-model.py
+msgid "Big Models (eGPU)"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.dev.big-model.py
+msgid "Download, compile, use and delete the big driving models that run on an external GPU (chestnut)."
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Download"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Resume"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Compile"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Recompile"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Use"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "In use"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Delete"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Not downloaded"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Download paused"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Starting"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Downloading"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Checking the download"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Downloaded, not compiled"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Downloaded, compiles once the eGPU is connected"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Compiling"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Compile again, openpilot was updated"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Ready"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "preparing the compiler"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "reading the model"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "building the GPU kernels"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "saving"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "checking the result"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "done"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+#, python-brace-format
+msgid "Failed: {}"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "recommended"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "preview"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Runs on the comma itself, no eGPU"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Refresh List"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+#, python-brace-format
+msgid "Delete {}? To use it again, it has to be downloaded and compiled again."
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Connect the eGPU to compile the downloaded model. The next one can be downloaded after that."
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Built-in small model"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Park the car and turn it off to change the big model."
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "The model list could not be updated, check the internet connection."
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "No eGPU found. Models can be downloaded, compiling starts once it is connected and has power."
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "eGPU connected. A change applies from the next drive."
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "waiting for the eGPU to power up"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "The eGPU has no power. Check its 12 V supply; compiling starts by itself once it has."
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "comes with openpilot"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Dynamic E2E (OSM)"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Uses the offline OSM map and the comma's own GPS to switch to e2e ahead of traffic lights, rail crossings and (optional) sharp curves, and back 10 m after passing them. Runs on the comma: no phone needed. Only takes effect with Long Blend Mode (LBM) on. Download a map below first.<br>The map only says where traffic lights are, not their color. Always be ready to take over.<br>Map engine osm_mapd and GPS/INS fusion by Candy (Candy0707)."
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "+ E2E Switch Distance"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "How far before a traffic light e2e takes over. At 50 km/h: Short about 75 m, Medium about 90 m, Long about 95 m; at 70 km/h: about 110 m, 120 m, 190 m. Applied live."
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Short"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Medium"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Long"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "+ Include Junctions Without Signals"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Also switch to e2e before junctions that have no traffic light on the map. Useful where OSM has few traffic lights marked (most of mainland China); small side streets will also trigger it. Not used on motorways or above 80 km/h. Applied live."
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "OSM/E2E Settings"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "OSM Map"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/lib/section_header.py
+msgid "Offline map data for Dynamic E2E"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Delete All Map Data"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Taiwan"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Deleting"
+msgstr ""
+
+#: dragonpilot/selfdrive/osm_mapd/osm_mapd_launcher.py
+msgid "Waiting for internet"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Waiting"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+#, python-brace-format
+msgid "Delete the map data of {}?"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Delete all map data?"
+msgstr ""
+
+#: dragonpilot/selfdrive/osm_mapd/osm_mapd_launcher.py
+msgid "No GPS"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Beijing"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Tianjin"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Hebei"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Shanxi"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Inner Mongolia"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Liaoning"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Jilin"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Heilongjiang"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Shanghai"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Jiangsu"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Zhejiang"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Anhui"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Fujian"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Jiangxi"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Shandong"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Henan"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Hubei"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Hunan"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Guangdong"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Guangxi"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Hainan"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Chongqing"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Sichuan"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Guizhou"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Yunnan"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Tibet"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Shaanxi"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Gansu"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Qinghai"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Ningxia"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Xinjiang"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "+ Speed Camera E2E Switch"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Off (alert only)"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "+5"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "+10"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "+15"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Off (alert only): shows an alert before each speed camera, never switches to e2e.<br>+5 / +10 / +15: also switches to e2e when faster than the camera's limit by this many km/h, until the camera is passed. Average speed zones: while over it inside the zone.<br>e2e does not know the limit, so check your speed and lower the set speed yourself. Applied live."
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Map Update"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Check"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Checked automatically once a day. New versions are only installed while parked."
+msgstr ""
+
+#: dragonpilot/selfdrive/osm_mapd/panel.py
+msgid "Turn on Dynamic E2E first"
+msgstr ""
+
+#: dragonpilot/selfdrive/osm_mapd/panel.py
+msgid "Turn on LBM first"
+msgstr ""
+
+#: dragonpilot/selfdrive/osm_mapd/panel.py
+msgid "Only when parked"
+msgstr ""
+
+#: dragonpilot/selfdrive/osm_mapd/panel.py
+msgid "Checking"
+msgstr ""
+
+#: dragonpilot/selfdrive/osm_mapd/panel.py
+msgid "Up to date"
+msgstr ""
+
+#: dragonpilot/selfdrive/osm_mapd/panel.py
+msgid "Updated"
+msgstr ""
+
+#: dragonpilot/selfdrive/osm_mapd/panel.py
+msgid "Update failed"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Back"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "+ Curve E2E Switch"
+msgstr ""
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Switches to e2e before a sharp curve only when the current speed is too fast for it: predicted lateral acceleration (speed squared / map radius) above 0.35 g, e.g. radius 50 m above 47 km/h, 100 m above 67 km/h, 200 m above 94 km/h. Back 10 m after the curve.<br>Distance: 0.6 / 1.0 / 1.5 times the distance needed to slow down comfortably, at most 240 / 400 / 600 m. At 90 km/h before a 100 m radius: about 175, 290, 435 m.<br>The model decides how much to slow down. Works together with DTSC. Applied live."
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
+msgid "Signal"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
+msgid "Junction"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
+msgid "Rail Crossing"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
+msgid "Camera"
+msgstr ""
+
+#: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
+msgid "Curve"
+msgstr ""

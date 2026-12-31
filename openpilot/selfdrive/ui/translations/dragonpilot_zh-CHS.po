@@ -1,0 +1,1272 @@
+# Simplified Chinese translations for dragonpilot.
+# Copyright (C) 2025 dragonpilot
+# This file is distributed under the same license as the dragonpilot package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: dragonpilot\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-09-17 21:22+0800\n"
+"PO-Revision-Date: 2025-12-18 12:30+0800\n"
+"Last-Translator: dragonpilot\n"
+"Language-Team: Chinese (Simplified)\n"
+"Language: zh-CHS\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: dragonpilot/dashy/dashy_server/handlers.py
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid " km/h"
+msgstr " km/h"
+
+#: dragonpilot/dashy/dashy_server/handlers.py
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid " mph"
+msgstr " mph"
+
+#: js/pages/settings/ui.js
+msgid "(empty)"
+msgstr "（空）"
+
+#: dragonpilot/settings/min-feat.lat.lca.py
+msgid "+ Auto Lane Change after:"
+msgstr "+ 自动变换车道延迟："
+
+#: dragonpilot/settings/min-feat.dev.auto-shutdown.py
+msgid "0 min = Immediately"
+msgstr "0 分钟 = 立即"
+
+#: dragonpilot/settings/min-feat.lat.alka-v2.py
+msgid "ALKA Minimum Enable Speed"
+msgstr "ALKA 最低启用速度"
+
+#: dragonpilot/settings/min-feat.lat.alka-v2.py
+msgid "ALKA only activates at or above this speed. Off = no minimum."
+msgstr "ALKA 仅在达到或超过此速度时启用。关闭 = 无最低速度限制。"
+
+#: js/pages/settings/overlay.js
+msgid "Accel EQ"
+msgstr "加速均衡器 (Accel EQ)"
+
+#: dragonpilot/settings/min-feat.lon.lbm.py
+msgid "Not for eGPU"
+msgstr "不建议EGPU使用"
+
+msgid "Long Blend Mode (LBM)"
+msgstr "纵向混合模式 (LBM)"
+
+#: dragonpilot/settings/min-feat.lon.apm.py
+msgid "Adaptive Personality Mode (APM)"
+msgstr "自适应驾驶风格 (APM)"
+
+#: dragonpilot/settings/min-feat.lon.lbm.py
+msgid "Blends ACC and e2e longitudinal control based on brake-press predictions; pure e2e below 20 km/h. With the eGPU model running, pure e2e starts below 70 km/h and ends above 80 km/h."
+msgstr "依踩刹车预测概率混合 ACC 与 e2e 纵向控制；20 km/h 以下纯 e2e。eGPU 大模型运行时，70 km/h 以下开启纯 e2e，80 km/h 以上关闭。"
+
+#: dragonpilot/settings/min-feat.lon.traffic-stop.py
+msgid "Red Light Stop Distance Adjustment (beta)"
+msgstr "红绿灯停等距离调整开关 (beta)"
+
+#: dragonpilot/settings/min-feat.lon.traffic-stop.py
+msgid "When the driving model (e2e) plans a stop, its stop point is given to the MPC, so red light stops are more accurate and steadier and the stop distance can be adjusted. If the model plans the stop too late, e2e stops the car by itself. Works with both the small and the big (chestnut) model. At a green light it waits about 0.7 s to confirm before starting; with the left blinker on, press the gas to start. Above 50 km/h with Dynamic E2E (OSM) on, it only steps in where the map shows an intersection ahead. The model gives a stop point, not a light color, and can be wrong: always be ready to take over."
+msgstr "模型（e2e）规划停车时，把停止点交给 MPC，让红绿灯停等更准、更稳，并可调整停车距离。模型太晚才规划时，由 e2e 自行停车。小模型与大模型（chestnut）都能用。绿灯会确认约 0.7 秒才起步；打左转灯时需踩油门起步。车速 50 km/h 以上且开启动态 E2E（OSM）时，只在地图显示前方有路口时介入。模型判的是停止点，不是灯号，可能误判，请随时准备接手。"
+
+#: dragonpilot/settings/min-feat.lon.traffic-stop.py
+msgid "+ Stop Distance Offset"
+msgstr "+ 停等距离微调"
+
+#: dragonpilot/settings/min-feat.lon.traffic-stop.py
+msgid "Positive = stop earlier, further from the stop line. Negative = stop closer to the stop line. 0 = default. For example, +2 stops about 2 m earlier. Negative values cannot stop closer than e2e's own stop point. Applied live."
+msgstr "正值：提早停，离停止线较远。负值：晚点停，离停止线较近。0 为默认。例如 +2 约提早 2 米停。负值最多只能靠近到 e2e 自己的停止点。即时生效。"
+
+#: dragonpilot/settings/min-feat.lon.traffic-stop.py
+msgid "m"
+msgstr "m"
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Aggressive"
+msgstr "激进"
+
+#: dragonpilot/settings/min-feat.ui.lead-stats.py
+msgid "All"
+msgstr "全部"
+
+#: dragonpilot/settings/min-feat.dev.o3-v2.py
+msgid "Allow openpilot to obey right-hand traffic conventions on right driver seat."
+msgstr "允许 openpilot 在右驾车辆上遵循右侧通行规则。"
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Always-On Driver Monitoring"
+msgstr "始终启用驾驶员监控"
+
+#: dragonpilot/settings/min-feat.lat.alka-v2.py
+msgid "Always-on Lane Keeping Assist (ALKA)"
+msgstr "全时车道保持辅助 (ALKA)"
+
+#: js/pages/settings/config.js
+msgid "Animated rainbow gradient on the driving path. Scrolls with vehicle speed."
+msgstr "在行驶路径上显示彩虹渐变动画，并随车速滚动。"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Are you sure you want to reset ALL DP SETTINGS to default?"
+msgstr "确定要将所有 DP 设定重置为默认值吗？"
+
+#: dragonpilot/settings/min-feat.dev.alert-mode.py
+msgid "Audible Alert"
+msgstr "声音提示"
+
+#: dragonpilot/settings/min-feat.dev.auto-shutdown.py
+msgid "Auto Shutdown After"
+msgstr "自动关机延迟"
+
+#: dragonpilot/settings/min-feat.lon.apm.py
+msgid "Departure only: after a full stop, switches personality to \"Aggressive\" while departing below 5 km/h, then restores your selected personality."
+msgstr "仅起步：完全静止后起步、车速低于 5 km/h 时切换为「积极」，之后恢复你选的驾驶风格。"
+
+#: dragonpilot/settings/brand-vag-avoid-eps-lockout.py
+msgid "Avoid EPS Lockout"
+msgstr "避免 EPS 锁定"
+
+#: dragonpilot/settings/min-feat.lat.road-edge-detection.py
+msgid "Block lane change assist when the system detects the road edge."
+msgstr "当系统侦测到道路边缘时阻止变换车道辅助。"
+
+#: dragonpilot/settings/min-feat.dev.opview.py
+msgid "Broadcasts telemetry to the opview App (available on Android). Requires the companion App to be running on an external display."
+msgstr "将遥测数据广播至 opview 应用程序 (Android 适用)。"
+
+#: js/core/utils.js
+#: js/pages/settings/ui.js:369 js/pages/settings/overlay.js
+msgid "Cancel"
+msgstr "取消"
+
+#: dragonpilot/dashy/dashy_server/handlers.py
+#: js/pages/settings/overlay.js
+msgid "Change Language"
+msgstr "更改语言"
+
+#: js/pages/settings/ui.js
+msgid "Changing this setting will restart openpilot if the car is powered on."
+msgstr "若车辆通电，更改此设置将重启 openpilot。"
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Clear SSH Keys"
+msgstr "清除 SSH 密钥"
+
+#: js/pages/settings/overlay.js:446 js/core/utils.js:58 js/core/utils.js
+msgid "Confirm"
+msgstr "确认"
+
+#: js/core/data_stream.js:113 js/core/data_stream.js
+msgid "Connected"
+msgstr "已连接"
+
+#: js/pages/settings/overlay.js
+msgid "Currently offroad — tap to resume"
+msgstr "当前处于非行驶模式 — 点击以恢复"
+
+#: js/pages/settings/overlay.js
+msgid "Default"
+msgstr "默认"
+
+#: dragonpilot/settings/min-feat.dev.delay-loggerd.py
+msgid "Delay Starting Loggerd for:"
+msgstr "延迟启动记录程序："
+
+#: dragonpilot/settings/min-feat.dev.delay-loggerd.py
+msgid "Delays the startup of loggerd and its related processes when the device goes on-road.<br>This prevents the initial moments of a drive from being recorded, protecting location privacy at the start of a trip."
+msgstr "当设备上路时延迟启动记录程序及相关进程。<br>这可防止行程开始时的位置被记录，保护隐私。"
+
+#: dragonpilot/settings/min-feat.dev.disable-connect.py
+msgid "Disable Comma Connect"
+msgstr "停用 Comma Connect"
+
+#: dragonpilot/settings/min-feat.dev.disable-connect.py
+msgid "Disable Comma connect service if you do not wish to upload / being tracked by the service."
+msgstr "如果您不希望上传数据或被服务追踪，请停用 Comma Connect 服务。"
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Disable Logging"
+msgstr "停用记录"
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Disable Updates"
+msgstr "停用更新"
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Disengage on Accelerator Pedal"
+msgstr "踩下加速踏板时脱离"
+
+#: dragonpilot/settings/min-feat.ui.lead-stats.py
+msgid "Display Lead Stats"
+msgstr "显示前车统计"
+
+#: dragonpilot/settings/min-feat.ui.display-mode.py
+msgid "Display Mode"
+msgstr "显示模式"
+
+#: dragonpilot/settings/min-feat.ui.lead-stats.py
+msgid "Display the statistics of lead car and/or radar tracking points.<br>Lead: Lead stats only<br>Radar: Radar tracking point stats only<br>All: Lead and Radar stats<br>NOTE: Radar option only works on certain vehicle models."
+msgstr "显示前车和/或雷达追踪点的统计数据。<br>前车：仅显示前车统计<br>雷达：仅显示雷达追踪点统计<br>全部：显示前车和雷达统计<br>注意：雷达选项仅适用于特定车型。"
+
+#: dragonpilot/settings/brand.toyota.door-auto-lock-unlock.py
+msgid "Door Auto Lock/Unlock"
+msgstr "车门自动锁定/解锁"
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Driving Personality"
+msgstr "驾驶风格"
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Enable ADB"
+msgstr "启用 ADB"
+
+#: dragonpilot/settings/min-feat.dev.o3-v2.py
+msgid "Enable Beep (Warning)"
+msgstr "启用蜂鸣器（警告）"
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Enable Lane Departure Warnings"
+msgstr "启用车道偏离警示"
+
+#: dragonpilot/settings/min-feat.dev.o3-v2.py
+msgid "Enable Right-Hand Drive Mode"
+msgstr "启用右驾模式"
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Enable SSH"
+msgstr "启用 SSH"
+
+#: dragonpilot/settings/brand-vag-a0-sng.py
+msgid "Enable Stop-and-Go on A0 Platform"
+msgstr "启用 A0 平台的 Stop-and-Go"
+
+#: dragonpilot/settings/brand-toyota-tss1-sng.py
+msgid "Enable Stop-and-Go on TSS1"
+msgstr "启用 TSS1 的 Stop-and-Go"
+
+#: dragonpilot/settings/min-feat.dev.dashy-v2.py
+msgid "Enable dashy Visual"
+msgstr "启用 dashy 视觉界面"
+
+#: dragonpilot/settings/min-feat.lat.alka-v2.py
+msgid "Enable lateral control even when ACC/cruise is disengaged, using ACC Main or LKAS button to toggle. Vehicle must be moving."
+msgstr "即使 ACC/巡航未启用也保持横向控制，使用 ACC Main 或 LKAS 按钮切换。车辆必须在行驶中。"
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Enable openpilot"
+msgstr "启用 openpilot"
+
+#: dragonpilot/settings/brand.toyota.door-auto-lock-unlock.py
+msgid "Enable openpilot to auto-lock doors above 20 km/h and auto-unlock when shifting to Park."
+msgstr "启用 openpilot 在时速超过 20 公里时自动锁门，换至 P 档时自动解锁。"
+
+#: dragonpilot/settings/min-feat.dev.opview.py
+msgid "Enable opview"
+msgstr "启用 opview"
+
+#: js/pages/settings/ui.js
+msgid "Error"
+msgstr "错误"
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Experimental Mode"
+msgstr "实验模式"
+
+#: js/pages/settings/overlay.js
+msgid "FILE BROWSER"
+msgstr "文件浏览器"
+
+#: js/pages/settings/overlay.js
+msgid "Files"
+msgstr "文件"
+
+#: js/pages/settings/overlay.js:437 js/pages/settings/overlay.js
+msgid "Force Offroad"
+msgstr "强制进入非行驶模式"
+
+#: js/pages/settings/overlay.js
+msgid "Force Offroad?"
+msgstr "强制进入非行驶模式？"
+
+#: js/pages/settings/overlay.js
+msgid "Force offroad to update"
+msgstr "强制进入非行驶模式以进行更新"
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "GitHub Username (SSH Keys)"
+msgstr "GitHub 用户名（SSH 密钥）"
+
+#: js/pages/settings/config.js
+msgid "Heads-up Display (HUD) Mode"
+msgstr "抬头显示器 (HUD) 模式"
+
+#: dragonpilot/settings/min-feat.ui.hide-hud.py
+msgid "Hide HUD When Moves above:"
+msgstr "行驶超过此速度时隐藏 HUD："
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Joystick Debug Mode"
+msgstr "摇杆调试模式"
+
+#: dragonpilot/settings/min-feat.lat.lca.py
+msgid "Lane Change Assist At:"
+msgstr "变换车道辅助启用速度："
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Last Errors"
+msgstr "最近的错误"
+
+#: js/pages/settings/overlay.js
+msgid "Last Modified"
+msgstr "最后修改时间"
+
+#: dragonpilot/settings/min-feat.ui.lead-stats.py
+msgid "Lead"
+msgstr "前车"
+
+#: js/pages/settings/config.js
+msgid "Lead Stats Panel"
+msgstr "前车统计面板"
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Longitudinal Maneuver Mode"
+msgstr "纵向操作模式"
+
+#: dragonpilot/settings/min-feat.ui.display-mode.py
+msgid "MAIN+"
+msgstr "MAIN+"
+
+#: dragonpilot/settings/min-feat.ui.display-mode.py
+msgid "MAIN-"
+msgstr "MAIN-"
+
+#: js/pages/settings/config.js
+msgid "Mirror the display for windshield projection."
+msgstr "镜像显示画面，以投影至挡风玻璃。"
+
+#: js/pages/settings/overlay.js
+msgid "Name"
+msgstr "名称"
+
+#: js/core/data_stream.js
+msgid "No data from dashyd"
+msgstr "没有来自 dashyd 的数据"
+
+#: js/pages/settings/ui.js
+msgid "No results found"
+msgstr "未找到符合的结果"
+
+#: js/pages/settings/overlay.js
+msgid "No vehicle models available. Set dp_dev_model_list on the device to populate this list."
+msgstr "没有可用的车型。请在设备上设置 dp_dev_model_list 以填充此列表。"
+
+#: dragonpilot/settings/min-feat.ui.display-mode.py
+msgid "OP+"
+msgstr "OP+"
+
+#: dragonpilot/settings/min-feat.ui.display-mode.py
+msgid "OP-"
+msgstr "OP-"
+
+#: dragonpilot/settings/min-feat.dev.alert-mode.py
+#: dragonpilot/settings/min-feat.dev.auto-shutdown.py
+#: dragonpilot/settings/min-feat.dev.delay-loggerd.py
+#: dragonpilot/settings/min-feat.lat.alka-v2.py
+#: dragonpilot/settings/min-feat.lat.lca.py
+#: dragonpilot/settings/min-feat.ui.hide-hud.py
+#: dragonpilot/settings/min-feat.ui.lead-stats.py
+msgid "Off"
+msgstr "关闭"
+
+#: dragonpilot/settings/min-feat.lat.lca.py
+msgid "Off = Disable Auto Lane Change."
+msgstr "关闭 = 停用自动变换车道。"
+
+#: dragonpilot/settings/min-feat.lat.lca.py
+msgid "Minimum speed for lane change assist with the turn signal. It does not work below this speed.<br>Off = Disable LCA.<br>20 mph = 32 km/h (1 mph = 1.6 km/h)."
+msgstr "转向灯变道辅助的最低车速，低于此车速不作用。<br>关闭 = 停用变换车道辅助。<br>20 mph 约 32 km/h（1 mph 约 1.6 km/h）。"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "RESET"
+msgstr "重置"
+
+#: dragonpilot/settings/min-feat.ui.lead-stats.py
+msgid "Radar"
+msgstr "雷达"
+
+#: dragonpilot/settings/min-feat.ui.rainbow-path.py
+msgid "Rainbow Driving Path like Tesla"
+msgstr "彩虹行驶路径（类似特斯拉）"
+
+#: js/pages/settings/config.js
+msgid "Rainbow Road"
+msgstr "彩虹道路"
+
+#: js/pages/settings/overlay.js
+msgid "Reboot"
+msgstr "重启"
+
+#: js/pages/settings/overlay.js:465 js/pages/hud/common/alert_renderer.js
+msgid "Reboot Device"
+msgstr "重启设备"
+
+#: js/pages/settings/overlay.js
+msgid "Reboot Device?"
+msgstr "重启设备？"
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Record and Upload Driver Camera"
+msgstr "录制并上传驾驶员摄像头画面"
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Record and Upload Microphone Audio"
+msgstr "录制并上传麦克风音频"
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Relaxed"
+msgstr "从容"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Reset"
+msgstr "重置"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Reset DP Settings"
+msgstr "重置 DP 设定"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "Reset dragonpilot settings to default and restart the device."
+msgstr "将 dragonpilot 设定重置为默认值并重新启动设备。"
+
+#: dragonpilot/settings/brand-toyota-tss1-sng.py
+msgid "Restores stop-and-go behavior on Toyota Safety Sense 1.0 vehicles, allowing openpilot to resume from a full stop without driver intervention."
+msgstr "恢复 Toyota Safety Sense 1.0 车辆的 Stop-and-Go 功能，让 openpilot 无需驾驶员介入即可从完全停止状态起步。"
+
+#: dragonpilot/settings/brand-vag-a0-sng.py
+msgid "Restores stop-and-go behavior on VAG A0 platform vehicles (Polo, Fabia, Ibiza, etc.), allowing openpilot to resume from a full stop without driver intervention."
+msgstr "恢复 VAG A0 平台车辆（Polo、Fabia、Ibiza 等）的 Stop-and-Go 功能，让 openpilot 无需驾驶员介入即可从完全停止状态起步。"
+
+#: js/pages/settings/overlay.js
+msgid "Resume Onroad"
+msgstr "恢复行驶模式"
+
+#: dragonpilot/settings/min-feat.lat.road-edge-detection.py
+msgid "Road Edge Detection (RED)"
+msgstr "道路边缘侦测 (RED)"
+
+#: js/pages/settings/ui.js
+msgid "Run"
+msgstr "运行"
+
+#: js/pages/settings/ui.js
+msgid "Save"
+msgstr "保存"
+
+#: js/pages/settings/ui.js
+msgid "Saved"
+msgstr "已保存"
+
+#: js/pages/settings/ui.js
+msgid "Saving…"
+msgstr "保存中…"
+
+#: dragonpilot/settings/brand-vag-avoid-eps-lockout.py
+msgid "Scale steering torque down at low speeds to avoid EPS lockout."
+msgstr "在低速时降低转向扭矩，以避免 EPS 锁定。"
+
+#: js/pages/settings/ui.js
+msgid "Search..."
+msgstr "搜索..."
+
+#: dragonpilot/settings/min-feat.lon.ext-radar.py
+msgid "See https://github.com/eFiniLan/openpilot-ext-radar-addon for more information."
+msgstr "详情请参阅 https://github.com/eFiniLan/openpilot-ext-radar-addon。"
+
+#: js/pages/settings/index.js
+msgid "Select Vehicle Model"
+msgstr "选择车型"
+
+#: dragonpilot/dashy/dashy_server/handlers.py
+#: js/pages/settings/overlay.js
+msgid "Select a language"
+msgstr "选择语言"
+
+#: js/pages/settings/index.js
+msgid "Select your vehicle or use AUTO for detection."
+msgstr "选择您的车型，或使用 AUTO 自动侦测。"
+
+#: js/pages/settings/overlay.js
+msgid "Settings"
+msgstr "设置"
+
+#: js/pages/settings/config.js
+msgid "Show distance, speed, and TTC for the lead vehicle at the bottom of the HUD."
+msgstr "在 HUD 下方显示前车的距离、速度和碰撞时间 (TTC)。"
+
+#: js/pages/settings/overlay.js
+msgid "Size"
+msgstr "大小"
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Standard"
+msgstr "标准"
+
+#: dragonpilot/settings/min-feat.dev.alert-mode.py
+#: dragonpilot/settings/min-feat.ui.display-mode.py
+msgid "Std."
+msgstr "标准"
+
+#: dragonpilot/settings/min-feat.ui.display-mode.py
+msgid "Std.: Stock behavior.<br>MAIN+: ACC MAIN on = Display ON.<br>OP+: OP enabled = Display ON.<br>MAIN-: ACC MAIN on = Display OFF<br>OP-: OP enabled = Display OFF."
+msgstr "标准：原厂行为。<br>MAIN+：ACC MAIN 开启 = 屏幕开启。<br>OP+：OP 启用 = 屏幕开启。<br>MAIN-：ACC MAIN 开启 = 屏幕关闭。<br>OP-：OP 启用 = 屏幕关闭。"
+
+#: dragonpilot/settings/min-feat.dev.alert-mode.py
+msgid "Std.: Stock behaviour.<br>Warning: Only emits sound when there is a warning.<br>Off: Does not emit any sound at all."
+msgstr "标准：原厂行为。<br>警告：仅在有警告时发出声音。<br>关闭：完全不发出声音。"
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Stored SSH Keys"
+msgstr "已保存的 SSH 密钥"
+
+#: js/pages/hud/common/alert_renderer.js
+msgid "System Unresponsive"
+msgstr "系统无响应"
+
+#: js/pages/hud/common/alert_renderer.js
+msgid "TAKE CONTROL IMMEDIATELY"
+msgstr "请立即接管控制"
+
+#: js/pages/settings/overlay.js
+msgid "This temporarily disables driving mode so you can update the system. Tap again to resume."
+msgstr "这将暂时停用行驶模式，以便您更新系统。再次点击即可恢复。"
+
+#: js/pages/settings/overlay.js
+msgid "This will reboot the device to apply changes."
+msgstr "这将重启设备以应用更改。"
+
+#: dragonpilot/settings/min-feat.ui.hide-hud.py
+msgid "To prevent screen burn-in, hide Speed, MAX Speed, and Steering/DM Icons when the car moves.<br>Off = Stock Behavior<br>1 km/h = 0.6 mph"
+msgstr "为防止屏幕烙印，在车辆行驶时隐藏速度、最高速度和转向/DM 图标。<br>关闭 = 原厂行为<br>1 km/h = 0.6 mph"
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "UI Debug Mode"
+msgstr "界面调试模式"
+
+#: dragonpilot/settings/min-feat.dev.o3-v2.py
+msgid "Use Buzzer for audiable alerts."
+msgstr "使用蜂鸣器进行声音提示。"
+
+#: dragonpilot/settings/min-feat.lon.ext-radar.py
+msgid "Use External Radar"
+msgstr "使用外部雷达"
+
+#: dragonpilot/settings/openpilot.toggles.py
+msgid "Use Metric System"
+msgstr "使用公制"
+
+#: js/pages/settings/index.js
+msgid "VEHICLE"
+msgstr "车辆"
+
+#: js/pages/settings/index.js
+msgid "Vehicle Model"
+msgstr "车型"
+
+#: js/pages/hud/common/alert_renderer.js
+msgid "Waiting to start"
+msgstr "等待开始"
+
+#: dragonpilot/settings/min-feat.dev.alert-mode.py
+msgid "Warning"
+msgstr "警告"
+
+#: dragonpilot/settings/min-feat.ui.rainbow-path.py
+msgid "Why not?"
+msgstr "有何不可？"
+
+#: dragonpilot/settings/min-feat.dev.dashy-v2.py
+msgid "dashy - dragonpilot's all-in-one system hub.<br><br>Visit http://&lt;device_ip&gt;:5088 to access.<br><br>Enable this to use Tesla Visual/HUD."
+msgstr "dashy - dragonpilot 的全能系统中枢。<br><br>请前往 http://&lt;device_ip&gt;:5088 访问。<br><br>启用此选项即可使用 Tesla Visual/HUD。"
+
+#: dragonpilot/settings/min-feat.ui.hide-hud.py
+msgid "km/h"
+msgstr "km/h"
+
+#: dragonpilot/settings/min-feat.dev.auto-shutdown.py
+msgid "min"
+msgstr "分钟"
+
+#: dragonpilot/settings/min-feat.lat.lca.py
+msgid "mph"
+msgstr "mph"
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "openpilot Longitudinal Control (Alpha)"
+msgstr "openpilot 纵向控制（Alpha）"
+
+#: js/pages/hud/common/alert_renderer.js
+msgid "openpilot Unavailable"
+msgstr "openpilot 无法使用"
+
+#: dragonpilot/selfdrive/ui/mici/layouts/dashy_qrcode.py
+msgid "or open browser"
+msgstr "或使用浏览器打开"
+
+#: dragonpilot/selfdrive/ui/mici/layouts/dashy_qrcode.py
+msgid "scan to access"
+msgstr "扫描以访问"
+
+#: dragonpilot/settings/min-feat.dev.delay-loggerd.py
+#: dragonpilot/settings/min-feat.lat.lca.py
+msgid "sec"
+msgstr "秒"
+
+msgid "Accel Personality + ACM"
+msgstr "加速个性化＋ACM 自适应滑行"
+
+msgid "Limit cruise acceleration with Eco/Normal/Sport curves, with ramp-off near cruise speed, and coast instead of braking when over the set speed.<br>Includes Adaptive Coasting Mode (ACM): slows down early and gently (up to 1 m/s²) when approaching a slower or stopped lead.<br>From Candy0707's openpilot."
+msgstr "以 Eco/Normal/Sport 曲线限制巡航加速，接近巡航速时逐渐收油；超过设定速时以滑行减速，不刹车。<br>包含自适应滑行模式 (ACM)：接近较慢或停止的前车时，提早温和减速（最多 1 m/s²）。<br>源自 Candy0707 的 openpilot。"
+
+msgid "Accel Personality Mode"
+msgstr "加速个性化模式"
+
+msgid "Eco: gentlest acceleration.<br>Normal: balanced.<br>Sport: strongest acceleration."
+msgstr "Eco：最柔和的加速。<br>Normal：均衡。<br>Sport：最强的加速。"
+
+msgid "Eco"
+msgstr "Eco"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Sport"
+msgstr "Sport"
+
+msgid "Dynamic Turn Speed Control (DTSC)"
+msgstr "动态转弯速度控制 (DTSC)"
+
+msgid "DTSC automatically adjusts the vehicle's predicted speed based on upcoming road curvature and grip conditions.<br>Based on dragonpilot DTSC (Rick Lan), concept from the openpilot TACO branch."
+msgstr "DTSC 依前方道路曲率与抓地力自动调整预测速度。<br>源自 dragonpilot DTSC（Rick Lan），概念来自 openpilot TACO 分支。"
+
+msgid "Enable Human Turn Detection (HTD)"
+msgstr "启用人工转向检测 (HTD)"
+
+msgid "Unavailable during auto cruise. Automatically pauses lateral control when the driver applies a large manual steering angle at speeds below 35 km/h, and smoothly resumes after the steering wheel is centered."
+msgstr "巡航中不作动。车速低于 35 km/h、驾驶大角度手动转向时自动暂停横向控制，方向盘回正后平滑恢复。"
+
+msgid "HTD Trigger Angle"
+msgstr "HTD 触发角度"
+
+msgid "Driver steering angle that triggers HTD (degrees)."
+msgstr "触发 HTD 的驾驶转向角度（度）。"
+
+msgid " °"
+msgstr " °"
+
+msgid "Use Lane Turn Desires (LTD)"
+msgstr "使用车道转弯意图 (LTD)"
+
+msgid "If you're driving below the set speed and have your blinker on, the car will plan a turn in that direction at the nearest drivable path. This prevents situations (like at red lights) where the car might plan the wrong turn direction. From SunnyPilot."
+msgstr "车速低于设定值且打转向灯时，车辆会在最近的可行路径规划往该方向转弯，避免红灯等情境规划错误方向。来自 SunnyPilot。"
+
+msgid "Adjust Lane Turn Speed"
+msgstr "调整转弯触发车速"
+
+msgid "Set the maximum speed for lane turn desires (Default is 20 km/h)."
+msgstr "设定车道转弯意图的最高车速（预设 20 km/h）。"
+
+msgid "Lane Centering (Blendful)"
+msgstr "车道线居中(Blendful)"
+
+msgid "Adds a gentle nudge toward lane center on top of the model's own steering, stronger when lane lines are clear. Yields around obstacles. Turns on at 50 km/h and off at 40 km/h. This project uses software from Haibin Wen and SUNNYPILOT LLC and is licensed under a custom license requiring permission for use."
+msgstr "在模型原本的转向之上，轻微往车道中央修正，车道线越清楚修正越明显；遇到障碍物会让出。车速 50 km/h 以上开启，降到 40 km/h 以下关闭。This project uses software from Haibin Wen and SUNNYPILOT LLC and is licensed under a custom license requiring permission for use."
+
+msgid "+ Lane Centering Strength"
+msgstr "+ 车道线居中强度"
+
+msgid "How much of the Blendful lane-center nudge is applied. 100% = full strength (default). Lower values nudge less. Applied while driving within a few seconds."
+msgstr "Blendful 往车道中央修正的力道要套用多少。100% = 完整力道（预设），数值越低修正越轻。行驶中调整，几秒内生效。"
+
+msgid "Auto Brake Hold (TSS2, Hybrid Only) Beta"
+msgstr "自动刹车维持（TSS2，仅限混动）Beta"
+
+msgid "<b>Hybrid models only (not supported on gasoline models).</b><br>For vehicles without a factory Auto Hold. Holds the car at a standstill using the PCS brake once stopped for 0.5 seconds with cruise disengaged. Press the gas to release; press the brake again to release and restart the timer.<br>Off: Disabled.<br>On: Active whenever in Drive (D).<br>Speed: Active in Drive (D) only after exceeding 18 km/h (5 m/s) since shifting into D.<br>Requires a TSS2 camera-ACC vehicle with openpilot longitudinal control. Takes effect after the car is restarted."
+msgstr "<b>仅限混动车型（汽油版不支持）。</b><br>适用于没有原厂 Auto Hold 的车辆。巡航未启用、停稳 0.5 秒后，以 PCS 刹车把车留在原地。踩油门解除；再踩刹车解除并重新计时。<br>关闭：停用。<br>开启：D 档即可作动。<br>速度：D 档且本次 D 档期间车速曾超过 18 km/h（5 m/s）才作动。<br>需要 TSS2 相机 ACC 车型与 openpilot 纵向控制。重启车辆后生效。"
+
+msgid "On"
+msgstr "开启"
+
+msgid "Speed"
+msgstr "速度"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "Force the device offroad, stopping onroad processes. Tap again to resume."
+msgstr "强制装置进入非行驶模式，停止行驶程序。再次点击以恢复。"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "slide to force offroad"
+msgstr "滑动以强制进入非行驶模式"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "slide to exit force offroad"
+msgstr "滑动以退出强制非行驶模式"
+
+#: openpilot/selfdrive/ui/mici/layouts/settings/settings.py
+msgid "disengage to enable force offroad"
+msgstr "请先解除启用再强制进入非行驶模式"
+
+#: dragonpilot/settings/brand.toyota.tss2-smooth.py
+msgid "TSS2 Smooth Longitudinal (Alpha)"
+msgstr "TSS2 平顺纵向（Alpha）"
+
+#: dragonpilot/settings/brand.toyota.tss2-smooth.py
+msgid "Changes how quickly the car corrects when its actual acceleration misses the target: faster at about 9-30 km/h, gentler at other speeds. Following distance and braking limits are unchanged. Requires a TSS2 vehicle with openpilot longitudinal control. Takes effect after the car is restarted. Ported from sunnypilot."
+msgstr "调整实际加减速偏离目标时的修正速度：约 9-30 km/h 修正较快，其他车速较和缓。不影响跟车距离与刹车上限。需要 TSS2 车型与 openpilot 纵向控制，重启车辆后生效。移植自 sunnypilot。"
+
+#: dragonpilot/selfdrive/ui/lib/section_header.py
+msgid "Lateral"
+msgstr "横向控制"
+
+#: dragonpilot/selfdrive/ui/lib/section_header.py
+msgid "Steering and lane control"
+msgstr "方向盘、车道控制"
+
+#: dragonpilot/selfdrive/ui/lib/section_header.py
+msgid "Longitudinal"
+msgstr "纵向控制"
+
+#: dragonpilot/selfdrive/ui/lib/section_header.py
+msgid "Gas, brake and following distance"
+msgstr "油门、刹车、跟车距离"
+
+#: dragonpilot/selfdrive/ui/lib/section_header.py
+msgid "UI"
+msgstr "界面"
+
+#: dragonpilot/selfdrive/ui/lib/section_header.py
+msgid "On-screen display"
+msgstr "屏幕显示"
+
+#: dragonpilot/selfdrive/ui/lib/section_header.py
+msgid "Device"
+msgstr "设备"
+
+#: dragonpilot/selfdrive/ui/lib/section_header.py
+msgid "Device and system"
+msgstr "设备与系统"
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Longitudinal Mode"
+msgstr "纵向模式"
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Who controls gas and brake. Steering always runs through openpilot.<br>Stock: the car's built-in ACC.<br>OP Long: openpilot longitudinal control.<br>This car defaults to Stock. <b>WARNING: openpilot longitudinal is in alpha for this car and may disable Automatic Emergency Braking (AEB).</b>"
+msgstr "选择由谁控制油门与刹车，方向盘一律由 openpilot 控制。<br>原车纵向：使用车辆原厂 ACC。<br>OP 纵向：由 openpilot 控制油门与刹车。<br>此车型默认为原车纵向。<b>警告：此车型的 openpilot 纵向仍为 Alpha 阶段，启用后可能停用自动紧急制动（AEB）。</b>"
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Who controls gas and brake. Steering always runs through openpilot.<br>Stock: the car's built-in ACC.<br>OP Long: openpilot longitudinal control.<br>This car defaults to openpilot."
+msgstr "选择由谁控制油门与刹车，方向盘一律由 openpilot 控制。<br>原车纵向：使用车辆原厂 ACC。<br>OP 纵向：由 openpilot 控制油门与刹车。<br>此车型默认为 openpilot 纵向。"
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Stock ACC"
+msgstr "原车纵向"
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "OP Long"
+msgstr "OP 纵向"
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "openpilot longitudinal control is not supported on this car, the built-in ACC handles gas and brake."
+msgstr "此车型不支持 openpilot 纵向控制，油门与刹车由原厂 ACC 控制。"
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Only openpilot longitudinal control is supported on this car, the built-in ACC cannot be used."
+msgstr "此车型仅支持 openpilot 纵向控制，无法使用原厂 ACC。"
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "Start the car once so it can be identified, then the available modes are shown here."
+msgstr "请先启动车辆一次，识别到车型后，这里会显示可用的纵向模式。"
+
+#: dragonpilot/settings/openpilot.developer.py
+msgid "No car yet"
+msgstr "待识别车型"
+
+#: dragonpilot/settings/min-feat.dev.big-model.py
+msgid "Big Models (eGPU)"
+msgstr "大模型 (eGPU)"
+
+#: dragonpilot/settings/min-feat.dev.big-model.py
+msgid "Download, compile, use and delete the big driving models that run on an external GPU (chestnut)."
+msgstr "下载、编译、选用与删除在外接显卡 (chestnut) 上运行的大型驾驶模型。"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Download"
+msgstr "下载"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Resume"
+msgstr "继续下载"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Compile"
+msgstr "编译"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Recompile"
+msgstr "重新编译"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Use"
+msgstr "使用"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "In use"
+msgstr "使用中"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Delete"
+msgstr "删除"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Not downloaded"
+msgstr "未下载"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Download paused"
+msgstr "下载已暂停"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Starting"
+msgstr "准备开始"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Downloading"
+msgstr "下载中"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Checking the download"
+msgstr "检查下载文件"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Downloaded, not compiled"
+msgstr "已下载，尚未编译"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Downloaded, compiles once the eGPU is connected"
+msgstr "已下载，接上 eGPU 后自动编译"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Compiling"
+msgstr "编译中"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Compile again, openpilot was updated"
+msgstr "openpilot 已更新，需重新编译"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Ready"
+msgstr "可使用"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "preparing the compiler"
+msgstr "准备编译器"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "reading the model"
+msgstr "读取模型"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "building the GPU kernels"
+msgstr "生成 GPU 程序"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "saving"
+msgstr "保存中"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "checking the result"
+msgstr "验证结果"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "done"
+msgstr "完成"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+#, python-brace-format
+msgid "Failed: {}"
+msgstr "失败：{}"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "recommended"
+msgstr "推荐"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "preview"
+msgstr "预览版"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Runs on the comma itself, no eGPU"
+msgstr "在 comma 上运行，不需要 eGPU"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Refresh List"
+msgstr "更新列表"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+#, python-brace-format
+msgid "Delete {}? To use it again, it has to be downloaded and compiled again."
+msgstr "要删除 {} 吗？之后要再使用，必须重新下载并编译。"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Connect the eGPU to compile the downloaded model. The next one can be downloaded after that."
+msgstr "请接上 eGPU，先编译已下载的模型，完成后才能下载下一个。"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Built-in small model"
+msgstr "内置小模型"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "Park the car and turn it off to change the big model."
+msgstr "请停车并熄火后再更改大模型。"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "The model list could not be updated, check the internet connection."
+msgstr "无法更新模型列表，请检查网络连接。"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "No eGPU found. Models can be downloaded, compiling starts once it is connected and has power."
+msgstr "未检测到 eGPU。可先下载模型，接上并供电后会开始编译。"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "eGPU connected. A change applies from the next drive."
+msgstr "eGPU 已连接。更改于下次行车生效。"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "waiting for the eGPU to power up"
+msgstr "等待 eGPU 供电"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "The eGPU has no power. Check its 12 V supply; compiling starts by itself once it has."
+msgstr "eGPU 没有电源，请检查 12 V 供电。供电后会自动开始编译。"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/big_model.py
+msgid "comes with openpilot"
+msgstr "openpilot 内置，免下载"
+
+msgid "The vehicle model change takes effect after a reboot."
+msgstr "车型变更需重启后才会生效。"
+
+msgid "Later"
+msgstr "稍后"
+
+msgid "Disengage to Reboot"
+msgstr "请先解除启用再重启"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Dynamic E2E (OSM)"
+msgstr "动态 E2E（OSM）"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Uses the offline OSM map and the comma's own GPS to switch to e2e ahead of traffic lights, rail crossings and (optional) sharp curves, and back 10 m after passing them. Runs on the comma: no phone needed. Only takes effect with Long Blend Mode (LBM) on. Download a map below first.<br>The map only says where traffic lights are, not their color. Always be ready to take over.<br>Map engine osm_mapd and GPS/INS fusion by Candy (Candy0707)."
+msgstr "用离线 OSM 地图和 comma 自己的 GPS，在信号灯、铁路道口、（可选）急弯前切到 e2e，通过 10 米后交回。在 comma 上运行，不需要手机。要开启纵向混合模式（LBM）才有作用。请先在下面下载会经过的省份。<br>地图只知道哪里有信号灯，不知道灯色，请随时准备接管。<br>地图引擎 osm_mapd 与 GPS 惯导融合：Candy（Candy0707）。"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "+ E2E Switch Distance"
+msgstr "+ E2E 切换距离"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "How far before a traffic light e2e takes over. At 50 km/h: Short about 75 m, Medium about 90 m, Long about 95 m; at 70 km/h: about 110 m, 120 m, 190 m. Applied live."
+msgstr "在信号灯前多远切到 e2e。时速 50 公里：短约 75 米、中约 90 米、长约 95 米；时速 70 公里：约 110、120、190 米。立即生效。"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Short"
+msgstr "短"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Medium"
+msgstr "中"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Long"
+msgstr "长"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "+ Include Junctions Without Signals"
+msgstr "+ 没标信号灯的路口也切"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Also switch to e2e before junctions that have no traffic light on the map. Useful where OSM has few traffic lights marked (most of mainland China); small side streets will also trigger it. Not used on motorways or above 80 km/h. Applied live."
+msgstr "地图上没标信号灯的路口也切到 e2e。适合 OSM 很少标信号灯的地方（中国大陆大多如此），但小巷口也会切。高速公路、时速 80 公里以上不切。立即生效。"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "OSM/E2E Settings"
+msgstr "OSM/E2E设置"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "OSM Map"
+msgstr "OSM 地图数据"
+
+#: dragonpilot/selfdrive/ui/lib/section_header.py
+msgid "Offline map data for Dynamic E2E"
+msgstr "动态 E2E 用的离线地图"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Delete All Map Data"
+msgstr "删除全部地图数据"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Taiwan"
+msgstr "台湾"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Deleting"
+msgstr "删除中"
+
+#: dragonpilot/selfdrive/osm_mapd/osm_mapd_launcher.py
+msgid "Waiting for internet"
+msgstr "等待网络"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Waiting"
+msgstr "等待中"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+#, python-brace-format
+msgid "Delete the map data of {}?"
+msgstr "要删除{}的地图数据吗？"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Delete all map data?"
+msgstr "要删除全部地图数据吗？"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Beijing"
+msgstr "北京"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Tianjin"
+msgstr "天津"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Hebei"
+msgstr "河北"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Shanxi"
+msgstr "山西"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Inner Mongolia"
+msgstr "内蒙古"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Liaoning"
+msgstr "辽宁"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Jilin"
+msgstr "吉林"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Heilongjiang"
+msgstr "黑龙江"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Shanghai"
+msgstr "上海"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Jiangsu"
+msgstr "江苏"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Zhejiang"
+msgstr "浙江"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Anhui"
+msgstr "安徽"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Fujian"
+msgstr "福建"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Jiangxi"
+msgstr "江西"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Shandong"
+msgstr "山东"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Henan"
+msgstr "河南"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Hubei"
+msgstr "湖北"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Hunan"
+msgstr "湖南"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Guangdong"
+msgstr "广东"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Guangxi"
+msgstr "广西"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Hainan"
+msgstr "海南"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Chongqing"
+msgstr "重庆"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Sichuan"
+msgstr "四川"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Guizhou"
+msgstr "贵州"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Yunnan"
+msgstr "云南"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Tibet"
+msgstr "西藏"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Shaanxi"
+msgstr "陕西"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Gansu"
+msgstr "甘肃"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Qinghai"
+msgstr "青海"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Ningxia"
+msgstr "宁夏"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Xinjiang"
+msgstr "新疆"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Map Update"
+msgstr "地图更新"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Check"
+msgstr "检查更新"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Checked automatically once a day. New versions are only installed while parked."
+msgstr "每天自动检查一次，停车时才会安装新版。"
+
+#: dragonpilot/selfdrive/osm_mapd/panel.py
+msgid "Turn on Dynamic E2E first"
+msgstr "请先开启动态 E2E"
+
+#: dragonpilot/selfdrive/osm_mapd/panel.py
+msgid "Turn on LBM first"
+msgstr "请先开启 LBM"
+
+#: dragonpilot/selfdrive/osm_mapd/panel.py
+msgid "Only when parked"
+msgstr "停车时才能更新"
+
+#: dragonpilot/selfdrive/osm_mapd/panel.py
+msgid "Checking"
+msgstr "检查中"
+
+#: dragonpilot/selfdrive/osm_mapd/panel.py
+msgid "Up to date"
+msgstr "已是最新"
+
+#: dragonpilot/selfdrive/osm_mapd/panel.py
+msgid "Updated"
+msgstr "已更新"
+
+#: dragonpilot/selfdrive/osm_mapd/panel.py
+msgid "Update failed"
+msgstr "更新失败"
+
+#: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
+msgid "Back"
+msgstr "返回"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "+ Curve E2E Switch"
+msgstr "+ 弯道切换 E2E"
+
+#: dragonpilot/settings/min-feat.lon.osm-e2e.py
+msgid "Switches to e2e before a sharp curve only when the current speed is too fast for it: predicted lateral acceleration (speed squared / map radius) above 0.35 g, e.g. radius 50 m above 47 km/h, 100 m above 67 km/h, 200 m above 94 km/h. Back 10 m after the curve.<br>Distance: 0.6 / 1.0 / 1.5 times the distance needed to slow down comfortably, at most 240 / 400 / 600 m. At 90 km/h before a 100 m radius: about 175, 290, 435 m.<br>The model decides how much to slow down. Works together with DTSC. Applied live."
+msgstr "只有按当前车速过前面的急弯太快时才切到 e2e：用地图半径预估侧向加速度（车速² ÷ 半径）超过 0.35 g，例如半径 50 米约 47 km/h、100 米约 67 km/h、200 米约 94 km/h 以上。过弯 10 米后交回。<br>距离：舒适减速所需距离的 0.6／1.0／1.5 倍，最多 240／400／600 米。时速 90 公里进半径 100 米的弯，约 175、290、435 米前切。<br>减多少由模型决定。可和 DTSC 一起开。立即生效。"
+
+#: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
+msgid "Signal"
+msgstr "信号灯"
+
+#: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
+msgid "Junction"
+msgstr "路口"
+
+#: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
+msgid "Rail Crossing"
+msgstr "铁路道口"
+
+#: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
+msgid "Camera"
+msgstr "测速"
+
+#: dragonpilot/selfdrive/ui/onroad/osm_e2e_badge.py
+msgid "Curve"
+msgstr "弯道"
+
+msgid "GPS Status"
+msgstr "GPS 状态"
+
+msgid "Locating, {} satellites found"
+msgstr "定位中，找到 {} 颗卫星"
+
+msgid "Not located, still trying, {} satellites found"
+msgstr "定位失败，持续尝试中，找到 {} 颗卫星"
+
+msgid "Located, {} satellites, within {} m"
+msgstr "已定位，{} 颗卫星，误差约 {} 米"
+
+msgid "Located, GPS off until driving"
+msgstr "已定位，上路前先关闭 GPS 省电"
+
+msgid "Not located, tries again when driving"
+msgstr "定位失败，上路后再试"
+
+msgid "Starts when driving"
+msgstr "上路后开始定位"
+
+msgid "Also locates for up to 10 minutes after starting up or parking, and turns the GPS off once located."
+msgstr "开机或熄火后也会先定位，最多 10 分钟，定位成功就关闭 GPS 省电。"
+
+msgid "Locating"
+msgstr "定位中"
+
+msgid "Not located, still trying"
+msgstr "定位失败，持续尝试中"
+
+msgid "Located, within {1} m"
+msgstr "已定位，误差约 {1} 米"
