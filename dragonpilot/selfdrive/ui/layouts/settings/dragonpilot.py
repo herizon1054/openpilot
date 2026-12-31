@@ -257,7 +257,7 @@ class DragonpilotLayout(Widget):
 
     if setting.get("open_page") == OSM_SECTION:
       from dragonpilot.selfdrive.ui.layouts.settings.osm_panel import open_osm_page, toggle_with_button_item  # subclasses this layout
-      widget = toggle_with_button_item(OSM_SECTION, open_osm_page, **args)
+      widget = toggle_with_button_item(lambda: tr("OSM/E2E Settings"), open_osm_page, **args)
     else:
       widget = factory(**args)
     self._toggles[key] = widget

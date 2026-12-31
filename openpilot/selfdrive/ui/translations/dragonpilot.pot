@@ -788,6 +788,10 @@ msgstr ""
 msgid "Also switch to e2e before junctions that have no traffic light on the map. Useful where OSM has few traffic lights marked (most of mainland China); small side streets will also trigger it. Not used on motorways or above 80 km/h. Applied live."
 msgstr ""
 
+#: dragonpilot/selfdrive/ui/layouts/settings/dragonpilot.py
+msgid "OSM/E2E Settings"
+msgstr ""
+
 #: dragonpilot/selfdrive/ui/layouts/settings/osm_panel.py
 msgid "OSM Map"
 msgstr ""
