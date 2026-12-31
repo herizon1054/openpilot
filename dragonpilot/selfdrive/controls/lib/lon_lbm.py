@@ -22,6 +22,8 @@ this class does not read Params itself.
   5. eGPU 大模型真的在算時（modelV2.big），低速純 e2e 的範圍放大：低於 70 km/h 開、高於 80 km/h 關，中間維持原狀態。
      載入中、載入失敗時 modelV2.big 都是 False，維持 20 km/h 的規則。行車中連續 20 幀（1 s）不是大模型才退回，
      短暫中斷不會來回切；這 1 s 內用小模型的 e2e。退回時比例經濾波降回。
+  6. eGPU 大模型的煞車機率門檻 [0.2, 0.4] -> [0.15, 0.3]，80 km/h 以上 e2e 較早介入。小模型不變。
+     暫定值，還沒有大模型的高速 rlog 可以對：下限只確定高於小模型加速時的 0.03~0.12。代價是高速誤煞也會增加。
 """
 import numpy as np
 
@@ -36,6 +38,7 @@ BIG_MODEL_LOST_FRAMES = 20  # consecutive small model frames (1 s) before fallin
 RATIO_FILTER_RC = 0.25  # s
 # brake-press prob mapping to blend ratio
 BRAKE_PROB_BP = [0.2, 0.4]
+BIG_MODEL_BRAKE_PROB_BP = [0.15, 0.3]
 RATIO_VALS = [0.0, 1.0]
 
 
@@ -49,9 +52,12 @@ class LBM:
   def get_blend(self, v_ego, a_target_cruise, a_target_e2e):
     return float((1 - self.blend_ratio) * a_target_cruise + self.blend_ratio * a_target_e2e)
 
-  def _low_speed_e2e(self, v_ego, big_model):
+  def _big_model_running(self, big_model):
     self.small_model_frames = 0 if big_model else min(self.small_model_frames + 1, BIG_MODEL_LOST_FRAMES)
-    if self.small_model_frames >= BIG_MODEL_LOST_FRAMES or v_ego > BIG_MODEL_E2E_OFF:
+    return self.small_model_frames < BIG_MODEL_LOST_FRAMES
+
+  def _low_speed_e2e(self, v_ego, big_model):
+    if not big_model or v_ego > BIG_MODEL_E2E_OFF:
       self.big_model_e2e = False
     elif v_ego < BIG_MODEL_E2E_ON:
       self.big_model_e2e = True
@@ -61,14 +67,15 @@ class LBM:
     """osm_e2e: 動態 E2E（OSM，lon_osm_e2e.py）要求 E2E。當幀純 e2e，結束當幀跳回；濾波器在背景照常更新，不受指令影響。
     force_e2e: 紅綠燈停等 (traffic_stop.wants_e2e)。當幀純 e2e，結束後從 1 經濾波降回，避免交接瞬間突然少煞。"""
     meta = sm['modelV2'].meta
+    big_model = self._big_model_running(sm['modelV2'].big)
     brake_probs = meta.disengagePredictions.brakePressProbs
     if len(brake_probs):
-      ratio = float(np.interp(sum(brake_probs) / len(brake_probs), BRAKE_PROB_BP, RATIO_VALS))
+      ratio = float(np.interp(sum(brake_probs) / len(brake_probs), BIG_MODEL_BRAKE_PROB_BP if big_model else BRAKE_PROB_BP, RATIO_VALS))
     else:
       ratio = 0.0
     if meta.hardBrakePredicted:
       ratio = 1.0
-    if self._low_speed_e2e(sm['carState'].vEgo, sm['modelV2'].big):
+    if self._low_speed_e2e(sm['carState'].vEgo, big_model):
       ratio = 1.0
     if force_e2e:
       self.ratio_filter.x = 1.0
