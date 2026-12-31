@@ -26,16 +26,16 @@ REGIONS_EVERY = 5          # 地區開關每幾次刷新才重讀（自己按的
 MARGIN = 50
 HEADER_HEIGHT = 130
 BACK_WIDTH = 300
-SIDE_BUTTON_WIDTH = 300
+SIDE_BUTTON_WIDTH = 400
 SIDE_BUTTON_HEIGHT = 100
 SIDE_BUTTON_GAP = 40
 
 
 class ToggleWithButtonAction(ToggleAction):
   """[按鈕] [開關]"""
-  def __init__(self, button_text: str, button_callback: Callable[[], None], **kwargs):
+  def __init__(self, button_text: str | Callable[[], str], button_callback: Callable[[], None], **kwargs):
     super().__init__(**kwargs)
-    self._button = Button(button_text, button_callback, font_size=42, button_style=ButtonStyle.LIST_ACTION, border_radius=50, text_padding=0)
+    self._button = Button(button_text, button_callback, font_size=42, font_weight=FontWeight.BOLD, button_style=ButtonStyle.PRIMARY, border_radius=50, text_padding=0)
 
   def get_width_hint(self) -> float:
     return SIDE_BUTTON_WIDTH + SIDE_BUTTON_GAP + TOGGLE_WIDTH
@@ -49,7 +49,7 @@ class ToggleWithButtonAction(ToggleAction):
     return super()._render(rl.Rectangle(rect.x + rect.width - TOGGLE_WIDTH, rect.y, TOGGLE_WIDTH, rect.height))
 
 
-def toggle_with_button_item(button_text: str, button_callback: Callable[[], None], title, description=None,
+def toggle_with_button_item(button_text: str | Callable[[], str], button_callback: Callable[[], None], title, description=None,
                             initial_state: bool = False, callback=None, enabled=True) -> ListItem[ToggleWithButtonAction]:
   action = ToggleWithButtonAction(button_text, button_callback, initial_state=initial_state, callback=callback, enabled=enabled)
   return ListItem(title=title, description=description, action_item=action)

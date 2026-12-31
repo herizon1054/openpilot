@@ -93,7 +93,7 @@
     if (nav && nav.style.display !== 'none') nav.style.display = 'none';
     var toggle = document.querySelector('input[data-param="dp_lon_lbm"]');
     if (!toggle || toggle.parentNode.querySelector('.osm-page-btn')) return;
-    toggle.parentNode.insertBefore(button('btn-outline osm-page-btn', PAGE, true, function (ev) {
+    toggle.parentNode.insertBefore(button('btn-primary osm-page-btn', tr('OSM/E2E Settings'), true, function (ev) {
       ev.stopPropagation();   // 整列點下去會切換 LBM
       var n = navItem(PAGE);
       if (n) n.click();
