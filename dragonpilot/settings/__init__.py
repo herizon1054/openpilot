@@ -61,7 +61,7 @@ SECTION_ORDER = [
 ]
 
 # Brand-gated sections: the whole header + its items are hidden when the
-# current car's brand doesn't match. Generic sections (Lateral/UI/...) are
+# condition doesn't match. Generic sections (Lateral/UI/...) are
 # unconditional.
 SECTION_CONDITIONS = {
   "Toyota / Lexus": "brand == 'toyota'",
@@ -69,6 +69,9 @@ SECTION_CONDITIONS = {
   "HKG":            "brand == 'hyundai'",
   "VAG":            "brand == 'volkswagen'",
   "Mazda":          "brand == 'mazda'",
+  # only with Longitudinal Mode (Developer) set to openpilot, nothing in them works with the stock ACC
+  "Longitudinal":   "opLongSelected",
+  "OSM/E2E":        "opLongSelected",
 }
 
 _UI_REQUIRED_KEYS = {"section", "key", "type", "title"}
