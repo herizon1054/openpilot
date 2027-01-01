@@ -27,7 +27,7 @@ import time
 
 from openpilot.common.params import Params
 from openpilot.common.hardware import HARDWARE
-from dragonpilot.selfdrive.controls.lib.lon_mode import read_caps
+from dragonpilot.selfdrive.controls.lib.lon_mode import openpilot_selected, read_caps
 
 from .config import CAR_PARAMS_CACHE_TTL, logger
 
@@ -100,7 +100,7 @@ class AppCache:
 
   def _parse_car_params(self):
     """Parse CarParams from Params store."""
-    result = {'brand': '', 'openpilot_longitudinal_control': False, 'lon_caps': 0}
+    result = {'brand': '', 'openpilot_longitudinal_control': False, 'lon_caps': 0, 'op_long_selected': False}
     try:
       # CarParams is cleared offroad/at boot; CarParamsPersistent keeps the last car's
       # params so brand/longitudinal-gated settings still show when configuring parked.
@@ -112,6 +112,7 @@ class AppCache:
           result['brand'] = cp.brand
           result['openpilot_longitudinal_control'] = cp.openpilotLongitudinalControl
           result['lon_caps'] = read_caps(self.params, cp)
+          result['op_long_selected'] = openpilot_selected(self.params, cp)
     except Exception as e:
       logger.debug(f"Could not parse CarParams: {e}")
     return result
@@ -125,6 +126,7 @@ class AppCache:
         'brand': car_params['brand'],
         'openpilotLongitudinalControl': car_params['openpilot_longitudinal_control'],
         'dpLonCaps': car_params['lon_caps'],
+        'opLongSelected': car_params['op_long_selected'],
         'LITE': os.getenv("LITE") is not None,
         'MICI': self._check_mici(),
         # Upstream-mirror items gate on these.

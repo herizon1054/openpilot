@@ -6,7 +6,7 @@ from openpilot.common.prefix import OpenpilotPrefix
 from opendbc.car import gen_empty_fingerprint
 from opendbc.car.car_helpers import interfaces
 from opendbc.car.dp_params import DP_LON_MODE
-from dragonpilot.selfdrive.controls.lib.lon_mode import Caps, LonMode, LonModeResolver, read_caps
+from dragonpilot.selfdrive.controls.lib.lon_mode import Caps, LonMode, LonModeResolver, openpilot_selected, read_caps
 
 COROLLA_TSS2 = "TOYOTA_COROLLA_TSS2"     # openpilot by default, stock selectable
 RAV4_2022 = "TOYOTA_RAV4_TSS2_2022"      # radar ACC: alpha
@@ -99,3 +99,18 @@ def test_shown_before_first_start(params, candidate):
   start(params, candidate)
   assert before == read_caps(params, CP)
   assert read_caps(params, None) == Caps.UNKNOWN
+
+
+@pytest.mark.parametrize("candidate, default, key", [
+  (COROLLA_TSS2, True, "dp_lon_mode"),
+  (RAV4_2022, False, "AlphaLongitudinalEnabled"),
+  (VOLT, True, None),
+  (MAZDA, False, None),
+])
+def test_openpilot_selected_follows_the_setting_at_once(params, candidate, default, key):
+  assert not openpilot_selected(params, None)
+  CP = start(params, candidate)
+  assert openpilot_selected(params, CP) == default
+  if key is not None:
+    params.put(key, (not default) if key == "AlphaLongitudinalEnabled" else int(not default), block=True)  # no start() after it
+    assert openpilot_selected(params, CP) != default
