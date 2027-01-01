@@ -174,6 +174,7 @@ Conditions use Python-like syntax:
 | `not LITE` | Hide on LITE hardware |
 | `not MICI` | Hide when using MICI UI |
 | `openpilotLongitudinalControl` | When openpilot controls longitudinal |
+| `opLongSelected` | Longitudinal Mode (Developer) is set to openpilot |
 
 ## on_change
 
