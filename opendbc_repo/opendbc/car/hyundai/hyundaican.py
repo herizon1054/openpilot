@@ -125,8 +125,39 @@ def create_lfahda_mfc(packer, enabled):
   return packer.make_can_msg("LFAHDA_MFC", 0, values)
 
 
+# dp - Custin: lead car on the dash with openpilot longitudinal, idea from ajouatom/openpilot (carrot-wip). Every other
+# car keeps upstream's fixed close lead. ObjGap and ObjDistStat follow the stock SCC instead of carrot's fixed 25/40/70 m:
+# fitted on the Custin segments of commaCarSegments, where the steps grow with speed and are only shown while cruising.
+#   0 = off, upstream's fixed values (no lead icon)
+#   1 = only what the DBC lists the cluster as reading: ObjValid, ObjGap, ObjDistStat. The ESC keeps the fixed close lead
+#   2 = also real distance and speed to the ESC (ACC_Obj*), as on carrot
+CUSTIN_DASH_LEAD = 1
+
+
+def update_custin_dash_lead(scc11_values, scc14_values, hud_control, enabled, v_ego, mode=None):
+  mode = CUSTIN_DASH_LEAD if mode is None else mode
+  if mode == 0:
+    return
+
+  dist, rel_speed = hud_control.leadDistance, hud_control.leadRelSpeed
+  has_lead = dist > 0
+  scc11_values["ObjValid"] = int(has_lead)
+
+  gap, stat = 0, 0
+  if has_lead and enabled:
+    gap = 2 + sum(dist >= 4. + headway * v_ego for headway in (1.1, 1.3, 2.0))
+    stat = 1 if dist >= 14. + 2.0 * v_ego else 2
+  scc14_values["ObjGap"] = gap
+  scc14_values["ObjDistStat"] = stat
+
+  if mode == 2:
+    scc11_values["ACC_ObjStatus"] = int(has_lead)
+    scc11_values["ACC_ObjDist"] = min(int(dist), 204) if has_lead else 0
+    scc11_values["ACC_ObjRelSpd"] = max(-170., min(rel_speed, 239.)) if has_lead else 0
+
+
 def create_acc_commands(packer, enabled, accel, upper_jerk, idx, hud_control, set_speed, stopping, long_override, use_fca, CP, escc=None,
-                        main_on=True):
+                        main_on=True, v_ego=0.):
   commands = []
 
   scc11_values = {
@@ -140,8 +171,6 @@ def create_acc_commands(packer, enabled, accel, upper_jerk, idx, hud_control, se
     "ACC_ObjRelSpd": 0,
     "ACC_ObjDist": 1, # close lead makes controls tighter
     }
-  commands.append(packer.make_can_msg("SCC11", 0, scc11_values))
-
   scc12_values = {
     "ACCMode": 2 if enabled and long_override else 1 if enabled else 0,
     "StopReq": 1 if stopping else 0,
@@ -171,6 +200,11 @@ def create_acc_commands(packer, enabled, accel, upper_jerk, idx, hud_control, se
     "ACCMode": 2 if enabled and long_override else 1 if enabled else 4, # stock will always be 4 instead of 0 after first disengage
     "ObjGap": 2 if hud_control.leadVisible else 0, # 5: >30, m, 4: 25-30 m, 3: 20-25 m, 2: < 20 m, 0: no lead
   }
+  # dp - Custin
+  if CP.flags & HyundaiFlags.CUSTIN_RADAR:
+    update_custin_dash_lead(scc11_values, scc14_values, hud_control, enabled, v_ego)
+
+  commands.insert(0, packer.make_can_msg("SCC11", 0, scc11_values))
   commands.append(packer.make_can_msg("SCC14", 0, scc14_values))
 
   # Only send FCA11 on cars where it exists on the bus

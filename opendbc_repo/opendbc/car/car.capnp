@@ -409,6 +409,10 @@ struct CarControl {
     leftLaneDepart @9: Bool;
     leadDistanceBars @10: Int8;  # 1-3: 1 is closest, 3 is farthest. some ports may utilize 2-4 bars instead
 
+    # dp - lead car for the dash (radarState.leadOne), 0 = no lead. Only the Hyundai Custin uses it
+    leadDistance @11: Float32;  # m
+    leadRelSpeed @12: Float32;  # m/s
+
     # not used with the dash, TODO: separate structs for dash UI and device UI
     audibleAlert @5: AudibleAlert;
 
