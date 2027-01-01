@@ -211,7 +211,11 @@ class CarState(CarStateBase):
         ret.accFaulted = ret.accFaulted or cp.vl["PCM_CRUISE_2"]["LOW_SPEED_LOCKOUT"] == 2
 
     pcm_acc_status = cp.vl["PCM_CRUISE"]["CRUISE_STATE"]
-    ret.cruiseState.standstill = pcm_acc_status == 7
+    # dp - ignore the PCM standstill state on certain TSS-P cars with openpilot longitudinal (e.g. smartDSU), since the
+    # PCM allows to restart with just an acceleration request. otherwise longcontrol stays in stopping and keeps braking
+    # while the PCM waits for that request. from sunnypilot, Copyright (c) 2021-, Haibin Wen and contributors (MIT License)
+    if not (self.CP.flags & ToyotaFlags.NO_STOP_TIMER and self.CP.openpilotLongitudinalControl):
+      ret.cruiseState.standstill = pcm_acc_status == 7
     ret.cruiseState.enabled = bool(cp.vl["PCM_CRUISE"]["CRUISE_ACTIVE"])
     ret.cruiseState.nonAdaptive = pcm_acc_status in (1, 2, 3, 4, 5, 6)
 
