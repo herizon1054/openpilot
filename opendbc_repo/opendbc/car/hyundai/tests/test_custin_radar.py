@@ -178,6 +178,12 @@ class TestCustinRadar(unittest.TestCase):
     self.assertAlmostEqual(pt.vRel, -5., delta=0.1)
     self.assertEqual(len(can.RI.custin.all_points), 2)
 
+  def test_beyond_102_m(self):
+    # the top two bits used to be read as a flag: 104 m came out as 1.6 m
+    for dist in (101., 104., 130., 210.):
+      rr = Can(get_params(RADAR)).run(60, {PRIMARY: (dist, 0., 20., 31)})
+      self.assertAlmostEqual(rr[-1].points[0].dRel, dist, delta=.2)
+
   def test_stopped_close_behind(self):
     rr = Can(get_params(RADAR)).run(60, {PRIMARY: (1.5, 0., 0., 31)}, v_ego=0.)
     self.assertAlmostEqual(rr[-1].points[0].dRel, 1.5, delta=0.1)

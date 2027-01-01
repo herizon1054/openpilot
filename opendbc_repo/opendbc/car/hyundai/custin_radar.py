@@ -24,6 +24,9 @@ from opendbc.car.hyundai.values import DBC
 # seconds of driving the valid-frame counts of 0x238 and 0x239 match exactly and the pattern
 # repeats every third address, while the two companions swing across the full field where a
 # real lateral offset would sit. Reading all thirty invented two targets for every real one.
+# LONG_DIST is twelve bits. It was first read as ten, with the top two taken for a flag, so a car at 104 m came out as
+# 1.6 m. Against the stock SCC beyond 103 m (58 Custin segments of commaCarSegments) the median error went from -102.1
+# to +0.3 m with them included.
 # LONG_DIST/LAT_DIST are a cartesian pair in metres. The lateral field was first read as an
 # azimuth in degrees, one bit too wide: its lowest bit reads 1 in 90% of frames where a real
 # data bit sits at 50%, and dropping it makes a stationary target's dy/dt match -yaw_rate*x
