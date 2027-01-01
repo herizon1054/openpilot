@@ -14,6 +14,8 @@ from opendbc.car.structs import car
 from opendbc.safety import ALTERNATIVE_EXPERIENCE
 
 CUSTIN = CAR.HYUNDAI_CUSTIN_1ST_GEN
+ELANTRA = (CAR.HYUNDAI_ELANTRA_2021, CAR.HYUNDAI_ELANTRA_HEV_2021)  # same radar, see HyundaiFlags.CUSTIN_RADAR
+CUSTIN_RADAR_CARS = (CUSTIN, *ELANTRA)
 RADAR = (1, 0x238)
 ESCC = (0, 0x2AB)
 MANDO = (1, 0x500)
@@ -56,9 +58,9 @@ class Can:
 
 
 class TestCustinDetection(unittest.TestCase):
-  def test_only_custin_has_the_flag(self):
-    self.assertEqual([c for c in CAR if c.config.flags & HyundaiFlags.CUSTIN_RADAR], [CUSTIN])
-    self.assertEqual([c for c in CAR if DBC[c].get(Bus.radar) == "custin_radar"], [CUSTIN])
+  def test_only_these_cars_have_the_flag(self):
+    self.assertEqual({c for c in CAR if c.config.flags & HyundaiFlags.CUSTIN_RADAR}, set(CUSTIN_RADAR_CARS))
+    self.assertEqual({c for c in CAR if DBC[c].get(Bus.radar) == "custin_radar"}, set(CUSTIN_RADAR_CARS))
 
   def test_flag_bit_is_free(self):
     others = [f for f in HyundaiFlags if f != HyundaiFlags.CUSTIN_RADAR]
@@ -68,7 +70,8 @@ class TestCustinDetection(unittest.TestCase):
   def test_other_cars_do_not_import_the_parser(self):
     code = ("import sys; from opendbc.car import gen_empty_fingerprint; from opendbc.car.hyundai.interface import CarInterface as CI; "
             "from opendbc.car.hyundai.values import CAR; f = gen_empty_fingerprint(); f[1][0x500] = f[1][0x238] = 8; "
-            "[CI.RadarInterface(CI.get_params(c, f, [], True, False, False)) for c in CAR if c != CAR.HYUNDAI_CUSTIN_1ST_GEN]; "
+            "[CI.RadarInterface(CI.get_params(c, f, [], True, False, False)) for c in CAR if c not in "
+            "(CAR.HYUNDAI_CUSTIN_1ST_GEN, CAR.HYUNDAI_ELANTRA_2021, CAR.HYUNDAI_ELANTRA_HEV_2021)]; "
             "assert not any('custin' in m for m in sys.modules)")
     subprocess.run([sys.executable, "-c", code], check=True, env={"PYTHONPATH": ":".join(p for p in sys.path if p)})
 
@@ -107,13 +110,15 @@ class TestCustinAlkaLong(unittest.TestCase):
       for alpha_long in (False, True):
         CP = get_params(RADAR, candidate=candidate, alpha_long=alpha_long)
         self.assertEqual(bool(CP.safetyConfigs[-1].safetyParam & HyundaiSafetyFlags.ALKA_LONG) and candidate.config.flags & HyundaiFlags.CANFD == 0,
-                         candidate == CUSTIN and alpha_long, (candidate, alpha_long))
+                         candidate in CUSTIN_RADAR_CARS and alpha_long, (candidate, alpha_long))
 
   def test_lkas_on(self):
     packer = CANPacker("hyundai_can_generated")
     for candidate, msgs, alpha_long, acc_enable, main_on, expected in (
       (CUSTIN, (RADAR,), True, 0, 0, True),
       (CUSTIN, (RADAR, ESCC), True, 0, 0, True),
+      (ELANTRA[0], (RADAR,), True, 0, 0, True),
+      (ELANTRA[1], (RADAR,), True, 0, 0, True),
       (CUSTIN, (RADAR,), True, 1, 1, False),   # ESC reports an SCC fault
       (CUSTIN, (RADAR,), False, 0, 0, False),  # stock longitudinal: ACC main, as before
       (CUSTIN, (RADAR,), False, 0, 1, True),

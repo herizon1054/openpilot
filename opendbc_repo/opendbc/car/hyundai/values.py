@@ -67,7 +67,7 @@ class HyundaiSafetyFlags(IntFlag):
   FCEV_GAS = 256
   ALT_LIMITS_2 = 512
   ESCC = 1024  # dp - ESCC radar interceptor
-  ALKA_LONG = 2048  # dp - Custin only: ALKA with openpilot longitudinal, armed from TCS13.ACCEnable
+  ALKA_LONG = 2048  # dp - CUSTIN_RADAR cars only: ALKA with openpilot longitudinal, armed from TCS13.ACCEnable
 
 
 # Hyundai/Kia/Genesis SCC (Smart Cruise Control) and steering architecture:
@@ -158,7 +158,8 @@ class HyundaiFlags(IntFlag):
   ESCC_LEAD = 2 ** 29
 
   # dp - Custin's front radar is ten targets of three messages at 0x238 on bus 1, not the Mando 0x500 block.
-  # Only HYUNDAI_CUSTIN_1ST_GEN carries it. (2 ** 27 on dp0111pre-custin; that bit is HAS_BSM here)
+  # HYUNDAI_CUSTIN_1ST_GEN, and the Elantra 2021 and its hybrid: same addresses and layout, checked against the stock
+  # SCC on commaCarSegments (most cars have it, without 0x238 leads come from vision). (2 ** 27 on dp0111pre-custin; that bit is HAS_BSM here)
   CUSTIN_RADAR = 2 ** 30
 
 
@@ -226,13 +227,13 @@ class CAR(Platforms):
   HYUNDAI_ELANTRA_2021 = HyundaiPlatformConfig(
     [HyundaiCarDocs("Hyundai Elantra 2021-23", video="https://youtu.be/_EdYQtV52-c", car_parts=CarParts.common([CarHarness.hyundai_k]))],
     CarSpecs(wheelbase=2.72, steerRatio=12.9, tireStiffnessFactor=0.65),
-    flags=HyundaiFlags.CHECKSUM_CRC8,
+    flags=HyundaiFlags.CHECKSUM_CRC8 | HyundaiFlags.CUSTIN_RADAR,
   )
   HYUNDAI_ELANTRA_HEV_2021 = HyundaiPlatformConfig(
     [HyundaiCarDocs("Hyundai Elantra Hybrid 2021-23", video="https://youtu.be/_EdYQtV52-c",
                     car_parts=CarParts.common([CarHarness.hyundai_k]))],
     CarSpecs(wheelbase=2.72, steerRatio=12.9, tireStiffnessFactor=0.65),
-    flags=HyundaiFlags.CHECKSUM_CRC8 | HyundaiFlags.HYBRID,
+    flags=HyundaiFlags.CHECKSUM_CRC8 | HyundaiFlags.CUSTIN_RADAR | HyundaiFlags.HYBRID,
   )
   HYUNDAI_GENESIS = HyundaiPlatformConfig(
     [

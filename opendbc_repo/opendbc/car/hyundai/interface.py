@@ -140,7 +140,7 @@ class CarInterface(CarInterfaceBase):
     if ret.openpilotLongitudinalControl:
       ret.safetyConfigs[-1].safetyParam |= HyundaiSafetyFlags.LONG.value
       # dp - Custin: ALKA stays available with openpilot longitudinal, see HyundaiSafetyFlags.ALKA_LONG
-      if candidate == CAR.HYUNDAI_CUSTIN_1ST_GEN:
+      if ret.flags & HyundaiFlags.CUSTIN_RADAR:
         ret.safetyConfigs[-1].safetyParam |= HyundaiSafetyFlags.ALKA_LONG.value
     if ret.flags & HyundaiFlags.HYBRID:
       ret.safetyConfigs[-1].safetyParam |= HyundaiSafetyFlags.HYBRID_GAS.value

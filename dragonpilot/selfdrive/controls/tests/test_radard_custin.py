@@ -40,7 +40,7 @@ def test_enabled_for_custin_radar_only():
   assert not dp_use_radard_custin(get_cp(CUSTIN, ESCC))            # 只有 ESCC 單一前車：原廠
   assert not dp_use_radard_custin(get_cp(CUSTIN, RADAR), ext_radar=True)
   for candidate in interfaces:
-    if candidate != CUSTIN:
+    if candidate not in (CUSTIN, "HYUNDAI_ELANTRA_2021", "HYUNDAI_ELANTRA_HEV_2021"):  # 伊蘭特同一種雷達
       assert not dp_use_radard_custin(get_cp(candidate, RADAR, ESCC, MANDO)), candidate
 
 
