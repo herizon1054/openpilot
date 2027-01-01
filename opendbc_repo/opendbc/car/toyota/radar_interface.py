@@ -49,7 +49,9 @@ class RadarInterface(RadarInterfaceBase):
     if not rcp.can_valid:
       ret.errors.canError = True
 
-    if rcp.vl['STATUS_MSG']['RADAR_STATUS'] != 1 or rcp.vl['STATUS_MSG']['RADAR_PRE_FAULT'] != 0:
+    # dp - upstream (opendbc #3452) uses RADAR_STATUS != 1, but 0 is also sent at every standstill on non-US cars (see the
+    # DBC comment), which soft disabled openpilot longitudinal at each stop. 3 is a fault (dirty/obstructed radar)
+    if rcp.vl['STATUS_MSG']['RADAR_STATUS'] not in (0, 1) or rcp.vl['STATUS_MSG']['RADAR_PRE_FAULT'] != 0:
       ret.errors.radarUnavailableTemporary = True
 
     for ii in sorted(updated_messages):
