@@ -67,6 +67,18 @@ def read_caps(params, CP) -> int:
   return caps_from_car_params(CP, CP.brand in LEGACY_STOCK_PARAMS and CP.openpilotLongitudinalControl)
 
 
+def openpilot_selected(params, CP) -> bool:
+  """Longitudinal Mode as it is set now. CarParams only follow on the next start."""
+  caps = read_caps(params, CP)
+  if caps == Caps.BOTH_STOCK:
+    return params.get_bool(ALPHA_PARAM)
+  if caps == Caps.BOTH_OPENPILOT:
+    return params.get(MODE_PARAM, return_default=True) == LonMode.OPENPILOT
+  if caps == Caps.UNKNOWN:
+    return CP is not None and CP.openpilotLongitudinalControl
+  return caps == Caps.OPENPILOT_ONLY
+
+
 def _brand(candidate: str) -> str:
   from opendbc.car.car_helpers import interfaces
   return interfaces[candidate].__module__.split(".")[-2]

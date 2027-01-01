@@ -29,7 +29,7 @@ from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog
 from openpilot.common.hardware import HARDWARE
 from openpilot.common.constants import CV
 from dragonpilot.settings import SETTINGS, extract_depends_on_refs
-from dragonpilot.selfdrive.controls.lib.lon_mode import ALPHA_PARAM
+from dragonpilot.selfdrive.controls.lib.lon_mode import ALPHA_PARAM, openpilot_selected
 
 LITE = os.getenv("LITE") is not None
 MICI = HARDWARE.get_device_type() == "mici"
@@ -58,6 +58,7 @@ class DragonpilotLayout(Widget):
     }
 
     self._openpilot_longitudinal_control = False
+    self._op_long_selected = openpilot_selected(ui_state.params, ui_state.CP)
     self._is_metric = ui_state.params.get_bool("IsMetric")
     self._lang = multilang.language
     if ui_state.CP is not None:
@@ -113,7 +114,8 @@ class DragonpilotLayout(Widget):
     if not condition:
       return True
 
-    context = {"DASHY": False, "LANG": multilang.language, "LITE": LITE, "MICI": MICI, "brand": self._brand, "openpilotLongitudinalControl": self._openpilot_longitudinal_control}
+    context = {"DASHY": False, "LANG": multilang.language, "LITE": LITE, "MICI": MICI, "brand": self._brand, "openpilotLongitudinalControl": self._openpilot_longitudinal_control,
+               "opLongSelected": self._op_long_selected}
 
     try:
       return eval(condition, context)
@@ -289,12 +291,14 @@ class DragonpilotLayout(Widget):
     # CarParamsPersistent, so this also works offroad once the car has been identified once.
     brand = ui_state.CP.brand if ui_state.CP is not None else ""
     oplong = ui_state.CP.openpilotLongitudinalControl if ui_state.CP is not None else False
+    op_long_selected = openpilot_selected(ui_state.params, ui_state.CP)
     is_metric = ui_state.params.get_bool("IsMetric")
-    if brand == self._brand and oplong == self._openpilot_longitudinal_control and is_metric == self._is_metric and \
+    if brand == self._brand and oplong == self._openpilot_longitudinal_control and op_long_selected == self._op_long_selected and is_metric == self._is_metric and \
        multilang.language == self._lang:
       return
     self._brand = brand
     self._openpilot_longitudinal_control = oplong
+    self._op_long_selected = op_long_selected
     self._is_metric = is_metric
     self._lang = multilang.language  # dp - some items are per language (speed cameras)
     self._toggles = {}

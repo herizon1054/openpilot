@@ -26,7 +26,7 @@ acceptance suite for the aiohttp -> stdlib+SSE refactor.
 """
 
 from openpilot.common.test import OpenpilotTestCase
-from dragonpilot.dashy.tests.helpers import server, server_factory  # noqa: F401
+from dragonpilot.dashy.tests.helpers import car_params_bytes, server, server_factory  # noqa: F401
 
 
 class TestDashyEndpoints(OpenpilotTestCase):
@@ -131,6 +131,16 @@ class TestDashyEndpoints(OpenpilotTestCase):
     assert st in (200, 409)
     if st == 409:
       assert "error" in body
+
+  def test_longitudinal_sections_follow_the_mode(self, server_factory):  # noqa: F811
+    server = server_factory(params={"CarParamsPersistent": car_params_bytes("toyota", True)})
+    titles = lambda d: {s["title"] for s in d["settings"]}
+    sections = {"Longitudinal", "OSM/E2E"}
+    assert sections <= titles(server.get_json("/api/settings"))
+    for mode, shown in ((0, set()), (1, sections)):
+      assert server.post_json("/api/settings/params/dp_lon_mode", {"value": mode})[0] == 200
+      assert server.poll_json("/api/settings", lambda d, shown=shown: titles(d) & sections == shown)
+      assert "Developer" in titles(server.get_json("/api/settings"))
 
   def test_big_models_endpoint(self, server_factory):  # noqa: F811
     # dp - big model manager: the list, and requests only while parked
