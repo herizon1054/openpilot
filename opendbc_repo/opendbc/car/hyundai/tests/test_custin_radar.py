@@ -102,6 +102,20 @@ class TestCustinDetection(unittest.TestCase):
         self.assertEqual([c.kwargs["addr"] for c in disable_ecu.call_args_list], [0x7d0] if disabled else [])
 
 
+class TestCustinLateral(unittest.TestCase):
+  def test_params(self):
+    CP = get_params(RADAR)
+    self.assertAlmostEqual(CP.steerActuatorDelay, .33, places=4)
+    self.assertAlmostEqual(CP.lateralTuning.torque.latAccelFactor, 2.85, places=4)
+    self.assertAlmostEqual(CP.lateralTuning.torque.friction, .082, places=4)
+
+  def test_elantra_keeps_its_own(self):
+    for candidate in ELANTRA:
+      CP = get_params(RADAR, candidate=candidate)
+      self.assertAlmostEqual(CP.steerActuatorDelay, .1, places=4)
+      self.assertNotAlmostEqual(CP.lateralTuning.torque.latAccelFactor, 2.85, places=2)
+
+
 class TestCustinAlkaLong(unittest.TestCase):
   """ALKA with openpilot longitudinal: Custin only, and openpilot arms exactly when panda does"""
 
