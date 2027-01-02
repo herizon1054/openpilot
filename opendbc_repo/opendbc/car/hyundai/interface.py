@@ -156,8 +156,8 @@ class CarInterface(CarInterfaceBase):
     if candidate == CAR.KIA_OPTIMA_G4_FL:
       ret.steerActuatorDelay = 0.2
 
-    # dp - Custin: henryopen/openpilot's value, tuned on her own car (with latAccelFactor 2.85 and friction 0.082 in
-    # torque_data/override.toml). lagd adds 0.2 and, on this car, starts learning at 54 km/h.
+    # dp - Custin: henryopen/openpilot's value, tuned on her own car together with the torque params in
+    # torque_data/override.toml. lagd adds 0.2 and only learns above 50 mph, so this is what most driving uses.
     if candidate == CAR.HYUNDAI_CUSTIN_1ST_GEN:
       ret.steerActuatorDelay = 0.33
 

@@ -106,14 +106,14 @@ class TestCustinLateral(unittest.TestCase):
   def test_params(self):
     CP = get_params(RADAR)
     self.assertAlmostEqual(CP.steerActuatorDelay, .33, places=4)
-    self.assertAlmostEqual(CP.lateralTuning.torque.latAccelFactor, 2.85, places=4)
-    self.assertAlmostEqual(CP.lateralTuning.torque.friction, .082, places=4)
+    self.assertAlmostEqual(CP.lateralTuning.torque.latAccelFactor, 2.85 * 409 / 384, places=3)
+    self.assertAlmostEqual(CP.lateralTuning.torque.friction, .082 * 384 / 409, places=4)
 
   def test_elantra_keeps_its_own(self):
     for candidate in ELANTRA:
       CP = get_params(RADAR, candidate=candidate)
       self.assertAlmostEqual(CP.steerActuatorDelay, .1, places=4)
-      self.assertNotAlmostEqual(CP.lateralTuning.torque.latAccelFactor, 2.85, places=2)
+      self.assertNotAlmostEqual(CP.lateralTuning.torque.latAccelFactor, 3.036, places=2)
 
 
 class TestCustinAlkaLong(unittest.TestCase):

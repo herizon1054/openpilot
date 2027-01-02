@@ -186,7 +186,7 @@ static bool hyundai_tx_hook(const CANPacket_t *msg) {
   const TorqueSteeringLimits HYUNDAI_STEERING_LIMITS_ALT = HYUNDAI_LIMITS(270, 2, 3);
   const TorqueSteeringLimits HYUNDAI_STEERING_LIMITS_ALT_2 = HYUNDAI_LIMITS(170, 2, 3);
   // dp - Custin only. rt_delta = rate_up 4 * 100 Hz * 0.25 s * 1.5
-  const TorqueSteeringLimits HYUNDAI_STEERING_LIMITS_CUSTIN = HYUNDAI_LIMITS_EXT(384, 4, 7, 150, 100);
+  const TorqueSteeringLimits HYUNDAI_STEERING_LIMITS_CUSTIN = HYUNDAI_LIMITS_EXT(409, 4, 7, 150, 88);
 
   bool tx = true;
 

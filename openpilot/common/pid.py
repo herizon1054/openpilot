@@ -39,10 +39,9 @@ class PIDController:
     self.pos_limit = pos_limit
     self.neg_limit = neg_limit
 
-  def update(self, error, error_rate=0.0, speed=0.0, feedforward=0., freeze_integrator=False, p_scale=1.0):
-    # p_scale only scales the proportional term, the integrator still sees the full error
+  def update(self, error, error_rate=0.0, speed=0.0, feedforward=0., freeze_integrator=False):
     self.speed = speed
-    self.p = self.k_p * float(error) * p_scale
+    self.p = self.k_p * float(error)
     self.d = self.k_d * error_rate
     self.f = feedforward
 

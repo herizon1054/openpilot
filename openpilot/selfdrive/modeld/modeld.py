@@ -66,16 +66,9 @@ PCIE_TIMEOUT = 15
 LITE = os.getenv("LITE") is not None
 BLENDFUL_KEYS = ('lane_lines', 'lane_lines_stds', 'lane_lines_prob', 'plan')
 
-# dp - Hyundai Custin（henryopen）：低速時往路徑更前面讀曲率，讓路口的方向盤早點打。
-# 只對沒有 action 輸出的模型有作用；12 km/h 以下多看 1 秒，20 km/h 以上不變。
-CUSTIN_LOOKAHEAD_S = 1.0
-CUSTIN_LOOKAHEAD_BP = [12. / 3.6, 20. / 3.6]  # m/s
-
-
 def get_action_from_model(model_output: dict[str, np.ndarray], prev_action: log.ModelDataV2.Action,
                           lat_action_t: float, long_action_t: float, v_ego: float,
-                          blendful: Callable[[float], float] | None = None,
-                          low_speed_lookahead: float = 0.0) -> log.ModelDataV2.Action:
+                          blendful: Callable[[float], float] | None = None) -> log.ModelDataV2.Action:
   if 'action' not in model_output:
     plan = model_output['plan'][0]
     desired_accel = get_accel_from_plan(plan[:,Plan.VELOCITY][:,0],
@@ -86,7 +79,7 @@ def get_action_from_model(model_output: dict[str, np.ndarray], prev_action: log.
                                                 plan[:,Plan.ORIENTATION_RATE][:,2],
                                                 ModelConstants.T_IDXS,
                                                 v_ego,
-                                                lat_action_t + low_speed_lookahead * float(np.interp(v_ego, CUSTIN_LOOKAHEAD_BP, [1.0, 0.0])))
+                                                lat_action_t)
   else:
     desired_accel = model_output['action'][0,1]
     desired_curvature = model_output['action'][0,0] / (max(2.5, v_ego))**2
@@ -448,7 +441,6 @@ def main(demo=False):
   # TODO this needs more thought, use .2s extra for now to estimate other delays
   # TODO Move smooth seconds to action function
   long_delay = CP.longitudinalActuatorDelay + LONG_SMOOTH_SECONDS
-  low_speed_lookahead = CUSTIN_LOOKAHEAD_S if CP.carFingerprint == "HYUNDAI_CUSTIN_1ST_GEN" else 0.0
   prev_action = log.ModelDataV2.Action()
 
   dp_lat_lca_speed = int(params.get("dp_lat_lca_speed"))
@@ -582,7 +574,7 @@ def main(demo=False):
         if all(k in model_output for k in BLENDFUL_KEYS) else None
       blendful_ratio.update()
       blendful_fn = blendful_ratio.wrap(blendful_fn)  # same function object at 100%
-      action = get_action_from_model(model_output, prev_action, lat_action_t, long_action_t, v_ego, blendful_fn, low_speed_lookahead)
+      action = get_action_from_model(model_output, prev_action, lat_action_t, long_action_t, v_ego, blendful_fn)
       prev_action = action
       fill_model_msg(modelv2_send, model_output, action,
                      publish_state, meta_main.frame_id, meta_extra.frame_id, frame_id,

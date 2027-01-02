@@ -31,6 +31,9 @@ DRIVER_HANDOVER_FRAMES = 50
 # 駕駛與系統同方向出力時，兩者合計不超過 584，避免方向機因總扭力過大而故障
 DRIVER_ASSIST_SUM_MAX = 584
 DRIVER_ASSIST_MIN_TORQUE = 120
+# 駕駛反向出力時最多 384，超過 384 的部分只在駕駛沒有出力時使用；手放開時慣性扭力約 40 以內
+DRIVER_AGAINST_TORQUE = 50
+DRIVER_AGAINST_MAX = 384
 # 扭力上升速度在這個車速以下用 4，以上維持官方的 3
 CUSTIN_FAST_RAMP_MAX_SPEED = 45 / 3.6  # m/s
 
@@ -86,6 +89,8 @@ class CarController(CarControllerBase):
     if torque * driver_torque > 0:
       cap = max(min(self.params.STEER_MAX, DRIVER_ASSIST_SUM_MAX - abs(driver_torque)), DRIVER_ASSIST_MIN_TORQUE)
       return int(round(float(np.clip(torque, -cap, cap))))
+    if abs(driver_torque) > DRIVER_AGAINST_TORQUE:
+      return int(np.clip(torque, -DRIVER_AGAINST_MAX, DRIVER_AGAINST_MAX))
     return torque
 
   def update(self, CC, CS, now_nanos):

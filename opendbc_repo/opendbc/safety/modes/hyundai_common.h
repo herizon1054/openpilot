@@ -21,7 +21,7 @@ static void hyundai_common_init(uint16_t param) {
   const uint16_t HYUNDAI_PARAM_ALT_LIMITS_2 = 512;
   const uint16_t HYUNDAI_PARAM_ESCC = 1024;  // dp - ESCC radar interceptor
   const uint16_t HYUNDAI_PARAM_ALKA_LONG = 2048;  // dp - Custin only: ALKA with openpilot longitudinal
-  const uint16_t HYUNDAI_PARAM_CUSTIN_STEER = 4096;  // dp - Custin only: torque rate up 4, driver torque allowance 100
+  const uint16_t HYUNDAI_PARAM_CUSTIN_STEER = 4096;  // dp - Custin only: max torque 409, torque rate up 4, driver torque allowance 88
 
   safety_setup.hyundai_ev_gas_signal = GET_FLAG(param, HYUNDAI_PARAM_EV_GAS);
   safety_setup.hyundai_hybrid_gas_signal = !safety_setup.hyundai_ev_gas_signal && GET_FLAG(param, HYUNDAI_PARAM_HYBRID_GAS);

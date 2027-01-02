@@ -175,10 +175,11 @@ class TestHyundaiLongitudinalAlkaLongSafety(TestHyundaiLongitudinalSafety):
 
 
 class CustinSteerLimits:
-  # dp - Custin: CUSTIN_STEER only changes these, max torque and rate down stay stock
+  # dp - Custin: CUSTIN_STEER only changes these, rate down stays stock
+  MAX_TORQUE_LOOKUP = [0], [409]
   MAX_RATE_UP = 4
   MAX_RT_DELTA = 150
-  DRIVER_TORQUE_ALLOWANCE = 100
+  DRIVER_TORQUE_ALLOWANCE = 88
 
 
 class TestHyundaiCustinSteerSafety(CustinSteerLimits, TestHyundaiSafety):

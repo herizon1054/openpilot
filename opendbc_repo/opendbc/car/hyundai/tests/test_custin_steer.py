@@ -57,14 +57,22 @@ class TestCustinSteer(unittest.TestCase):
       applied = [c.step(1., v_ego=kph / 3.6) for _ in range(150)]
       self.assertTrue(all(sent for _, sent in applied))
       self.assertEqual(applied[1][0] - applied[0][0], rate)
-      self.assertEqual(applied[-1][0], 384)
+      self.assertEqual(applied[-1][0], 409)
 
   def test_resting_hand_keeps_half(self):
     c = Car()
     for _ in range(150):
       torque, sent = c.step(1., driver=-186)
       self.assertTrue(sent)
-    self.assertEqual(torque, 384 - (186 - 100) * 2)
+    self.assertEqual(torque, 409 - (186 - 88) * 2)
+
+  def test_driver_against(self):
+    for driver, expected in ((-40, 409), (-60, 384), (-293, 0)):  # the wheel's own inertia, a light hand, a push
+      c = Car()
+      for _ in range(150):
+        torque, sent = c.step(1., driver=driver)
+        self.assertTrue(sent)
+      self.assertEqual(torque, expected)
 
   def test_handover(self):
     for driver in (-310, 310):
