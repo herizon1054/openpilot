@@ -4,12 +4,14 @@
 #include "opendbc/safety/declarations.h"
 #include "opendbc/safety/modes/hyundai_common.h"
 
-#define HYUNDAI_LIMITS(steer, rate_up, rate_down) { \
+#define HYUNDAI_LIMITS(steer, rate_up, rate_down) HYUNDAI_LIMITS_EXT(steer, rate_up, rate_down, 112, 50)
+
+#define HYUNDAI_LIMITS_EXT(steer, rate_up, rate_down, rt_delta, driver_allowance) { \
   .max_torque = (steer), \
   .max_rate_up = (rate_up), \
   .max_rate_down = (rate_down), \
-  .max_rt_delta = 112, \
-  .driver_torque_allowance = 50, \
+  .max_rt_delta = (rt_delta), \
+  .driver_torque_allowance = (driver_allowance), \
   .driver_torque_multiplier = 2, \
   .type = TorqueDriverLimited, \
    /* the EPS faults when the steering angle is above a certain threshold for too long. to prevent this, */ \
@@ -183,6 +185,8 @@ static bool hyundai_tx_hook(const CANPacket_t *msg) {
   const TorqueSteeringLimits HYUNDAI_STEERING_LIMITS = HYUNDAI_LIMITS(384, 3, 7);
   const TorqueSteeringLimits HYUNDAI_STEERING_LIMITS_ALT = HYUNDAI_LIMITS(270, 2, 3);
   const TorqueSteeringLimits HYUNDAI_STEERING_LIMITS_ALT_2 = HYUNDAI_LIMITS(170, 2, 3);
+  // dp - Custin only. rt_delta = rate_up 4 * 100 Hz * 0.25 s * 1.5
+  const TorqueSteeringLimits HYUNDAI_STEERING_LIMITS_CUSTIN = HYUNDAI_LIMITS_EXT(384, 4, 7, 150, 100);
 
   bool tx = true;
 
@@ -229,7 +233,8 @@ static bool hyundai_tx_hook(const CANPacket_t *msg) {
     bool steer_req = GET_BIT(msg, 27U);
 
     const TorqueSteeringLimits limits = safety_setup.hyundai_alt_limits_2 ? HYUNDAI_STEERING_LIMITS_ALT_2 :
-                                        safety_setup.hyundai_alt_limits ? HYUNDAI_STEERING_LIMITS_ALT : HYUNDAI_STEERING_LIMITS;
+                                        safety_setup.hyundai_alt_limits ? HYUNDAI_STEERING_LIMITS_ALT :
+                                        safety_setup.hyundai_custin_steer ? HYUNDAI_STEERING_LIMITS_CUSTIN : HYUNDAI_STEERING_LIMITS;
 
     if (steer_torque_cmd_checks(desired_torque, steer_req, limits)) {
       tx = false;

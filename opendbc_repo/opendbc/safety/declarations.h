@@ -371,6 +371,7 @@ typedef struct {
   bool toyota_auto_brake_hold;  // dp - auto brake hold PRE_COLLISION_2 interception
   bool hyundai_escc;            // ESCC radar interceptor relays radar AEB
   bool hyundai_alka_long;       // Custin only: ALKA with openpilot longitudinal
+  bool hyundai_custin_steer;    // Custin only: steering limits
   bool honda_nidec_stock_long;  // Nidec steering-only, stock ACC/AEB
   bool subaru_impreza_2018;     // Impreza 2018 torque 3071
 

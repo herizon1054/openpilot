@@ -154,6 +154,6 @@ class TestSetting:
   def test_modeld_wires_ratio_before_action(self):
     src = (ROOT / "openpilot/selfdrive/modeld/modeld.py").read_text()
     i_wrap = src.index("blendful_fn = blendful_ratio.wrap(blendful_fn)")
-    i_action = src.index("action = get_action_from_model(model_output, prev_action, lat_action_t, long_action_t, v_ego, blendful_fn)")
+    i_action = src.index("action = get_action_from_model(model_output, prev_action, lat_action_t, long_action_t, v_ego, blendful_fn, low_speed_lookahead)")
     assert i_wrap < i_action
     assert "blendful_ratio.set_target(params.get(BLENDFUL_RATIO_KEY))" in src

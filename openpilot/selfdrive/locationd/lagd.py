@@ -27,6 +27,9 @@ MAX_YAW_RATE_SANITY_CHECK = 1.0
 MIN_NCC = 0.95
 MAX_LAG = 0.65
 MIN_LAG = 0.15
+# dp - Hyundai Custin（henryopen）：54 km/h 就開始學習，上限 1.0 秒。她的車量到 0.83 秒，用 0.65 會被截斷
+CUSTIN_MIN_VEGO = 15.0
+CUSTIN_MAX_LAG = 1.0
 MAX_LAG_STD = 0.1
 MAX_LAT_ACCEL = 2.0
 MAX_LAT_ACCEL_DIFF = 0.6
@@ -178,6 +181,10 @@ class LateralLagEstimator:
                window_sec: float = MOVING_WINDOW_SEC, okay_window_sec: float = MIN_OKAY_WINDOW_SEC, min_recovery_buffer_sec: float = MIN_RECOVERY_BUFFER_SEC,
                min_vego: float = MIN_VEGO, min_yr: float = MIN_ABS_YAW_RATE, min_ncc: float = MIN_NCC,
                max_lat_accel: float = MAX_LAT_ACCEL, max_lat_accel_diff: float = MAX_LAT_ACCEL_DIFF, min_confidence: float = MIN_CONFIDENCE):
+    custin = CP.carFingerprint == "HYUNDAI_CUSTIN_1ST_GEN"
+    self.max_lag = CUSTIN_MAX_LAG if custin else MAX_LAG
+    if custin:
+      min_vego = min(min_vego, CUSTIN_MIN_VEGO)
     self.dt = dt
     self.window_sec = window_sec
     self.okay_window_sec = okay_window_sec
@@ -235,7 +242,7 @@ class LateralLagEstimator:
       lateralDelay.status = log.LateralDelay.Status.unestimated
 
     if lateralDelay.status == log.LateralDelay.Status.estimated:
-      lateralDelay.lateralDelay = min(MAX_LAG, max(MIN_LAG, valid_mean_lag))
+      lateralDelay.lateralDelay = min(self.max_lag, max(MIN_LAG, valid_mean_lag))
     else:
       lateralDelay.lateralDelay = self.initial_lag
 
@@ -322,7 +329,7 @@ class LateralLagEstimator:
     desired = masked_symmetric_moving_average(desired, okay, SMOOTH_K, SMOOTH_SIGMA)
     actual = masked_symmetric_moving_average(actual, okay, SMOOTH_K, SMOOTH_SIGMA)
 
-    delay, corr, confidence = self.actuator_delay(desired, actual, okay, self.dt, MIN_LAG, MAX_LAG)
+    delay, corr, confidence = self.actuator_delay(desired, actual, okay, self.dt, MIN_LAG, self.max_lag)
     if corr < self.min_ncc or confidence < self.min_confidence or not is_valid:
       return
 

@@ -142,6 +142,8 @@ class CarInterface(CarInterfaceBase):
       # dp - Custin: ALKA stays available with openpilot longitudinal, see HyundaiSafetyFlags.ALKA_LONG
       if ret.flags & HyundaiFlags.CUSTIN_RADAR:
         ret.safetyConfigs[-1].safetyParam |= HyundaiSafetyFlags.ALKA_LONG.value
+    if candidate == CAR.HYUNDAI_CUSTIN_1ST_GEN:
+      ret.safetyConfigs[-1].safetyParam |= HyundaiSafetyFlags.CUSTIN_STEER.value
     if ret.flags & HyundaiFlags.HYBRID:
       ret.safetyConfigs[-1].safetyParam |= HyundaiSafetyFlags.HYBRID_GAS.value
     elif ret.flags & HyundaiFlags.EV:
@@ -155,7 +157,7 @@ class CarInterface(CarInterfaceBase):
       ret.steerActuatorDelay = 0.2
 
     # dp - Custin: henryopen/openpilot's value, tuned on her own car (with latAccelFactor 2.85 and friction 0.082 in
-    # torque_data/override.toml). lagd adds 0.2 and only learns above 50 mph, so this is what most driving uses.
+    # torque_data/override.toml). lagd adds 0.2 and, on this car, starts learning at 54 km/h.
     if candidate == CAR.HYUNDAI_CUSTIN_1ST_GEN:
       ret.steerActuatorDelay = 0.33
 

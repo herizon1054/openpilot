@@ -20,6 +20,7 @@ from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
 from openpilot.selfdrive.controls.lib.latcontrol_curvature import LatControlCurvature
 from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
+from openpilot.selfdrive.controls.lib.latcontrol_torque_custin import LatControlTorqueCustin
 from openpilot.selfdrive.controls.lib.longcontrol import LongControl
 from openpilot.selfdrive.modeld.modeld import LAT_SMOOTH_SECONDS
 from openpilot.selfdrive.locationd.helpers import PoseCalibrator, Pose
@@ -62,7 +63,9 @@ class Controls:
     elif self.CP.lateralTuning.which() == 'pid':
       self.LaC = LatControlPID(self.CP, self.CI, DT_CTRL)
     elif self.CP.lateralTuning.which() == 'torque':
-      self.LaC = LatControlTorque(self.CP, self.CI, DT_CTRL)
+      # dp - Hyundai Custin 使用 henryopen 的轉向控制器，其他車不變
+      controller = LatControlTorqueCustin if self.CP.carFingerprint == "HYUNDAI_CUSTIN_1ST_GEN" else LatControlTorque
+      self.LaC = controller(self.CP, self.CI, DT_CTRL)
 
     # dp - ALKA: enabled + min-speed resolved once here (CP/params frozen after init)
     self.alka = Alka.from_params(self.CP, self.params)
@@ -148,6 +151,8 @@ class Controls:
     lat_delay = self.sm["lateralDelay"].lateralDelay + LAT_SMOOTH_SECONDS
 
     actuators.curvature = self.desired_curvature
+    if isinstance(self.LaC, LatControlTorqueCustin):
+      self.LaC.plan = model_v2  # dp - 前饋網路會讀 0.3-1.5 秒後的路徑
     steer, lateral_output, lac_log = self.LaC.update(CC.latActive, CS, self.VM, lp,
                                                      self.steer_limited_by_safety, self.desired_curvature,
                                                      curvature_limited, lat_delay)

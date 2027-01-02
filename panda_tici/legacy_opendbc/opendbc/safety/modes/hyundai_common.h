@@ -50,6 +50,10 @@ bool hyundai_escc = false;
 extern bool hyundai_alka_long;
 bool hyundai_alka_long = false;
 
+// dp - Custin only: steering limits, see HYUNDAI_STEERING_LIMITS_CUSTIN
+extern bool hyundai_custin_steer;
+bool hyundai_custin_steer = false;
+
 static uint8_t hyundai_last_button_interaction;  // button messages since the user pressed an enable button
 
 void hyundai_common_init(uint16_t param) {
@@ -62,6 +66,7 @@ void hyundai_common_init(uint16_t param) {
   const uint16_t HYUNDAI_PARAM_ALT_LIMITS_2 = 512;
   const uint16_t HYUNDAI_PARAM_ESCC = 1024;  // dp
   const uint16_t HYUNDAI_PARAM_ALKA_LONG = 2048;  // dp - Custin only: ALKA with openpilot longitudinal
+  const uint16_t HYUNDAI_PARAM_CUSTIN_STEER = 4096;  // dp - Custin only: torque rate up 4, driver torque allowance 100
 
   hyundai_ev_gas_signal = GET_FLAG(param, HYUNDAI_PARAM_EV_GAS);
   hyundai_hybrid_gas_signal = !hyundai_ev_gas_signal && GET_FLAG(param, HYUNDAI_PARAM_HYBRID_GAS);
@@ -72,6 +77,7 @@ void hyundai_common_init(uint16_t param) {
   hyundai_alt_limits_2 = GET_FLAG(param, HYUNDAI_PARAM_ALT_LIMITS_2);
   hyundai_escc = GET_FLAG(param, HYUNDAI_PARAM_ESCC);  // dp
   hyundai_alka_long = GET_FLAG(param, HYUNDAI_PARAM_ALKA_LONG);  // dp
+  hyundai_custin_steer = GET_FLAG(param, HYUNDAI_PARAM_CUSTIN_STEER);  // dp
 
   hyundai_last_button_interaction = HYUNDAI_PREV_BUTTON_SAMPLES;
 

@@ -174,6 +174,21 @@ class TestHyundaiLongitudinalAlkaLongSafety(TestHyundaiLongitudinalSafety):
   SAFETY_PARAM = HyundaiSafetyFlags.LONG | HyundaiSafetyFlags.ALKA_LONG
 
 
+class CustinSteerLimits:
+  # dp - Custin: CUSTIN_STEER only changes these, max torque and rate down stay stock
+  MAX_RATE_UP = 4
+  MAX_RT_DELTA = 150
+  DRIVER_TORQUE_ALLOWANCE = 100
+
+
+class TestHyundaiCustinSteerSafety(CustinSteerLimits, TestHyundaiSafety):
+  SAFETY_PARAM = HyundaiSafetyFlags.CUSTIN_STEER
+
+
+class TestHyundaiCustinSteerLongSafety(CustinSteerLimits, TestHyundaiLongitudinalSafety):
+  SAFETY_PARAM = HyundaiSafetyFlags.LONG | HyundaiSafetyFlags.ALKA_LONG | HyundaiSafetyFlags.CUSTIN_STEER
+
+
 class TestHyundaiLongitudinalEsccSafety(hyundai_common.HyundaiLongitudinalBase, TestHyundaiSafety):
   # dp - ESCC: FCA11 (0x38D), FCA12 (0x483) and radar UDS (0x7D0) are NOT sent - the live
   # radar owns them. SCC12 AEB signals ARE allowed - we relay the radar's AEB state.

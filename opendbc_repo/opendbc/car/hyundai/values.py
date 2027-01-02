@@ -54,6 +54,15 @@ class CarControllerParams:
     else:
       self.STEER_MAX = 384
 
+    # dp - Hyundai Custin。方向沿用 henryopen 的實車調校，幅度收小；panda 端的對應值是 CUSTIN_STEER。
+    #                     官方   henryopen   這裡
+    #   STEER_MAX          384      409       384   409 以上已接近她車上讓方向機故障的 415，不採用
+    #   DELTA_UP             3        7         4   45 km/h 以上維持 3；5 以上會超過 test_lateral_limits 的急動度上限
+    #   DRIVER_ALLOWANCE    50      188       100   手搭著方向盤時的慣性扭力中位數是 186；反向扭力到 292 時輸出為 0
+    if CP.carFingerprint == CAR.HYUNDAI_CUSTIN_1ST_GEN:
+      self.STEER_DELTA_UP = 4
+      self.STEER_DRIVER_ALLOWANCE = 100
+
 
 class HyundaiSafetyFlags(IntFlag):
   EV_GAS = 1
@@ -68,6 +77,7 @@ class HyundaiSafetyFlags(IntFlag):
   ALT_LIMITS_2 = 512
   ESCC = 1024  # dp - ESCC radar interceptor
   ALKA_LONG = 2048  # dp - CUSTIN_RADAR cars only: ALKA with openpilot longitudinal, armed from TCS13.ACCEnable
+  CUSTIN_STEER = 4096  # dp - Custin only: torque rate up 4, driver torque allowance 100
 
 
 # Hyundai/Kia/Genesis SCC (Smart Cruise Control) and steering architecture:

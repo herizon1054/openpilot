@@ -23,6 +23,17 @@ MAX_ANGLE_CONSECUTIVE_FRAMES = 2
 # naturally on brake press. We send ~100 ms later if it fails to do so, or if we want to cancel for another reason.
 CANCEL_BUTTON_DELAY_FRAMES = 10
 
+# dp - Hyundai Custin 的駕駛接手處理，數值取自 henryopen 的實車調校
+# 駕駛扭力超過 300 就完全放手，降到 250 以下再等 0.5 秒才接回
+DRIVER_HANDOVER_TORQUE = 300
+DRIVER_HANDOVER_RELEASE = 250
+DRIVER_HANDOVER_FRAMES = 50
+# 駕駛與系統同方向出力時，兩者合計不超過 584，避免方向機因總扭力過大而故障
+DRIVER_ASSIST_SUM_MAX = 584
+DRIVER_ASSIST_MIN_TORQUE = 120
+# 扭力上升速度在這個車速以下用 4，以上維持官方的 3
+CUSTIN_FAST_RAMP_MAX_SPEED = 45 / 3.6  # m/s
+
 
 def process_hud_alert(enabled, fingerprint, hud_control):
   sys_warning = (hud_control.visualAlert in (VisualAlert.steerRequired, VisualAlert.ldw))
@@ -61,6 +72,21 @@ class CarController(CarControllerBase):
     self.car_fingerprint = CP.carFingerprint
     self.last_button_frame = 0
     self.cancel_counter = 0
+    self.custin_steer = CP.carFingerprint == CAR.HYUNDAI_CUSTIN_1ST_GEN
+    self.handover_frames = 0
+
+  def custin_driver_handover(self, torque, driver_torque):
+    if abs(driver_torque) > DRIVER_HANDOVER_TORQUE:
+      self.handover_frames = DRIVER_HANDOVER_FRAMES
+    elif self.handover_frames > 0 and abs(driver_torque) < DRIVER_HANDOVER_RELEASE:
+      self.handover_frames -= 1
+
+    if self.handover_frames > 0:
+      return 0
+    if torque * driver_torque > 0:
+      cap = max(min(self.params.STEER_MAX, DRIVER_ASSIST_SUM_MAX - abs(driver_torque)), DRIVER_ASSIST_MIN_TORQUE)
+      return int(round(float(np.clip(torque, -cap, cap))))
+    return torque
 
   def update(self, CC, CS, now_nanos):
     actuators = CC.actuators
@@ -68,6 +94,9 @@ class CarController(CarControllerBase):
 
     # steering torque
     new_torque = int(round(actuators.torque * self.params.STEER_MAX))
+    if self.custin_steer:
+      new_torque = self.custin_driver_handover(new_torque, CS.out.steeringTorque)
+      self.params.STEER_DELTA_UP = 4 if CS.out.vEgo < CUSTIN_FAST_RAMP_MAX_SPEED else 3
     apply_torque = apply_driver_steer_torque_limits(new_torque, self.apply_torque_last, CS.out.steeringTorque, self.params)
 
     # >90 degree steering fault prevention
