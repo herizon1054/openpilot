@@ -54,6 +54,9 @@ CUSTIN_MIN_SCORE = 30       # the radar's own tracking score, 31 is saturated
 CUSTIN_LANE_SCORE = 20      # a low score in our own lane is still a car, see _update
 CUSTIN_LANE_HALF_WIDTH = 1.5  # metres, where a car we are following actually sits
 CUSTIN_MIN_HITS = 8         # consecutive good frames before a track is handed over
+# 對向來車不當前車（qingsimuxue99 的 Elantra 做法）。主目標約 6-7% 的時間速度為負，中位數 -7.5 m/s，
+# 原廠 ACC 在這些時候只有 2-4% 有前車。前車倒車時也會被濾掉，改由視覺提供。
+CUSTIN_MIN_V_ABS = -0.5     # m/s
 CUSTIN_MAX_JUMP = 3.0       # metres of range jump that means a different object took the slot
 
 # updates at card's 100 Hz without a complete radar frame (33 Hz) before reporting as a car without radar. Shorter than
@@ -211,7 +214,7 @@ class CustinRadar:
       in_lane = abs(y_rel) < CUSTIN_LANE_HALF_WIDTH
       score_ok = (msg['SCORE'] >= CUSTIN_MIN_SCORE
                   or (in_lane and msg['SCORE'] >= CUSTIN_LANE_SCORE))
-      keep = (rng > floor and score_ok
+      keep = (rng > floor and score_ok and msg['V_ABS'] > CUSTIN_MIN_V_ABS
               and (primary or abs(y_rel) < CUSTIN_MAX_ABS_Y))
       if keep:
         # 0x238 is whichever target the stock ACC has chosen, not a fixed slot, so it

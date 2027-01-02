@@ -214,6 +214,15 @@ class TestCustinRadar(unittest.TestCase):
     rr = Can(get_params(RADAR)).run(60, {PRIMARY: (50., 0., 110 / 3.6, 31)}, v_ego=110 / 3.6)
     self.assertAlmostEqual(rr[-1].points[0].vRel, 0., delta=0.1)
 
+  def test_oncoming_car_is_no_lead(self):
+    for candidate in CUSTIN_RADAR_CARS:
+      with self.subTest(candidate=candidate):
+        can = Can(get_params(RADAR, candidate=candidate))
+        self.assertTrue(can.run(60, {PRIMARY: (30., 0., 0., 31)})[-1].points)  # stopped
+        self.assertTrue(can.run(60, {PRIMARY: (30., 0., -0.3, 31)})[-1].points)  # noise around zero
+        self.assertFalse(can.run(60, {PRIMARY: (30., 0., -7.5, 31)})[-1].points)
+        self.assertTrue(can.run(60, {PRIMARY: (30., 0., 10., 31)})[-1].points)
+
   def test_silent_radar_reports_like_a_car_without_one(self):
     can = Can(get_params(RADAR))
     target = {PRIMARY: (40., 0., 20., 31)}
@@ -248,6 +257,49 @@ class TestCustinRadar(unittest.TestCase):
         # only 0x2AB: its single lead, exactly as before
         rr = Can(get_params(ESCC, alpha_long=alpha_long)).run(60, escc=70.)
         self.assertAlmostEqual(rr[-1].points[0].dRel, 70., delta=0.2)
+
+
+class TestReverseLkas11(unittest.TestCase):
+  """some Elantra cameras stop sending LKAS11 in reverse"""
+  GEARS = {"D": 5, "N": 6, "R": 7}
+
+  def run_gear(self, CI, gear, n, lkas11=True):
+    valid = []
+    for _ in range(n):
+      self.i += 1
+      hybrid = bool(CI.CP.flags & HyundaiFlags.HYBRID)
+      frames = [self.packer.make_can_msg(*(("ELECT_GEAR", 0, {"Elect_Gear_Shifter": self.GEARS[gear]}) if hybrid else
+                                           ("LVR12", 0, {"CF_Lvr_Gear": self.GEARS[gear]})))]
+      if lkas11:
+        frames.append(self.packer.make_can_msg("LKAS11", 2, {"CF_Lkas_MsgCount": self.i % 16}))
+      CI.update([(self.i * 10_000_000, frames)])
+      valid.append(CI.can_parsers[Bus.cam].can_valid)
+    return valid
+
+  def setUp(self):
+    self.packer = CANPacker("hyundai_can_generated")
+    self.i = 0
+
+  def test_missing_in_reverse_only(self):
+    for candidate in CUSTIN_RADAR_CARS:
+      with self.subTest(candidate=candidate):
+        CI = CarInterface(get_params(RADAR, candidate=candidate))
+        self.run_gear(CI, "D", 200)
+        self.assertTrue(all(self.run_gear(CI, "R", 4000, lkas11=False)))
+        self.assertTrue(all(self.run_gear(CI, "N", 20, lkas11=False)))  # the camera needs a moment to come back
+        self.assertTrue(all(self.run_gear(CI, "D", 200)))
+        self.assertFalse(self.run_gear(CI, "D", 100, lkas11=False)[-1])  # unplugged while driving is still an error
+
+  def test_still_missing_after_reverse(self):
+    CI = CarInterface(get_params(RADAR, candidate=ELANTRA[0]))
+    self.run_gear(CI, "D", 200)
+    self.run_gear(CI, "R", 200, lkas11=False)
+    self.assertFalse(self.run_gear(CI, "D", 100, lkas11=False)[-1])
+
+  def test_other_cars_unchanged(self):
+    CI = CarInterface(get_params(candidate=CAR.HYUNDAI_SONATA))
+    self.run_gear(CI, "D", 200)
+    self.assertFalse(self.run_gear(CI, "R", 100, lkas11=False)[-1])
 
 
 if __name__ == "__main__":

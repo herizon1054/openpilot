@@ -14,6 +14,8 @@ ButtonType = structs.CarState.ButtonEvent.Type
 
 PREV_BUTTON_SAMPLES = 8
 CLUSTER_SAMPLE_RATE = 20  # frames
+LKAS11_ADDR = 0x340
+LKAS11_REVERSE_GRACE = 50  # frames, 0.5 s
 STANDSTILL_THRESHOLD = 12 * 0.03125
 
 # Cancel button can sometimes be ACC pause/resume button, main button can also enable on some cars
@@ -68,6 +70,9 @@ class CarState(CarStateBase):
     self.acc_main_on = True
     self.main_toggle = False
 
+    # dp - CUSTIN_RADAR cars: frames left in which a missing camera LKAS11 is accepted, see update_lkas11_alive
+    self.lkas11_grace = 0
+
     # dp - ESCC: interceptor state (AEB mirror for our SCC12 on non-FCA cars)
     from opendbc.car.hyundai.escc import ESCC
     self.escc = ESCC(CP.flags)
@@ -77,6 +82,15 @@ class CarState(CarStateBase):
       self.main_toggle = not self.main_toggle
     self.acc_main_on = self.main_toggle
     ret.cruiseState.available = ret.cruiseState.available and self.acc_main_on
+
+  def update_lkas11_alive(self, cp_cam, gear) -> None:
+    # dp - 有些中國版 Elantra（CN7）打 R 檔時，鏡頭會停發 LKAS11，回到其他檔位才恢復（qingsimuxue99 實車紀錄）。
+    # 只在 R 檔與離開 R 檔後 0.5 秒內不檢查它的存活，其他時候照常檢查，鏡頭斷線仍會報 canError。
+    if gear == structs.CarState.GearShifter.reverse:
+      self.lkas11_grace = LKAS11_REVERSE_GRACE
+    elif self.lkas11_grace > 0:
+      self.lkas11_grace -= 1
+    cp_cam.message_states[LKAS11_ADDR].ignore_alive = self.lkas11_grace > 0
 
   def recent_button_interaction(self) -> bool:
     # On some newer model years, the CANCEL button acts as a pause/resume button based on the PCM state
@@ -209,6 +223,8 @@ class CarState(CarStateBase):
 
     # save the entire LKAS11 and CLU11
     self.lkas11 = copy.copy(cp_cam.vl["LKAS11"])
+    if self.CP.flags & HyundaiFlags.CUSTIN_RADAR:
+      self.update_lkas11_alive(cp_cam, ret.gearShifter)
     self.clu11 = copy.copy(cp.vl["CLU11"])
     self.steer_state = cp.vl["MDPS12"]["CF_Mdps_ToiActive"]  # 0 NOT ACTIVE, 1 ACTIVE
     prev_cruise_buttons = self.cruise_buttons[-1]
